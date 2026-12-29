@@ -138,8 +138,11 @@ def inspect_boot_image(data: bytes) -> dict[str, Any]:
 
     # A non-empty component must not overlap any other parsed component.
     ordered = sorted(
-        (name, item["offset"], item["end"])
-        for name, item in components.items() if item["size"]
+        (
+            (name, item["offset"], item["end"])
+            for name, item in components.items() if item["size"]
+        ),
+        key=lambda component: component[1],
     )
     for previous, current in zip(ordered, ordered[1:]):
         if current[1] < previous[2]:
