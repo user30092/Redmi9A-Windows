@@ -16,9 +16,8 @@
 
 [LibraryClasses]
   MmioLib
-  PcdLib
 
-[Pcd]
+[FixedPcd]
   gDandelionPkgTokenSpaceGuid.PcdMtkUartBaseAddress
   gDandelionPkgTokenSpaceGuid.PcdMtkUartRegisterShift
   gDandelionPkgTokenSpaceGuid.PcdMtkUartPollLimit

@@ -36,9 +36,9 @@ MtkUartGetPort(VOID)
     MTK_UART_16550_PORT Port;
 
     Port.Context       = NULL;
-    Port.BaseAddress   = (uintptr_t)PcdGet64(PcdMtkUartBaseAddress);
-    Port.RegisterShift = (uint32_t)PcdGet8(PcdMtkUartRegisterShift);
-    Port.PollLimit     = (uint32_t)PcdGet32(PcdMtkUartPollLimit);
+    Port.BaseAddress   = (uintptr_t)FixedPcdGet64(PcdMtkUartBaseAddress);
+    Port.RegisterShift = (uint32_t)FixedPcdGet8(PcdMtkUartRegisterShift);
+    Port.PollLimit     = (uint32_t)FixedPcdGet32(PcdMtkUartPollLimit);
     Port.Read32        = MtkUartMmioRead32;
     Port.Write32       = MtkUartMmioWrite32;
 
@@ -53,9 +53,9 @@ SerialPortInitialize(VOID)
      * Do not probe or reprogram the peripheral before its LK handoff state
      * has been characterized. Only validate the static configuration here.
      */
-    if ((PcdGet64(PcdMtkUartBaseAddress) == 0U) ||
-        (PcdGet32(PcdMtkUartPollLimit) == 0U) ||
-        (PcdGet8(PcdMtkUartRegisterShift) > 4U)) {
+    if ((FixedPcdGet64(PcdMtkUartBaseAddress) == 0U) ||
+        (FixedPcdGet32(PcdMtkUartPollLimit) == 0U) ||
+        (FixedPcdGet8(PcdMtkUartRegisterShift) > 4U)) {
         return RETURN_DEVICE_ERROR;
     }
 
