@@ -1,6 +1,6 @@
 # Redmi9A-Windows
 
-**ChatGPT-assembled experimental research project** exploring whether Windows 10 ARM64 can be booted and brought up on the Xiaomi Redmi 9A (codename `dandelion`, MediaTek Helio G25 / MT6762G).
+**ChatGPT-assembled experimental research project** exploring whether Windows 10 ARM64 can be booted and brought up on the Xiaomi Redmi 9A (codename dandelion, MediaTek Helio G25 / MT6762G).
 
 > **Status: research only — no working Windows port is currently claimed.** A bootloader-unlocked Android device is not automatically UEFI-capable, and Windows support requires platform firmware and drivers that are not known to exist for this device.
 
@@ -9,7 +9,7 @@
 | Item | Target |
 |---|---|
 | Device | Xiaomi Redmi 9A |
-| Codename | `dandelion` |
+| Codename | dandelion |
 | SoC | MediaTek Helio G25 (MT6762G family) |
 | CPU | 8 × Arm Cortex-A53, AArch64-capable |
 | GPU | PowerVR GE8320 |
@@ -32,16 +32,16 @@ Device details are preliminary and must be verified against the exact hardware r
 
 ## Repository layout
 
-- `docs/hardware/` — hardware inventory and evidence.
-- `docs/boot/` — boot-chain and UEFI research.
-- `docs/drivers/` — driver requirements and status.
-- `docs/research/` — references, findings and open questions, including the [dandelion DT binary audit](docs/research/DANDELION_DT_AUDIT.md) and [Android boot image format audit](docs/research/ANDROID_BOOT_IMAGE_AUDIT.md).
-- `tools/dtinspect.py` — read-only Android DT table / FDT inspection utility.
-- `tools/bootimg_inspect.py` — read-only Android boot image v0-v2 structure inspector.
-- `tests/` — host-side parser tests. Start with [UEFI / EDK2 porting research](docs/research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](docs/research/MT6765_BOOTSHIM_COMPATIBILITY.md), and [Windows 10 ARM64 image sourcing](docs/research/WINDOWS_IMAGE_SOURCE.md).
-- `docs/phases/` — implementation roadmap and acceptance criteria.
-- `firmware/`, `boot/`, `uefi/`, `platform/`, `drivers/` — implementation areas, populated only as validated work is produced.
-- `.github/workflows/` — automated checks and future cross-build jobs.
+- docs/hardware/ — hardware inventory and evidence.
+- docs/boot/ — boot-chain and UEFI research.
+- docs/drivers/ — driver requirements and status.
+- docs/research/ — references, findings and open questions, including the [dandelion DT binary audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source / firmware audit](docs/research/KERNEL_SOURCE_AUDIT.md), and [Android boot image format audit](docs/research/ANDROID_BOOT_IMAGE_AUDIT.md).
+- tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
+- tools/bootimg_inspect.py — read-only Android boot image v0-v2 structure inspector.
+- tests/ — host-side parser tests. Start with [UEFI / EDK2 porting research](docs/research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](docs/research/MT6765_BOOTSHIM_COMPATIBILITY.md), and [Windows 10 ARM64 image sourcing](docs/research/WINDOWS_IMAGE_SOURCE.md).
+- docs/phases/ — implementation roadmap and acceptance criteria.
+- firmware/, boot/, uefi/, platform/, drivers/ — implementation areas, populated only as validated work is produced.
+- .github/workflows/ — automated checks and future cross-build jobs.
 
 ## Safety and recovery
 
