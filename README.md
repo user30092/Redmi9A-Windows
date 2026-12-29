@@ -35,11 +35,12 @@ Device details are preliminary and must be verified against the exact hardware r
 - docs/hardware/ — hardware inventory and evidence.
 - docs/boot/ — boot-chain and UEFI research.
 - docs/drivers/ — driver requirements and status.
-- docs/research/ — references, findings and open questions, including the [dandelion DT binary audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source / firmware audit](docs/research/KERNEL_SOURCE_AUDIT.md), [Android boot image format audit](docs/research/ANDROID_BOOT_IMAGE_AUDIT.md), and [uploaded stock boot.img / dtbo.img audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup resolution](docs/research/DTBO_FIXUP_RESOLUTION.md), and [Android 11 stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md).
+- docs/research/ — references, findings and open questions, including the [dandelion DT binary audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source / firmware audit](docs/research/KERNEL_SOURCE_AUDIT.md), [Android boot image format audit](docs/research/ANDROID_BOOT_IMAGE_AUDIT.md), and [uploaded stock boot.img / dtbo.img audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup resolution](docs/research/DTBO_FIXUP_RESOLUTION.md), and [Android 11 stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), and [Android 11 ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md).
 - tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
 - tools/bootimg_inspect.py — read-only Android boot image v0-v2 structure inspector.
 - tools/arm64_efi_audit.py — checks ARM64 Linux Image / PE32+ EFI application headers.
 - tools/kernel_config_extract.py — extracts the compressed IKCONFIG embedded in a Linux kernel.
+- tools/ramdisk_inspect.py — reads the Android ramdisk CPIO archive and summarizes embedded fstabs without extracting files.
 - tools/dtbo_resolve.py — read-only resolver for DTBO fragment targets and external fixups.
 - tests/ — host-side parser tests. Start with [UEFI / EDK2 porting research](docs/research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](docs/research/MT6765_BOOTSHIM_COMPATIBILITY.md), and [Windows 10 ARM64 image sourcing](docs/research/WINDOWS_IMAGE_SOURCE.md).
 - docs/phases/ — implementation roadmap and acceptance criteria.
