@@ -1,6 +1,6 @@
 #include <Base.h>
 
-#include <Library/MmioLib.h>
+#include <Library/IoLib.h>
 #include <Library/PcdLib.h>
 #include <Library/SerialPortLib.h>
 

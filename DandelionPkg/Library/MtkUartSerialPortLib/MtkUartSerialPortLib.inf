@@ -15,7 +15,7 @@
   DandelionPkg/DandelionPkg.dec
 
 [LibraryClasses]
-  MmioLib
+  IoLib
 
 [FixedPcd]
   gDandelionPkgTokenSpaceGuid.PcdMtkUartBaseAddress

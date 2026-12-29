@@ -49,3 +49,6 @@ GitHub Actions compiles the core with -std=c11 -Wall -Wextra -Werror -pedantic a
 - Confirm the target can transmit and receive using the existing line format without reprogramming it.
 - Add a DandelionPkg DSC/FDF only after the actual boot architecture, memory map and platform integration are established.
 - Do not use this library as a Windows serial driver; it is an early UEFI debug transport.
+
+
+The adapter uses the EDK2 IoLib library class and the MdePkg IoLib.h interface for 32-bit MMIO operations. It does not depend on a separate MmioLib class.
