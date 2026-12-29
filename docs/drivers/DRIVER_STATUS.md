@@ -25,3 +25,13 @@ No Windows driver is currently claimed to work on this device. Each component be
 - **Hardware verified** — tested on the exact Redmi 9A variant with recorded evidence.
 
 A Linux driver is useful as a source of hardware documentation, but it is not a Windows driver and cannot be relabelled as one.
+
+## Exact stock Linux kernel evidence (2026-12-29)
+
+The uploaded Android 11 boot image contains an ARM64 Linux Image whose decompressed PE/COFF header reports machine 0xAA64 and subsystem 10 (EFI Application). The embedded kernel configuration also enables CONFIG_EFI_STUB, CONFIG_EFI, CONFIG_EFI_ARMSTUB and CONFIG_EFI_ARMSTUB_DTB_LOADER.
+
+This means the stock Linux kernel is built to support EFI-stub entry. It does **not** show that the phone's LK bootloader implements UEFI Boot Services, and it does not provide any Windows driver. UEFI platform status therefore remains Research, not Build verified or Hardware verified.
+
+The same embedded configuration confirms that Linux builds include MT6765 UART, eMMC, USB OTG, LCM/framebuffer and multiple touchscreen alternatives. Those are reverse-engineering leads only. The active touch controller and panel are unresolved; CONFIG_MTK_LCM_DEVICE_TREE_SUPPORT is disabled, and the build contains a list of alternative panel drivers. No Windows driver status changes as a result of these Linux findings.
+
+See [Android 11 stock kernel EFI/config audit](../research/ANDROID11_STOCK_KERNEL_AUDIT.md).
