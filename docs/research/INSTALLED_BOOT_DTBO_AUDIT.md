@@ -107,3 +107,15 @@ These values are not accepted as the target phone's active panel/touch configura
 ## Safety boundary
 
 This utility and report are read-only. They do not modify, repack, flash, erase or boot firmware. No experimental image should be written to the phone on the basis of this static inspection.
+
+## Addendum — external fixups resolved
+
+A follow-up read-only pass resolved the uploaded DTBO's external references against the uploaded boot DTB:
+- 72 of 72 fragment targets resolve to existing base-tree paths;
+- 56 external fixup labels contain 130 sites;
+- 67 local phandle fixup offsets are present;
+- no missing symbols or malformed/out-of-range sites were found.
+
+No fragment targets `/memory` or `/reserved-memory`, and none adds a `memory` or `memory@...` child. Therefore this DTBO does not reconcile the base FDT's 512 MiB memory declaration with the handset's reported 2 GiB. See [DTBO fixup resolution](DTBO_FIXUP_RESOLUTION.md) for the full result and the new read-only resolver.
+
+The overlay remains unapplied in this analysis. Successful symbol/fixup resolution establishes structural compatibility only; it does not prove that the bootloader selected the entry or passed the merged tree to Linux.
