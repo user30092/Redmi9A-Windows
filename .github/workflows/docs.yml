@@ -37,6 +37,7 @@ jobs:
             docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md
             docs/research/WINDOWS_IMAGE_SOURCE.md
             docs/research/MT6765_UART_PORT.md
+            docs/research/ANDROID_RUNTIME_MEMORY_CAPTURE.md
             DandelionPkg/DandelionPkg.dec
             DandelionPkg/Library/MtkUartSerialPortLib/MtkUartSerialPortLib.inf
             DandelionPkg/Tests/UartLibraryBuildTest.dsc
