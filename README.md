@@ -1,2 +1,67 @@
 # Redmi9A-Windows
-Experimental ChatGPT-assembled project aiming to port native Windows 10 ARM64 to the Xiaomi Redmi 9A (MediaTek Helio G25). Includes UEFI, bootloader and driver research.
+
+**ChatGPT-assembled experimental research project** exploring whether Windows 10 ARM64 can be booted and brought up on the Xiaomi Redmi 9A (codename `dandelion`, MediaTek Helio G25 / MT6762G).
+
+> **Status: research only — no working Windows port is currently claimed.** A bootloader-unlocked Android device is not automatically UEFI-capable, and Windows support requires platform firmware and drivers that are not known to exist for this device.
+
+## Target device
+
+| Item | Target |
+|---|---|
+| Device | Xiaomi Redmi 9A |
+| Codename | `dandelion` |
+| SoC | MediaTek Helio G25 (MT6762G family) |
+| CPU | 8 × Arm Cortex-A53, AArch64-capable |
+| GPU | PowerVR GE8320 |
+| RAM | 2 GB |
+| Storage | 32 GB eMMC |
+| Current firmware | MIUI V12.5.7.0.RCDRUXM |
+| Bootloader | Unlocked (user-reported) |
+| Target OS | Windows 10 ARM64 |
+
+Device details are preliminary and must be verified against the exact hardware revision and firmware. Do not assume that related MT6765/MT6762 devices have interchangeable device trees, firmware, or partition layouts.
+
+## Project goals
+
+1. Document the exact hardware, firmware and boot chain.
+2. Determine whether a suitable UEFI implementation can be built for this device.
+3. Investigate the requirements for Windows Boot Manager and Windows 10 ARM64.
+4. Develop platform support and drivers only where technically feasible.
+5. Provide reproducible build and validation workflows.
+6. Preserve a documented recovery path before any destructive device changes.
+
+## Repository layout
+
+- `docs/hardware/` — hardware inventory and evidence.
+- `docs/boot/` — boot-chain and UEFI research.
+- `docs/drivers/` — driver requirements and status.
+- `docs/research/` — references, findings and open questions.
+- `docs/phases/` — implementation roadmap and acceptance criteria.
+- `firmware/`, `boot/`, `uefi/`, `platform/`, `drivers/` — implementation areas, populated only as validated work is produced.
+- `.github/workflows/` — automated checks and future cross-build jobs.
+
+## Safety and recovery
+
+**Do not erase MIUI, repartition eMMC, flash experimental preloader/LK images, or overwrite boot-critical partitions during the research phase.** First obtain and verify a complete backup of the device's partition table and recoverable firmware images, and document a tested restoration procedure. A wrong MediaTek preloader or partition image can make recovery difficult or impossible.
+
+No device flashing instructions will be considered validated until they are specific to this exact device variant and supported by evidence.
+
+## Current limitations
+
+- No confirmed UEFI port for this exact Redmi 9A configuration.
+- No confirmed Windows-compatible display, touch, storage, power, audio, Wi-Fi, Bluetooth or GPU drivers.
+- Windows 10 ARM64 compatibility with the device's firmware and hardware is unproven.
+- 2 GB RAM and 32 GB eMMC impose significant practical constraints.
+- Linux device support may help document hardware, but Linux drivers cannot simply be reused as Windows drivers.
+
+## Project credits
+
+**Redmi9A-Windows is a ChatGPT-assembled project.**
+
+OpenAI ChatGPT assists with research, architecture planning, documentation, code generation, debugging and build automation. The project maintainer provides the device, project direction, hardware testing and validation.
+
+This is an independent experimental project and is not affiliated with Xiaomi, Microsoft or OpenAI. Windows is a trademark of Microsoft; Xiaomi and Redmi are trademarks of Xiaomi or its affiliates.
+
+## Contributing
+
+Research claims should include links to primary sources, exact device/board identifiers and a clear distinction between confirmed facts, assumptions and unresolved questions. Do not submit fabricated hardware responses, placeholder drivers presented as functional, or untested flashing procedures.
