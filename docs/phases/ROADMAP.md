@@ -15,7 +15,7 @@ This roadmap is exploratory. A phase is not complete until its acceptance criter
 
 **Exit criteria:** a sourced hardware profile and boot-chain report for the exact target device. Phase 0 remains open.
 
-Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md), [kernel source and firmware audit](../research/KERNEL_SOURCE_AUDIT.md), [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md), [Android boot image format audit](../research/ANDROID_BOOT_IMAGE_AUDIT.md), and [Windows 10 ARM64 image sourcing](../research/WINDOWS_IMAGE_SOURCE.md). The target V12.5.7.0.RCDMIXM firmware reports Linux 4.19.127, while the public Xiaomi dandelion-q-oss source is 4.9.190; source-level DTS findings from that branch are reference-only. The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
+Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md), [kernel source and firmware audit](../research/KERNEL_SOURCE_AUDIT.md), [uploaded boot.img / dtbo.img audit](../research/INSTALLED_BOOT_DTBO_AUDIT.md), [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md), [Android boot image format audit](../research/ANDROID_BOOT_IMAGE_AUDIT.md), and [Windows 10 ARM64 image sourcing](../research/WINDOWS_IMAGE_SOURCE.md). The target V12.5.7.0.RCDMIXM firmware is the user's stated target, but the uploaded binaries' exact package provenance remains to be verified. The reported firmware kernel is Linux 4.19.127, while the public Xiaomi dandelion-q-oss source is 4.9.190; source-level DTS findings from that branch are reference-only. The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
 
 ## Phase 1 — Boot architecture feasibility
 
@@ -26,7 +26,9 @@ Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md)
 - [x] Investigate EDK2 feasibility and identify the MediaTek MT6765Pkg reference; exact dandelion board support remains unproven.
 - [x] Compare Nokia roo BootShim boot-image parameters with dandelion BoardConfig; the image offsets/header/cmdline match, but hardware handoff compatibility remains unproven.
 - [x] Add a read-only legacy Android boot-image inspector for header versions 0–2, with synthetic format and bounds tests.
-- [ ] Inspect the exact stock boot image from the target handset and compare its header, components, DTB and command line with the public device-tree build configuration.
+- [x] Inspect the uploaded boot.img and dtbo.img: parse boot header v2, compressed ARM64 Linux kernel and ramdisk, embedded Android DT table, external DTBO table, and record hashes. Exact package provenance and final bootloader-patched FDT remain unresolved.
+- [ ] Resolve DTBO fragments against the matching base tree and establish which fragments are actually selected by the bootloader.
+- [ ] Obtain a read-only view of the final DTB passed to the kernel and reconcile its memory map with the physical RAM inventory.
 - [ ] Define required CPU, memory, timer, interrupt and console services.
 - [ ] Document a safe proof-of-concept path and recovery requirements.
 
