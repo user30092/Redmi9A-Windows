@@ -109,3 +109,20 @@ No experimental firmware was built or flashed during this audit.
 - Inspected dandelion 4.9.190 kernel source mirror: https://github.com/redmi-mt6765-dev/android_kernel_xiaomi_dandelion/tree/dandelion-q-oss
 - Nearby Android 11 V12.5.6.0 dump metadata: https://github.com/redmi-mt6765-dev/redmi_dandelion_dump/tree/dandelion-user-11-RP1A.200720.011-V12.5.6.0.RCDMIXM-release-keys
 - Public dandelion Android device tree: https://github.com/dandelion-dev/android_device_xiaomi_dandelion-1
+
+## 7. Corroboration from the uploaded stock kernel binary (2026-12-29)
+
+The uploaded boot.img kernel banner matches the V12.5.7.0.RCDMIXM firmware metadata: Linux 4.19.127-perf-ga0b9294047ee, Clang 11.0.1 / LLD and the 2022-11-07 build timestamp. The kernel payload decompresses to a 36,102,656-byte ARM64 Image.
+
+The decompressed Image contains:
+- ARM64 Linux Image magic ARMd;
+- MZ and PE signatures;
+- PE machine 0xAA64 (ARM64);
+- PE32+ optional header;
+- subsystem 10 (EFI Application).
+
+The kernel also contains an embedded gzip-compressed IKCONFIG. Extracting it from this uploaded binary yields a 152,340-byte configuration with SHA-256 51d6e0c956cae6eab6629982063f7afb58264d40a6e647eb48dad1780d4de181, matching the identifier in the release-linked config artifact. Its options include CONFIG_EFI_STUB=y, CONFIG_EFI=y, CONFIG_EFI_ARMSTUB=y, CONFIG_EFI_ARMSTUB_DTB_LOADER=y and CONFIG_EFI_PARAMS_FROM_FDT=y.
+
+This provides direct evidence that the actual uploaded Linux kernel supports an EFI application entry point. It does not prove that stock LK implements UEFI or that it can invoke this entry point. See [the full stock-kernel audit](ANDROID11_STOCK_KERNEL_AUDIT.md).
+
+A fresh branch search in the official MiCode/Xiaomi_Kernel_OpenSource repository for dandelion returned only dandelion-q-oss after pagination was exhausted. Its official Makefile identifies Linux 4.9.190. The public issue #40275 requesting the missing Android 11 / 4.19.127 source remained open in the 2026-12-29 snapshot. This branch search is a dated repository snapshot and should be repeated if Xiaomi publishes additional branches later.
