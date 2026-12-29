@@ -127,3 +127,41 @@ The same BoardConfig also describes an Android userspace build with `TARGET_ARCH
 - MT6765 EDK2 derivative and UEFI Shell status: https://github.com/xiaomi-blossom-dev/edk2-mt6765
 - Redmi 9A Android device tree: https://github.com/dandelion-dev/android_device_xiaomi_dandelion-1
 - Droidian dandelion notice: https://github.com/droidian-mt6765/droidian-images-dandelion
+
+
+## 8. New dandelion DTB evidence
+
+The public dandelion device tree's BoardConfig.mk was inspected directly. It declares:
+
+- TARGET_PREBUILT_DTB := $(DEVICE_PATH)/prebuilt/dtb.
+- BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilt/dtbo.img.
+- TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel.
+- BOARD_INCLUDE_DTB_IN_BOOTIMG := true.
+- TARGET_USES_UEFI := true.
+- Android boot header version 2 and the same base/offset values recorded above.
+
+The repository tree confirms that these are real tracked artifacts on branch lineage-18.1:
+
+| Artifact | Repository path | Size |
+|---|---|---:|
+| Device tree blob | prebuilt/dtb | 97,249 bytes |
+| Device tree overlay image | prebuilt/dtbo.img | 8,388,608 bytes |
+| Prebuilt kernel | prebuilt/kernel | 9,929,860 bytes |
+
+This is a significant improvement over having no public dandelion DTB candidate: we now have a concrete binary DTB to inspect offline. However, the device tree is a community Android build tree, not an authenticated dump from this exact handset's currently installed MIUI. The DTB may describe that build's kernel and device variant; it must not automatically be treated as the exact stock DTB or as a complete UEFI hardware description.
+
+The DTBO image is a container of overlays, not a single plain DTB. It must be parsed as an Android DTBO image and each overlay considered separately. The base DTB and overlays should be compared against the target handset's own read-only boot image / DTB before any hardware constants are accepted.
+
+### BoardConfig interpretation
+
+The board config also states TARGET_ARCH := arm with TARGET_ARCH_VARIANT := armv8-a and 32-bit Android ABI lists. This describes the Android userspace build configuration; it does not contradict the CPU's AArch64 capability and does not provide an AArch64 UEFI firmware.
+
+TARGET_USES_UEFI := true remains only a build-system flag. The inspected file does not itself point to a dandelion UEFI binary, a working UEFI boot target, or a tested Windows boot chain.
+
+### Updated next steps
+
+1. Download the community tree's tracked prebuilt/dtb and prebuilt/dtbo.img as research inputs only.
+2. Parse the DTB and DTBO containers offline; record RAM banks, reserved-memory, GIC, timer, UART, storage and display nodes with provenance.
+3. Compare those findings with the exact stock boot image and device read-only runtime evidence, if supplied.
+4. Do not infer DRAM reservations or UEFI usable RAM from the Android DTB alone; reconcile bootloader/TEE reservations and the actual handoff.
+5. Keep all extracted binary firmware/device-tree artifacts out of the public repository unless their licensing and redistribution status are clear.
