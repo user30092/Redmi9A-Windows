@@ -15,7 +15,7 @@ This roadmap is exploratory. A phase is not complete until its acceptance criter
 
 **Exit criteria:** a sourced hardware profile and boot-chain report for the exact target device. Phase 0 remains open.
 
-Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md), [kernel source and firmware audit](../research/KERNEL_SOURCE_AUDIT.md), [uploaded boot.img / dtbo.img audit](../research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup resolution](../research/DTBO_FIXUP_RESOLUTION.md), [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md), [Android boot image format audit](../research/ANDROID_BOOT_IMAGE_AUDIT.md), and [Windows 10 ARM64 image sourcing](../research/WINDOWS_IMAGE_SOURCE.md). The target V12.5.7.0.RCDMIXM firmware is the user's stated target, but the uploaded binaries' exact package provenance remains to be verified. The reported firmware kernel is Linux 4.19.127, while the public Xiaomi dandelion-q-oss source is 4.9.190; source-level DTS findings from that branch are reference-only. The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
+Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md), [kernel source and firmware audit](../research/KERNEL_SOURCE_AUDIT.md), [uploaded boot.img / dtbo.img audit](../research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup resolution](../research/DTBO_FIXUP_RESOLUTION.md), [Android 11 stock kernel EFI/config audit](../research/ANDROID11_STOCK_KERNEL_AUDIT.md), [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md), [Android boot image format audit](../research/ANDROID_BOOT_IMAGE_AUDIT.md), and [Windows 10 ARM64 image sourcing](../research/WINDOWS_IMAGE_SOURCE.md). The target V12.5.7.0.RCDMIXM firmware is the user's stated target, but the uploaded binaries' exact package provenance remains to be verified. The reported firmware kernel is Linux 4.19.127, while the public Xiaomi dandelion-q-oss source is 4.9.190; source-level DTS findings from that branch are reference-only. The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
 
 ## Phase 1 — Boot architecture feasibility
 
@@ -28,14 +28,20 @@ Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md)
 - [x] Add a read-only legacy Android boot-image inspector for header versions 0–2, with synthetic format and bounds tests.
 - [x] Inspect the uploaded boot.img and dtbo.img: parse boot header v2, compressed ARM64 Linux kernel and ramdisk, embedded Android DT table, external DTBO table, and record hashes. Exact package provenance and final bootloader-patched FDT remain unresolved.
 - [x] Resolve all 72 DTBO fragment targets against the uploaded boot.img base DTB: 56 external labels, 130 external fixup sites and 67 local phandle offsets; no missing symbols or malformed sites.
+- [x] Inspect the decompressed stock ARM64 Image PE/COFF header: ARM64 machine 0xAA64, PE32+ and EFI Application subsystem 10.
+- [x] Extract the embedded IKCONFIG from the exact boot.img kernel: 4,595 symbols; SHA-256 matches the release-linked config artifact.
+- [ ] Verify whether the running stock firmware actually exposes UEFI services; an EFI-capable Linux kernel does not prove that LK implements UEFI.
 - [ ] Verify runtime DTBO selection and inspect the final bootloader-patched FDT; the static base tree still reports 512 MiB and the overlay does not modify memory nodes.
 - [ ] Obtain a read-only view of the final DTB passed to the kernel and reconcile its memory map with the physical RAM inventory.
+- [ ] Identify the active LCM panel and touch controller; the stock kernel config enables multiple candidates and disables LCM device-tree selection.
 - [ ] Define required CPU, memory, timer, interrupt and console services.
 - [ ] Document a safe proof-of-concept path and recovery requirements.
 
 **Exit criteria:** evidence-backed architecture decision; no assumption that UEFI is already available.
 
 ## Phase 2 — Minimal platform bring-up
+
+The exact stock Linux kernel is built with an ARM64 EFI stub and has a PE32+ EFI Application header. It can be considered a candidate Linux EFI-stub validation payload only after a Dandelion UEFI handoff and a correct final FDT are established. This is not a hardware-verified boot result.
 
 - [ ] Build a reproducible ARM64 toolchain environment.
 - [ ] Implement only verified platform components.
