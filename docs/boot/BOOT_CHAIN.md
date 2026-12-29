@@ -14,6 +14,8 @@ The reference researcher's device notes describe Android boot-image parameters w
 
 The third-party reference device is identified as EU model M2006C3LG. The target handset's exact model number and board revision have not yet been confirmed, so its partition layout and boot parameters must not be copied.
 
+The repository now includes a read-only [legacy Android boot image inspector](../../tools/bootimg_inspect.py). Its format scope and limitations are documented in [ANDROID_BOOT_IMAGE_AUDIT.md](../research/ANDROID_BOOT_IMAGE_AUDIT.md). It supports header versions 0–2 only and validates file structure; it does not establish that the vendor bootloader will accept an image.
+
 See [POSTMARKET_RESEARCH.md](../research/POSTMARKET_RESEARCH.md) for the source revisions, findings and detailed caveats.
 
 ## Questions to resolve
