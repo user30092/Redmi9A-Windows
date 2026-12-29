@@ -7,7 +7,6 @@ This roadmap is exploratory. A phase is not complete until its acceptance criter
 - [ ] Confirm exact model and board revision from the target handset.
 - [x] Find and inspect a device-specific public Linux research attempt.
 - [x] Identify the reference downstream AArch64 kernel version/configuration.
-- [x] Record the upstream experiment's reported boot failure and its warnings.
 - [ ] Record SoC, memory, storage, display, touch, PMIC and wireless identifiers from the target handset.
 - [ ] Map target boot stages and partition layout using read-only methods.
 - [ ] Establish verified backup and recovery procedures.
@@ -53,6 +52,9 @@ The exact stock Linux kernel is built with an ARM64 EFI stub and has a PE32+ EFI
 - [ ] Implement only verified platform components.
 - [ ] Add serial/debug output where hardware support is established.
 - [ ] Test memory and interrupt initialization independently.
+- [ ] Establish a working GOP/display path before integrating the UEFI splash.
+- [ ] Integrate the UEFI splash through the EDK2 boot-logo path with a text/serial fallback.
+- [ ] Validate image dimensions, pixel format and framebuffer mode on the exact panel.
 
 **Exit criteria:** repeatable, observable platform bring-up on hardware.
 
@@ -61,6 +63,7 @@ The exact stock Linux kernel is built with an ARM64 EFI stub and has a PE32+ EFI
 - [ ] Verify the required UEFI interfaces and Boot Services.
 - [ ] Verify storage access and boot media layout.
 - [ ] Investigate Windows Boot Manager compatibility.
+- [ ] Determine whether Windows consumes a firmware-provided BGRT image on the target ARM64 build; do not assume BGRT replaces the native Windows boot logo.
 - [ ] Record the first point of failure if Windows cannot proceed.
 
 **Exit criteria:** demonstrated boot-manager handoff, not merely a successful firmware build.
