@@ -29,6 +29,7 @@ jobs:
             docs/phases/ROADMAP.md
             docs/research/REFERENCES.md
             docs/research/DANDELION_DT_AUDIT.md
+            docs/research/INSTALLED_BOOT_DTBO_AUDIT.md
             docs/research/WINDOWS_IMAGE_SOURCE.md
           )
           for file in "${required[@]}"; do
