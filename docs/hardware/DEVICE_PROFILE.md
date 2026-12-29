@@ -1,7 +1,7 @@
 # Redmi 9A device profile
 
 **Codename:** dandelion  
-**Reported firmware:** MIUI V12.5.7.0.RCDRUXM  
+**Reported firmware:** MIUI V12.5.7.0.RCDMIXM  
 **Reported bootloader state:** unlocked  
 **Reported memory/storage:** 2 GB RAM / 32 GB eMMC  
 **Exact model number / board revision:** not yet recorded from the target handset
@@ -59,3 +59,11 @@ The public dandelion-dev Android tree contains a DTB and DTBO, but binary inspec
 - The public kernel's ZMC allocator uses existing memblock memory; it does not prove the 512 MiB tree is expanded to the target's physical RAM.
 
 See [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md). Do not use this public prebuilt pair as the dandelionPkg memory map or framebuffer configuration. The exact final DTB handed to the target kernel remains required.
+
+## Target Android 11 kernel version (2026-12-29)
+
+Public firmware metadata for the reported V12.5.7.0.RCDMIXM build identifies Linux **4.19.127-perf**, build suffix **ga0b9294047ee**, built on 2022-11-07 with Clang 11.0.1. The public Xiaomi dandelion-q-oss source branch inspected in this project declares Linux **4.9.190** in its top-level Makefile and targets Android Q.
+
+Therefore the published 4.9.190 tree is not the matching source for the target Android 11 / 4.19.127 kernel. A public V12.5.6.0.RCDMIXM dump is a nearby Android 11 reference and also reports 4.19.127, but it is not the exact V12.5.7.0 target image. See [Kernel source and firmware audit](../research/KERNEL_SOURCE_AUDIT.md).
+
+Do not label the 4.9.190 DTS or drivers as exact sources for the target 4.19.127 kernel. Keep them as SoC-family reference material until the exact target boot image, live DTB and matching source revision are identified.
