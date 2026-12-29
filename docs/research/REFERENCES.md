@@ -12,6 +12,11 @@ This file is a source index, not an endorsement that any linked project supports
 - [redmi-mt6765-dev/redmi_dandelion_dump](https://github.com/redmi-mt6765-dev/redmi_dandelion_dump/tree/dandelion-user-11-RP1A.200720.011-V12.5.6.0.RCDMIXM-release-keys) — nearby Android 11 stock dump, V12.5.6.0.RCDMIXM, with 4.19.127 metadata; not the exact target V12.5.7.0 image.
 - [Linux kernel documentation](https://docs.kernel.org/)
 
+
+- [V12.5.7.0.RCDMIXM firmware metadata and linked kernel configuration](https://xmfirmwareupdater.com/miui/dandelion/stable/V12.5.7.0.RCDMIXM/) — release-associated metadata and .config artifact; the embedded config extracted from the uploaded boot.img has the same SHA-256 identifier.
+- [Linux EFI Boot Stub documentation](https://docs.kernel.org/admin-guide/efi-stub.html) — explains how an arm64 Image can be a PE/COFF EFI application; does not establish that Redmi 9A firmware implements UEFI.
+- [Linux arm64 Kconfig EFI description](https://kernel.googlesource.com/pub/scm/linux/kernel/git/dhowells/linux-fs/+/refs/heads/afs-dns/arch/arm64/Kconfig) — explains CONFIG_EFI and EFI_STUB dependencies.
+
 ## Firmware and UEFI
 
 - [TianoCore EDK II](https://github.com/tianocore/edk2)
