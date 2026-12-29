@@ -9,13 +9,14 @@ from tools.android_runtime_memory_audit import (
 )
 
 
-
 def make_fdt():
     import struct
 
-    strings = b"#address-cells\\0#size-cells\\0device_type\\0reg\\0bootargs\\0"
+    strings = (
+        b"#address-cells\0#size-cells\0device_type\0reg\0bootargs\0"
+    )
     names = {
-        name: strings.index(name.encode() + b"\\0")
+        name: strings.index(name.encode() + b"\0")
         for name in ("#address-cells", "#size-cells", "device_type", "reg", "bootargs")
     }
 
@@ -23,26 +24,26 @@ def make_fdt():
         return struct.pack(">I", value)
 
     def cstring(value):
-        raw = value.encode() + b"\\0"
-        return raw + b"\\0" * ((-len(raw)) % 4)
+        raw = value.encode() + b"\0"
+        return raw + b"\0" * ((-len(raw)) % 4)
 
     def prop(name, value):
         raw = token(3) + struct.pack(">II", len(value), names[name]) + value
-        return raw + b"\\0" * ((-len(raw)) % 4)
+        return raw + b"\0" * ((-len(raw)) % 4)
 
     structure = bytearray()
     structure += token(1) + cstring("")
     structure += prop("#address-cells", struct.pack(">I", 2))
     structure += prop("#size-cells", struct.pack(">I", 2))
     structure += token(1) + cstring("memory@40000000")
-    structure += prop("device_type", b"memory\\0")
+    structure += prop("device_type", b"memory\0")
     structure += prop("reg", struct.pack(">IIII", 0, 0x40000000, 0, 0x80000000))
     structure += token(2)
     structure += token(1) + cstring("chosen")
-    structure += prop("bootargs", b"console=ttyS0,921600n1\\0")
+    structure += prop("bootargs", b"console=ttyS0,921600n1\0")
     structure += token(2) + token(2) + token(9)
 
-    reserve = b"\\0" * 16
+    reserve = b"\0" * 16
     off_struct = 40 + len(reserve)
     off_strings = off_struct + len(structure)
     total = off_strings + len(strings)
@@ -72,7 +73,6 @@ class AndroidRuntimeMemoryAuditTests(unittest.TestCase):
         self.assertEqual(len(result), 2)
         self.assertEqual(result[0]["size"], "0x40000000")
         self.assertEqual(result[1]["size"], "0x1000000")
-
 
     def test_live_fdt_reports_memory_and_chosen_bootargs(self):
         report = parse_live_fdt(make_fdt())
