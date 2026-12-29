@@ -19,6 +19,8 @@ This file is a source index, not an endorsement that any linked project supports
 
 ## Firmware and UEFI
 
+- [xiaomi-blossom-dev/edk2-mt6765](https://github.com/xiaomi-blossom-dev/edk2-mt6765) — reference MT6765 EDK2/BootShim repository; README claims UEFI Shell bring-up, but inspected roo platform map is 3 GiB, 720x1440 and single-core. See MT6765_EDK2_REFERENCE_AUDIT.md.
+
 - [TianoCore EDK II](https://github.com/tianocore/edk2)
 - [TianoCore ArmPlatformPkg AArch64 documentation](https://www.tianocore.org/tianocore-wiki.github.io/platforms-packages/core-packages/armplatformpkg_aarch64.html) — reference Foundation/Base FVP build instructions; not a dandelion board port.
 - [UEFI specifications](https://uefi.org/specifications)
