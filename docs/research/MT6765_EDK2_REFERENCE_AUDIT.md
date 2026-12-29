@@ -180,3 +180,11 @@ The uploaded boot.img base DTB describes a materially different CPU topology fro
 The reference port's PcdCoreCount=1, one-entry PEI MP information table and one active MADT GICC therefore do not describe the target static FDT. DandelionPkg will need an eight-core MP/ACPI description and a target-validated GICv3 path. The static FDT is not proof of PSCI call success or final runtime CPU availability.
 
 See [Dandelion platform requirements](../platform/DANDELION_PLATFORM_REQUIREMENTS.md) for register ranges, raw timer interrupt triplets and remaining uncertainties.
+
+## 8. MediaTek GIC node carries a vendor sysirq range
+
+The uploaded dandelion DTB's third reg tuple under /interrupt-controller@0c000000 is 0x10200a80/0x50. The same range appears as a separate /intpol-controller@10200a80 node with compatible mediatek,mt6577-sysirq. The public MT6765 DTS explicitly comments that third tuple as intpol and declares the separate sysirq node.
+
+The generic upstream arm,gic-v3 binding describes the reg tuple order as GICD, GICR region(s), then optional GICC/GICH/GICV. This vendor DT therefore places an intpol/sysirq block in the third position where a generic reader might assume GICC. DandelionPkg must not copy that third tuple into an ACPI GICC entry. Treat the sysirq/polarity block as a separate MediaTek-specific controller resource, and only program it after register behavior is validated.
+
+The platform audit tool now reports whether the third tuple duplicates the standalone sysirq node, and a synthetic test covers this exact interpretation.
