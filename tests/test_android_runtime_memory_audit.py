@@ -15,11 +15,8 @@ def make_fdt():
 
     strings = b"#address-cells\\0#size-cells\\0device_type\\0reg\\0bootargs\\0"
     names = {
-        "#address-cells": 0,
-        "#size-cells": 14,
-        "device_type": 25,
-        "reg": 37,
-        "bootargs": 41,
+        name: strings.index(name.encode() + b"\\0")
+        for name in ("#address-cells", "#size-cells", "device_type", "reg", "bootargs")
     }
 
     def token(value):
