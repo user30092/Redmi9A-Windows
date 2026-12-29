@@ -110,3 +110,9 @@ python3 tools/dtbo_resolve.py boot.img dtbo.img --output dtbo-report.json
 \`\`\`
 
 The synthetic unit tests cover successful target resolution, memory-target reporting, missing symbols, and malformed fixup offsets. These tests validate parser/resolution logic; they are not hardware boot tests.
+
+## Cross-check against the uploaded boot kernel
+
+A later audit of the exact boot.img kernel extracted its embedded Kconfig and searched the decompressed Image for panel-name strings. The kernel's CONFIG_CUSTOM_KERNEL_LCM list does not include the DTBO fragment 0 string \`nt35695B_fhd_dsi_cmd_auo_rt5081_drv\`, and the exact string is absent from the kernel binary. The Kconfig also disables CONFIG_MTK_LCM_DEVICE_TREE_SUPPORT.
+
+This is a display-metadata discrepancy, not proof of an invalid boot.img/dtbo.img pair. The DTBO string is under /chosen and may describe LK framebuffer state rather than the Linux panel-driver selection. The DTBO provenance has not been independently confirmed. Keep the active panel marked unknown until target runtime logs establish it. See [the exact stock kernel audit](ANDROID11_STOCK_KERNEL_AUDIT.md).
