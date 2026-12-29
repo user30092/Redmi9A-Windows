@@ -24,12 +24,16 @@ emit_device() {
     category="$1"
     device="$2"
     [ -e "$device" ] || [ -L "$device" ] || return
-    name="\${device##*/}"
+    name=$(basename "$device")
     printf '@@DEVICE\t%s\t%s\n' "$category" "$name"
 
-    if [ -L "$device/driver" ]; then
-        driver_link=$(readlink "$device/driver" 2>/dev/null)
-        [ -n "$driver_link" ] && printf 'DRIVER\t%s\n' "\${driver_link##*/}"
+    driver_link=$(readlink "$device/driver" 2>/dev/null)
+    if [ -z "$driver_link" ]; then
+        driver_link=$(readlink "$device/device/driver" 2>/dev/null)
+    fi
+    if [ -n "$driver_link" ]; then
+        driver_name=$(basename "$driver_link")
+        printf 'DRIVER\t%s\n' "$driver_name"
     fi
 
     for attr in name modalias virtual_size bits_per_pixel type max_brightness; do
