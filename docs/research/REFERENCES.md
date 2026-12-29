@@ -19,6 +19,12 @@ This file is a source index, not an endorsement that any linked project supports
 
 ## Firmware and UEFI
 
+- [MT6765 downstream device tree (deadman96385)](https://github.com/deadman96385/android_kernel_zte_mt6761/blob/master/arch/arm64/boot/dts/mediatek/mt6765.dts) — corroborates the MT6765 GIC node's third register tuple as intpol and a separate mediatek,mt6577-sysirq node; reference source, not a matching Android 11 dandelion kernel.
+- [Linux arm,gic-v3 binding](https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/interrupt-controller/arm%2Cgic-v3.yaml) — defines standard GICD/GICR and optional GICC/GICH/GICV register ordering.
+- [Linux arm,arch_timer binding](https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/timer/arm%2Carch_timer.yaml) — documents ARMv8 timer interrupt ordering and clock-frequency semantics.
+- [Linux PSCI binding](https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/arm/psci.yaml) — documents PSCI 1.0, SMC/HVC conduit and CPU enable-method.
+
+
 - [xiaomi-blossom-dev/edk2-mt6765](https://github.com/xiaomi-blossom-dev/edk2-mt6765) — reference MT6765 EDK2/BootShim repository; README claims UEFI Shell bring-up, but inspected roo platform map is 3 GiB, 720x1440 and single-core. See MT6765_EDK2_REFERENCE_AUDIT.md.
 
 - [TianoCore EDK II](https://github.com/tianocore/edk2)
