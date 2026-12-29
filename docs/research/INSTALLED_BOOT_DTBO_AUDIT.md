@@ -119,3 +119,11 @@ A follow-up read-only pass resolved the uploaded DTBO's external references agai
 No fragment targets `/memory` or `/reserved-memory`, and none adds a `memory` or `memory@...` child. Therefore this DTBO does not reconcile the base FDT's 512 MiB memory declaration with the handset's reported 2 GiB. See [DTBO fixup resolution](DTBO_FIXUP_RESOLUTION.md) for the full result and the new read-only resolver.
 
 The overlay remains unapplied in this analysis. Successful symbol/fixup resolution establishes structural compatibility only; it does not prove that the bootloader selected the entry or passed the merged tree to Linux.
+
+## Addendum — ramdisk and fstab
+
+The uploaded v2 boot image's 740,132-byte gzip ramdisk decompresses to a 1,299,200-byte CPIO newc archive (SHA-256: 997793a48db8d6bb031a55a0ae4cfa21962afe8cfaff9a07a64e940572b35f02). It contains 13 entries excluding the CPIO trailer.
+
+The ramdisk includes fstab.mt6762 and fstab.mt6765. Both are exactly 4,565 bytes, byte-identical, and share SHA-256 65fd938f05c8baacf1f14304589894aeee0b5465012a28c294877bb5e43c692b. Each contains 43 non-comment entries. They describe logical system/vendor/product volumes, AVB metadata, userdata on F2FS, cache on ext4, separate boot/recovery partitions and MediaTek firmware partitions.
+
+The fstab refers to an odmdtbo by-name partition, which was not listed with a partition size in the earlier fastboot getvar all output supplied for the target. This remains a read-only inventory question, not proof that the partition is absent. See [Android 11 ramdisk/fstab audit](ANDROID11_RAMDISK_FSTAB_AUDIT.md) and [the ramdisk inspector](../../tools/ramdisk_inspect.py).
