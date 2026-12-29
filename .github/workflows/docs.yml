@@ -32,6 +32,7 @@ jobs:
             docs/research/INSTALLED_BOOT_DTBO_AUDIT.md
             docs/research/DTBO_FIXUP_RESOLUTION.md
             docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md
+            docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md
             docs/research/WINDOWS_IMAGE_SOURCE.md
           )
           for file in "${required[@]}"; do
