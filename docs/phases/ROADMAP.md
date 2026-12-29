@@ -15,7 +15,7 @@ This roadmap is exploratory. A phase is not complete until its acceptance criter
 
 **Exit criteria:** a sourced hardware profile and boot-chain report for the exact target device. Phase 0 remains open.
 
-Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md), [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md), and [Windows 10 ARM64 image sourcing](../research/WINDOWS_IMAGE_SOURCE.md). The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
+Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md), [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md), [Android boot image format audit](../research/ANDROID_BOOT_IMAGE_AUDIT.md), and [Windows 10 ARM64 image sourcing](../research/WINDOWS_IMAGE_SOURCE.md). The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
 
 ## Phase 1 — Boot architecture feasibility
 
@@ -25,6 +25,8 @@ Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md)
 - [ ] Obtain and validate the exact final DTB/DTBO used by the target handset; public candidate is not suitable for a final memory/display map.
 - [x] Investigate EDK2 feasibility and identify the MediaTek MT6765Pkg reference; exact dandelion board support remains unproven.
 - [x] Compare Nokia roo BootShim boot-image parameters with dandelion BoardConfig; the image offsets/header/cmdline match, but hardware handoff compatibility remains unproven.
+- [x] Add a read-only legacy Android boot-image inspector for header versions 0–2, with synthetic format and bounds tests.
+- [ ] Inspect the exact stock boot image from the target handset and compare its header, components, DTB and command line with the public device-tree build configuration.
 - [ ] Define required CPU, memory, timer, interrupt and console services.
 - [ ] Document a safe proof-of-concept path and recovery requirements.
 
