@@ -1,5 +1,9 @@
 # Redmi9A-Windows
 
+<p align="center">
+  <img src="docs/images/project-logo.svg" alt="Redmi9A-Windows project logo" width="650">
+</p>
+
 **ChatGPT-assembled experimental research project** exploring whether Windows 10 ARM64 can be booted and brought up on the Xiaomi Redmi 9A (codename dandelion, MediaTek Helio G25 / MT6762G).
 
 > **Status: research only — no working Windows port is currently claimed.** A bootloader-unlocked Android device is not automatically UEFI-capable, and Windows support requires platform firmware and drivers that are not known to exist for this device.
