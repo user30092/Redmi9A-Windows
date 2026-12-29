@@ -15,7 +15,7 @@ This roadmap is exploratory. A phase is not complete until its acceptance criter
 
 **Exit criteria:** a sourced hardware profile and boot-chain report for the exact target device. Phase 0 remains open.
 
-Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md), [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md), [Android boot image format audit](../research/ANDROID_BOOT_IMAGE_AUDIT.md), and [Windows 10 ARM64 image sourcing](../research/WINDOWS_IMAGE_SOURCE.md). The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
+Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md), [kernel source and firmware audit](../research/KERNEL_SOURCE_AUDIT.md), [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md), [Android boot image format audit](../research/ANDROID_BOOT_IMAGE_AUDIT.md), and [Windows 10 ARM64 image sourcing](../research/WINDOWS_IMAGE_SOURCE.md). The target V12.5.7.0.RCDMIXM firmware reports Linux 4.19.127, while the public Xiaomi dandelion-q-oss source is 4.9.190; source-level DTS findings from that branch are reference-only. The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
 
 ## Phase 1 — Boot architecture feasibility
 
@@ -43,7 +43,7 @@ Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md)
 
 ## Phase 3 — Windows boot feasibility
 
-- [ ] Verify the required UEFI interfaces and boot services.
+- [ ] Verify the required UEFI interfaces and Boot Services.
 - [ ] Verify storage access and boot media layout.
 - [ ] Investigate Windows Boot Manager compatibility.
 - [ ] Record the first point of failure if Windows cannot proceed.
