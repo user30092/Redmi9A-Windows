@@ -34,7 +34,8 @@ def make_v2_image():
     struct.pack_into("<I", image, 40, 2)
     struct.pack_into("<I", image, 44, 0x01000000)
     image[48:64] = b"dandelion\0".ljust(16, b"\0")
-    image[64:76] = b"console=ttyS0"
+    command_line = b"console=ttyS0"
+    image[64:64 + len(command_line)] = command_line
     struct.pack_into("<I", image, 1632, recovery_size)
     struct.pack_into("<Q", image, 1636, recovery_offset)
     struct.pack_into("<I", image, 1644, 1660)
@@ -53,6 +54,7 @@ class BootImageInspectTests(unittest.TestCase):
         self.assertEqual(report["components"]["dtb"]["size"], 11)
         self.assertEqual(report["load_addresses"]["dtb"], "0x45000000")
         self.assertEqual(report["components"]["recovery_dtbo"]["size"], 7)
+        self.assertEqual(report["cmdline"], "console=ttyS0")
 
     def test_bad_magic_is_rejected(self):
         with self.assertRaises(BootImageError):
