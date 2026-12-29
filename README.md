@@ -35,7 +35,7 @@ Device details are preliminary and must be verified against the exact hardware r
 - docs/hardware/ — hardware inventory and evidence.
 - docs/platform/ — target-specific EDK2 platform requirements and static DTB-derived topology.
 - DandelionPkg/ — initial EDK2 package metadata and passive MediaTek UART SerialPortLib candidate.
-- docs/boot/ — boot-chain and UEFI research.
+- docs/boot/ — boot-chain and UEFI research, including [UEFI and Windows boot graphics](docs/boot/BOOT_GRAPHICS.md).
 - docs/drivers/ — driver requirements and status.
 - docs/research/ — references and findings: [dandelion DT audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source audit](docs/research/KERNEL_SOURCE_AUDIT.md), [boot image audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup audit](docs/research/DTBO_FIXUP_RESOLUTION.md), [stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), [ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md), and [MT6765 EDK2 reference-port audit](docs/research/MT6765_EDK2_REFERENCE_AUDIT.md), and [Dandelion platform requirements](docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md).
 - tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
