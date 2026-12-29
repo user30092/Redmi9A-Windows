@@ -40,14 +40,14 @@ The base FDT contains /interrupt-controller@0c000000 with:
 - second register range 0x0c100000, size 0x200000;
 - a third register range 0x10200a80, size 0x50.
 
-The first two ranges correspond by ordering to the GIC Distributor and Redistributor register regions in a GICv3 description. The third range is present in the same vendor node; its exact MediaTek-specific role must be checked against the matching binding/source before encoding it in ACPI or touching it from firmware.
+The same 0x10200a80/0x50 range is also described by a separate FDT node, /intpol-controller@10200a80, compatible mediatek,mt6577-sysirq. The public MT6765 downstream DTS comments this third range as intpol and declares the same standalone sysirq node. This is a MediaTek interrupt-polarity/sysirq block, not a GIC CPU-interface register bank. There is a binding ambiguity worth preserving: the generic arm,gic-v3 binding orders optional GICC after the GICD and GICR ranges, while this vendor DT puts the intpol range in that third position. Do not encode it as GICC in ACPI merely because it is the third reg tuple; represent it as a separate vendor block if firmware needs it, subject to independent register-level validation.
 
 The FDT also has vendor-specific gic500@0c000000 and gic_cpu@0c400000 nodes. Their existence is not a reason to substitute a GICv2 CPU interface for the explicit GICv3 node.
 
 **DandelionPkg requirements:**
 - use a GICv3-aware implementation and construct matching ACPI GIC distributor/redistributor descriptions;
 - verify redistributor stride/region coverage for all eight CPUs;
-- preserve the MediaTek-specific third register range as unresolved until its role is confirmed;
+- keep the MediaTek intpol/sysirq block distinct from GICD/GICR and from ACPI GICC; do not map it as a CPU interface;
 - do not copy the reference project's GIC/ACPI values blindly.
 
 ## 4. Generic timer
@@ -95,7 +95,7 @@ The base FDT /memory property declares start 0x40000000 and size 0x20000000 (512
 |---|---|---|
 | CPU | 8 A53, MPIDR affinities 0–3 and 0x100–0x103 | Runtime CPU topology and PSCI function behavior |
 | PSCI | v1.0, SMC conduit | Firmware call availability and CPU_ON result |
-| Interrupts | GICv3, distributor/redistributor bases | GIC version details, redistributor stride, per-core routing |
+| Interrupts | GICv3, GICD/GICR bases, separate intpol/sysirq block | redistributor stride, per-core routing, whether/how UEFI needs sysirq polarity programming |
 | Timer | ARMv8 generic timer, 13 MHz, four interrupt descriptions | Timer behavior after new firmware handoff |
 | UART | MTK UART register bases and console args | Pinmux, clock/reset, actual readable debug stream |
 | RAM | Static base FDT says 512 MiB | Live final FDT, /proc/iomem, reserved regions and physical inventory |
@@ -112,4 +112,4 @@ Example:
 
     python3 tools/dandelion_platform_audit.py boot.img --output dandelion-platform.json
 
-Synthetic tests validate address decoding, CPU-cluster reporting, static memory warnings and UART register decoding. They are not hardware tests.
+Synthetic tests validate address decoding, CPU-cluster reporting, static memory warnings, UART register decoding and matching the vendor sysirq range against the repeated third GIC-node range. They are not hardware tests.
