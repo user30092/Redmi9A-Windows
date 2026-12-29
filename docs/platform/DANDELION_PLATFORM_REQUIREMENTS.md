@@ -1,0 +1,115 @@
+# Dandelion platform requirements derived from the uploaded boot DTB
+
+**Evidence input:** base DTB extracted from the user-uploaded boot.img.  
+**Scope:** static FDT inventory and implications for a future DandelionPkg. This is not a live-device memory map or a boot test.
+
+## 1. CPU topology
+
+The static base FDT contains eight Cortex-A53 CPU nodes:
+
+| FDT path | reg / MPIDR affinity value | Aff1 cluster | Aff0 core |
+|---|---:|---:|---:|
+| /cpus/cpu@000 | 0x000 | 0 | 0 |
+| /cpus/cpu@001 | 0x001 | 0 | 1 |
+| /cpus/cpu@002 | 0x002 | 0 | 2 |
+| /cpus/cpu@003 | 0x003 | 0 | 3 |
+| /cpus/cpu@100 | 0x100 | 1 | 0 |
+| /cpus/cpu@101 | 0x101 | 1 | 1 |
+| /cpus/cpu@102 | 0x102 | 1 | 2 |
+| /cpus/cpu@103 | 0x103 | 1 | 3 |
+
+The parent /cpus declares one address cell; each reg value therefore encodes the affinity value. In the conventional MPIDR affinity interpretation, Aff1 is the cluster and Aff0 is the core within that cluster. All eight CPU nodes declare enable-method = psci. The static /chosen/bootargs includes maxcpus=8.
+
+**DandelionPkg requirements:**
+- PEI core information must describe all eight MPIDR values, not the one-core reference array.
+- ACPI MADT must describe the eight CPUs with their actual MPIDRs and valid GIC CPU interfaces.
+- Do not infer power-management support from topology alone; PSCI calls must be characterized separately.
+- Reconcile the topology with runtime firmware/kernel evidence before marking it hardware-verified.
+
+## 2. PSCI handoff
+
+The FDT contains /psci with compatible arm,psci-1.0 and method smc. All eight CPU nodes select psci as their enable method. This gives a concrete firmware handoff contract to investigate for CPU_ON and other PSCI calls. It does not prove that every PSCI function is implemented or accessible from a new boot environment.
+
+## 3. Interrupt controller
+
+The base FDT contains /interrupt-controller@0c000000 with:
+- compatible arm,gic-v3;
+- #redistributor-regions = 1;
+- #interrupt-cells = 3;
+- first register range 0x0c000000, size 0x40000;
+- second register range 0x0c100000, size 0x200000;
+- a third register range 0x10200a80, size 0x50.
+
+The first two ranges correspond by ordering to the GIC Distributor and Redistributor register regions in a GICv3 description. The third range is present in the same vendor node; its exact MediaTek-specific role must be checked against the matching binding/source before encoding it in ACPI or touching it from firmware.
+
+The FDT also has vendor-specific gic500@0c000000 and gic_cpu@0c400000 nodes. Their existence is not a reason to substitute a GICv2 CPU interface for the explicit GICv3 node.
+
+**DandelionPkg requirements:**
+- use a GICv3-aware implementation and construct matching ACPI GIC distributor/redistributor descriptions;
+- verify redistributor stride/region coverage for all eight CPUs;
+- preserve the MediaTek-specific third register range as unresolved until its role is confirmed;
+- do not copy the reference project's GIC/ACPI values blindly.
+
+## 4. Generic timer
+
+The FDT has /timer with compatible arm,armv8-timer, interrupt-parent pointing to the GICv3 node, and clock-frequency 0x00c65d40 (13,000,000 Hz).
+
+Its four interrupt triplets, exactly as encoded, are:
+- <1 13 8>;
+- <1 14 8>;
+- <1 11 8>;
+- <1 10 8>.
+
+These are four ARM architectural timer interrupt descriptions (secure, non-secure, virtual and hypervisor positions in the standard armv8 timer binding). The firmware/OS handoff needs to agree on timer interrupts and trigger/polarity flags. A timer node in the static FDT does not prove that routing survives a new EDK2 stage unchanged.
+
+## 5. UART and early debug
+
+The base FDT describes two MediaTek UART nodes:
+
+| Node | Compatible strings | Register base | Range size | Interrupt cells |
+|---|---|---:|---:|---|
+| /serial@11020000 | mediatek,mt6758-uart; mediatek,mt6577-uart | 0x11002000 | 0x1000 | <0 0x5b 8> |
+| /serial@11030000 | mediatek,mt6758-uart; mediatek,mt6577-uart | 0x11003000 | 0x1000 | <0 0x5c 8> |
+
+The first UART is consistent with the bootargs console console=ttyS0,921600n1. Exact UART clock source, reset state, pinmux and whether LK leaves it usable after handoff still need to be established.
+
+A UEFI serial driver should be target-specific, not generic PL011. The reference MT6765 EDK2 SPCR source describes PL011 and is not suitable evidence for these MediaTek UARTs.
+
+## 6. Memory remains a hard blocker
+
+The base FDT /memory property declares start 0x40000000 and size 0x20000000 (512 MiB). This does not match the target's reported 2 GiB and is not repaired by the uploaded DTBO. Other reserved-memory allocation ranges exceed this static /memory region. The static tree may be a template or may be patched by LK before the kernel starts; neither explanation is proven from the uploaded files.
+
+**Do not use the 512 MiB node, a 2 GiB product specification, or roo's 3 GiB map as a final EDK2 memory map.** DandelionPkg needs a complete, runtime-confirmed map of usable RAM and every secure/modem/firmware/GPU/display carveout. The reference implementation builds HOBs from a fixed compile-time descriptor table; that table must be replaced with a dandelion-specific, evidence-based design.
+
+## 7. Display, touch and storage boundaries
+
+- Stock kernel Kconfig gives 720x1600 and a list of alternative LCM drivers; active panel remains unknown.
+- The DTBO atag,videolfb-lcmname does not match any panel name in the extracted kernel image/config; its role and input provenance remain unresolved.
+- Multiple touchscreen alternatives are compiled into the kernel; active controller remains unknown.
+- The ramdisk fstabs describe Android logical system/vendor/product, AVB metadata, F2FS userdata, ext4 cache, and distinct boot/recovery partitions. This is not a Windows partition layout.
+- The stock kernel includes MediaTek eMMC and USB support, but there are no Windows drivers established for those devices.
+
+## 8. Required evidence before DandelionPkg implementation can be hardware-validated
+
+| Subsystem | Static evidence available | Still required |
+|---|---|---|
+| CPU | 8 A53, MPIDR affinities 0–3 and 0x100–0x103 | Runtime CPU topology and PSCI function behavior |
+| PSCI | v1.0, SMC conduit | Firmware call availability and CPU_ON result |
+| Interrupts | GICv3, distributor/redistributor bases | GIC version details, redistributor stride, per-core routing |
+| Timer | ARMv8 generic timer, 13 MHz, four interrupt descriptions | Timer behavior after new firmware handoff |
+| UART | MTK UART register bases and console args | Pinmux, clock/reset, actual readable debug stream |
+| RAM | Static base FDT says 512 MiB | Live final FDT, /proc/iomem, reserved regions and physical inventory |
+| Display | 720x1600 kernel Kconfig | Exact LCM variant, DSI init sequence, framebuffer handoff |
+| Touch | Several compiled candidates | Active controller and wiring/interrupts |
+| eMMC | Kernel support and Android fstab | Host controller state and Windows driver path |
+| USB | MTK controller support in kernel | Controller role/state and Windows driver path |
+
+## 9. Read-only platform inventory tool
+
+The project adds tools/dandelion_platform_audit.py, which extracts the base DTB from a legacy Android boot image and reports CPU affinities, PSCI, GIC, timer, UART and static memory ranges. It does not merge DTBO or generate firmware configuration.
+
+Example:
+
+    python3 tools/dandelion_platform_audit.py boot.img --output dandelion-platform.json
+
+Synthetic tests validate address decoding, CPU-cluster reporting, static memory warnings and UART register decoding. They are not hardware tests.
