@@ -47,3 +47,15 @@ Do not treat product listings or specifications for related devices as proof of 
 - Display, touch, storage, PMIC, charger and wireless component identifiers.
 
 Avoid publishing serial numbers, IMEIs, MAC addresses, account identifiers or other unique device identifiers.
+
+
+## Device-tree audit findings (2026-12-29)
+
+The public dandelion-dev Android tree contains a DTB and DTBO, but binary inspection shows they are not yet a trustworthy final hardware description for this handset:
+
+- The base DTB is wrapped in an Android DT table and identifies itself only as generic MT6765.
+- Its /memory node declares 512 MiB at 0x40000000, conflicting with this target's reported 2 GiB RAM.
+- The common display overlay source explicitly describes an FPGA/no-LK case and supplies 1080x1920 touch geometry, while the product configuration declares 720x1600.
+- The public kernel's ZMC allocator uses existing memblock memory; it does not prove the 512 MiB tree is expanded to the target's physical RAM.
+
+See [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md). Do not use this public prebuilt pair as the dandelionPkg memory map or framebuffer configuration. The exact final DTB handed to the target kernel remains required.
