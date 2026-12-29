@@ -83,6 +83,23 @@ Not established:
 
 Terminology caution: the third-party SPECS.md calls a dumped file lk.bin the “preloader”, while the same document's GPT listing separately contains an lk partition. Do not copy this naming as a verified stage map. The actual binary headers, partition metadata and boot logs must resolve the stage identities.
 
+## Additional kernel-tree inspection
+
+The referenced source tree contains an ARM64 device-tree source at `arch/arm64/boot/dts/mediatek/dandelion.dts` and a matching `arch/arm64/configs/dandelion_defconfig`. The DTS includes common MediaTek configuration, touchscreen definitions and a dandelion-specific custom DTSI. The visible dandelion DTS also defines a Goodix SPI fingerprint node; this is a source-tree declaration and does not prove that the target handset has that hardware.
+
+The dandelion defconfig provides useful component leads, but it is a broad vendor kernel configuration and must not be mistaken for proof that every enabled driver is wired to the target board. Notable configuration symbols include:
+- PMIC: MT6357 family support.
+- Charger: BQ2560X support.
+- Serial console: 8250 / MT6577 UART driver, with two UARTs configured.
+- Display: MediaTek LCM and framebuffer stack.
+- Touchscreen: Himax HX83102, FTS and Novatek NT36xxx SPI driver families are enabled in the config.
+- Storage: MediaTek eMMC/MSDC support.
+- Connectivity: MediaTek combo Wi-Fi, Bluetooth and GPS support.
+- USB: MediaTek USB host/device/OTG support.
+- GPU: MediaTek GPU support with an RGX Rogue driver version string.
+
+These are kernel configuration clues, not a Windows driver inventory. The actual panel/touch variant, exact peripheral wiring, firmware dependencies, and whether the corresponding Linux drivers work on the handset remain to be verified against its live device tree and hardware. In particular, do not assume the PowerVR driver in this old vendor kernel can be ported to Windows.
+
 ## Implications for the Windows project
 
 1. Do not begin with Windows drivers. The first technical gate is a reliable, observable custom-kernel or firmware handoff on the exact board.
