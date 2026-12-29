@@ -34,6 +34,7 @@ jobs:
             docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md
             docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md
             docs/research/MT6765_EDK2_REFERENCE_AUDIT.md
+            docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md
             docs/research/WINDOWS_IMAGE_SOURCE.md
           )
           for file in "${required[@]}"; do
