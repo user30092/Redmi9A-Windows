@@ -27,6 +27,12 @@ This is a third-party reference device, not a direct measurement of the target h
 
 The same repository contains a downstream AArch64 Linux 4.9.190 kernel package. Its README reports that the custom kernel does not boot. Its kernel config selects CONFIG_MACH_MT6765 and leaves CONFIG_EFI disabled. This is useful source material, not proof of working Linux or UEFI support.
 
+## Kernel-source component leads (not yet target-verified)
+
+The public dandelion vendor kernel tree has a device-tree source and a dandelion defconfig. The defconfig enables support symbols for MT6357 PMIC, BQ2560X charger, MT6577-compatible 8250 UART, MediaTek LCM/framebuffer, several touchscreen families (including Himax HX83102, FTS and Novatek NT36xxx SPI), MediaTek eMMC/MSDC, MediaTek combo Wi-Fi/Bluetooth/GPS, USB OTG and an RGX GPU stack.
+
+These are clues for further investigation only. A vendor defconfig can enable drivers for multiple board variants; it does not prove that every listed controller is fitted to this handset. Exact panel/touch IDs and the active device-tree nodes must be checked on the target device.
+
 ## Evidence policy
 
 Do not treat product listings or specifications for related devices as proof of the exact board configuration. Record the source, date, device identifier and method for every confirmed value. Separate target-device measurements from third-party reference data.
