@@ -77,7 +77,8 @@ def parse_newc(data: bytes) -> list[dict[str, Any]]:
             raise RamdiskError("truncated newc CPIO header")
 
         header = data[cursor:cursor + 110]
-        if header[:6] not in (b"070701", b"070702"):
+        magic = header[:6]
+        if magic not in (b"070701", b"070702"):
             raise RamdiskError(f"invalid newc CPIO magic at 0x{cursor:x}")
 
         mode = parse_hex(header[14:22], "mode", cursor + 14)
@@ -103,6 +104,8 @@ def parse_newc(data: bytes) -> list[dict[str, Any]]:
         if content_end > len(data):
             raise RamdiskError(f"CPIO data for {name!r} exceeds archive bounds")
         content = data[content_start:content_end]
+        if magic == b"070702" and (sum(content) & 0xFFFFFFFF) != check:
+            raise RamdiskError(f"CPIO CRC mismatch for {name!r}")
         next_cursor = (content_end + 3) & ~3
         if next_cursor > len(data):
             raise RamdiskError(f"CPIO padding for {name!r} exceeds archive bounds")
@@ -175,6 +178,13 @@ def inspect_ramdisk(boot: bytes) -> dict[str, Any]:
                 "entries": parsed,
             })
 
+    fstab_hashes = {item["sha256"] for item in fstabs}
+    fstab_comparison = {
+        "count": len(fstabs),
+        "all_byte_identical": len(fstab_hashes) <= 1,
+        "sha256_values": sorted(fstab_hashes),
+    }
+
     return {
         "format": "Android legacy boot ramdisk / CPIO newc",
         "source": source,
@@ -182,6 +192,7 @@ def inspect_ramdisk(boot: bytes) -> dict[str, Any]:
         "archive_entry_count": len(entries),
         "entries": rendered,
         "fstabs": fstabs,
+        "fstab_comparison": fstab_comparison,
         "notes": [
             "The archive is parsed in memory; no files are extracted to disk.",
             "Fstab entries document Android mount behavior, not a Windows partition plan.",
