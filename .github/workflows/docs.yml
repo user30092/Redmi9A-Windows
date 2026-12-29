@@ -36,6 +36,9 @@ jobs:
             docs/research/MT6765_EDK2_REFERENCE_AUDIT.md
             docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md
             docs/research/WINDOWS_IMAGE_SOURCE.md
+            docs/research/MT6765_UART_PORT.md
+            DandelionPkg/DandelionPkg.dec
+            DandelionPkg/Library/MtkUartSerialPortLib/MtkUartSerialPortLib.inf
           )
           for file in "${required[@]}"; do
             test -s "$file" || { echo "::error file=$file::Missing or empty required document"; exit 1; }
@@ -43,3 +46,13 @@ jobs:
           echo "Required documentation files are present."
       - name: Run host-side parser tests
         run: python3 -m unittest discover -s tests -v
+      - name: Build and run portable UART core tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -IDandelionPkg/Library/MtkUartSerialPortLib \
+            DandelionPkg/Library/MtkUartSerialPortLib/MtkUart16550Core.c \
+            tests/c/test_mtk_uart16550_core.c \
+            -o "$RUNNER_TEMP/test_mtk_uart16550_core"
+          "$RUNNER_TEMP/test_mtk_uart16550_core"

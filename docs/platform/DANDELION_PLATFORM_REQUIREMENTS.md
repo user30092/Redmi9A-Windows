@@ -135,3 +135,14 @@ The report keeps three measurements separate:
 MemTotal is not physical RAM: reserved memory and kernel/platform allocations make it smaller. The FDT and iomem totals are compared only as a consistency check; a mismatch is a blocker for further investigation, not a value to resolve by guessing. If either interface is unavailable or address-redacted, the report marks that evidence as missing. Synthetic host tests validate parsing and comparison logic; they do not prove the device's live map or UEFI bootability.
 
 See docs/research/ANDROID_RUNTIME_MEMORY_AUDIT.md for collection details and interpretation limits.
+
+
+## 11. UART register-access candidate
+
+The uploaded base DTB's first UART is at 0x11002000 and advertises mediatek,mt6577-uart as a compatible fallback. The upstream Linux MediaTek 8250 driver matching that compatible configures 32-bit MMIO (UPIO_MEM32) and register shift 2, including in its early-console setup. This provides a concrete candidate access model for the first UEFI debug transport, but it does not prove that the target's LK handoff preserves clocks, pinmux or UART state.
+
+The project adds a passive DandelionPkg/Library/MtkUartSerialPortLib candidate. It only uses standard RBR/THR/LSR accesses and does not configure the baud divider or MediaTek-specific high-speed registers. The static bootargs say console=ttyS0,921600n1; the library does not assume that it can reprogram or independently verify this speed.
+
+The upstream MediaTek driver obtains the actual baud clock through the clock framework and contains a special high-speed/sample/fractional-divisor path at 115200 baud and above. A UEFI clock driver and any line-format changes remain out of scope until the exact clock and LK state are measured. Host tests prove the portable read/write algorithm only; the EDK2 adapter and physical UART are not hardware-verified.
+
+See the [MT6765 UART porting note](../research/MT6765_UART_PORT.md).
