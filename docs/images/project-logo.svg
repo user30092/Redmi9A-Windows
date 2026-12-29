@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+  <title id="title">Redmi 9A Windows project logo</title>
+  <desc id="desc">A smartphone outline with a blue Windows-style four-pane symbol above the Redmi 9A Windows wordmark.</desc>
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1674ff"/>
+      <stop offset="1" stop-color="#00d6ee"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9edcff"/>
+      <stop offset=".48" stop-color="#176bff"/>
+      <stop offset="1" stop-color="#00c8e8"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="13" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1200" height="675" fill="#03060d"/>
+  <path d="M0 560 C250 610 420 660 610 620 S960 540 1200 585" fill="none" stroke="#075bff" stroke-width="3" opacity=".8"/>
+  <path d="M0 570 C260 620 440 670 630 630 S980 550 1200 595" fill="none" stroke="#00c8ee" stroke-width="1.5" opacity=".6"/>
+  <g transform="translate(600 188)" filter="url(#glow)">
+    <rect x="-76" y="-132" width="152" height="258" rx="25" fill="#07101e" stroke="url(#rim)" stroke-width="7" transform="rotate(8)"/>
+    <path d="M-14 -113a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" fill="#1b2b42"/>
+    <g fill="url(#blue)" transform="rotate(8)">
+      <path d="M-42 -38 L-5 -43 L-5 -5 L-42 -1Z"/>
+      <path d="M4 -44 L43 -49 L43 -7 L4 -3Z"/>
+      <path d="M-42 7 L-5 3 L-5 42 L-42 46Z"/>
+      <path d="M4 3 L43 -1 L43 41 L4 45Z"/>
+    </g>
+    <ellipse cx="0" cy="8" rx="218" ry="66" fill="none" stroke="url(#blue)" stroke-width="13" transform="rotate(-13)" opacity=".95"/>
+  </g>
+  <text x="600" y="425" text-anchor="middle" fill="#f5f8ff" font-family="Arial,Helvetica,sans-serif" font-size="82" font-weight="700" letter-spacing="1">Redmi 9A</text>
+  <text x="600" y="510" text-anchor="middle" fill="url(#blue)" font-family="Arial,Helvetica,sans-serif" font-size="88" font-weight="700" letter-spacing="1">Windows</text>
+  <path d="M230 548H470 M730 548H970" stroke="url(#blue)" stroke-width="2"/>
+  <g transform="translate(600 548)" fill="url(#blue)">
+    <path d="M-17 -14 L-3 -16 L-3 -2 L-17 0Z"/>
+    <path d="M2 -16 L17 -18 L17 -3 L2 -1Z"/>
+    <path d="M-17 3 L-3 1 L-3 16 L-17 18Z"/>
+    <path d="M2 1 L17 -1 L17 16 L2 18Z"/>
+  </g>
+  <text x="600" y="600" text-anchor="middle" fill="#b9c6d9" font-family="Arial,Helvetica,sans-serif" font-size="20" letter-spacing="10">POWERED BY EDK2</text>
+</svg>
