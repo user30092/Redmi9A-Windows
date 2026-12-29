@@ -35,7 +35,7 @@ Device details are preliminary and must be verified against the exact hardware r
 - docs/hardware/ — hardware inventory and evidence.
 - docs/boot/ — boot-chain and UEFI research.
 - docs/drivers/ — driver requirements and status.
-- docs/research/ — references, findings and open questions, including the [dandelion DT binary audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source / firmware audit](docs/research/KERNEL_SOURCE_AUDIT.md), [Android boot image format audit](docs/research/ANDROID_BOOT_IMAGE_AUDIT.md), and [uploaded stock boot.img / dtbo.img audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup resolution](docs/research/DTBO_FIXUP_RESOLUTION.md), and [Android 11 stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), and [Android 11 ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md).
+- docs/research/ — references and findings: [dandelion DT audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source audit](docs/research/KERNEL_SOURCE_AUDIT.md), [boot image audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup audit](docs/research/DTBO_FIXUP_RESOLUTION.md), [stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), [ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md), and [MT6765 EDK2 reference-port audit](docs/research/MT6765_EDK2_REFERENCE_AUDIT.md).
 - tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
 - tools/bootimg_inspect.py — read-only Android boot image v0-v2 structure inspector.
 - tools/arm64_efi_audit.py — checks ARM64 Linux Image / PE32+ EFI application headers.
