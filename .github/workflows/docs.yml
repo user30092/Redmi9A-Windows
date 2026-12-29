@@ -73,6 +73,7 @@ jobs:
           cp -a "$GITHUB_WORKSPACE/DandelionPkg" "$EDK2_DIR/DandelionPkg"
           make -C "$EDK2_DIR/BaseTools"
           cd "$EDK2_DIR"
+          export PYTHON_COMMAND=python3
           . ./edksetup.sh
           export GCC5_AARCH64_PREFIX=aarch64-linux-gnu-
           build \
