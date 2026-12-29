@@ -33,15 +33,17 @@ Device details are preliminary and must be verified against the exact hardware r
 ## Repository layout
 
 - docs/hardware/ — hardware inventory and evidence.
+- docs/platform/ — target-specific EDK2 platform requirements and static DTB-derived topology.
 - docs/boot/ — boot-chain and UEFI research.
 - docs/drivers/ — driver requirements and status.
-- docs/research/ — references and findings: [dandelion DT audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source audit](docs/research/KERNEL_SOURCE_AUDIT.md), [boot image audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup audit](docs/research/DTBO_FIXUP_RESOLUTION.md), [stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), [ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md), and [MT6765 EDK2 reference-port audit](docs/research/MT6765_EDK2_REFERENCE_AUDIT.md).
+- docs/research/ — references and findings: [dandelion DT audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source audit](docs/research/KERNEL_SOURCE_AUDIT.md), [boot image audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup audit](docs/research/DTBO_FIXUP_RESOLUTION.md), [stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), [ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md), and [MT6765 EDK2 reference-port audit](docs/research/MT6765_EDK2_REFERENCE_AUDIT.md), and [Dandelion platform requirements](docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md).
 - tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
 - tools/bootimg_inspect.py — read-only Android boot image v0-v2 structure inspector.
 - tools/arm64_efi_audit.py — checks ARM64 Linux Image / PE32+ EFI application headers.
 - tools/kernel_config_extract.py — extracts the compressed IKCONFIG embedded in a Linux kernel.
 - tools/ramdisk_inspect.py — reads the Android ramdisk CPIO archive and summarizes embedded fstabs without extracting files.
 - tools/dtbo_resolve.py — read-only resolver for DTBO fragment targets and external fixups.
+- tools/dandelion_platform_audit.py — reports CPU affinity, PSCI, GIC, timer, UART and static RAM from the boot image's base DTB.
 - tests/ — host-side parser tests. Start with [UEFI / EDK2 porting research](docs/research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](docs/research/MT6765_BOOTSHIM_COMPATIBILITY.md), and [Windows 10 ARM64 image sourcing](docs/research/WINDOWS_IMAGE_SOURCE.md).
 - docs/phases/ — implementation roadmap and acceptance criteria.
 - firmware/, boot/, uefi/, platform/, drivers/ — implementation areas, populated only as validated work is produced.
