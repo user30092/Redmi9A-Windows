@@ -1,0 +1,18 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = UartLibraryBuildTest
+  FILE_GUID                      = B6C81B11-A5A4-4C31-9F06-5F5E5D27A191
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = UartLibraryBuildTestEntry
+
+[Sources]
+  UartLibraryBuildTest.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  SerialPortLib
