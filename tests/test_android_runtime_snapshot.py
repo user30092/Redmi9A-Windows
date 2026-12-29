@@ -91,7 +91,7 @@ class AndroidRuntimeSnapshotTests(unittest.TestCase):
             {"start": "0x1800", "size_bytes": 0x1000},
             {"start": "0x3000", "size_bytes": 0x1000},
         ]
-        self.assertEqual(interval_union_size(regions), 0x3000)
+        self.assertEqual(interval_union_size(regions), 0x2800)
 
     def test_cmdline_identity_arguments_are_redacted(self):
         result = sanitize_cmdline(
