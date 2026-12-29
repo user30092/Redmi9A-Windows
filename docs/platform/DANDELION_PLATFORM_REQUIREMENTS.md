@@ -113,3 +113,25 @@ Example:
     python3 tools/dandelion_platform_audit.py boot.img --output dandelion-platform.json
 
 Synthetic tests validate address decoding, CPU-cluster reporting, static memory warnings, UART register decoding and matching the vendor sysirq range against the repeated third GIC-node range. They are not hardware tests.
+
+
+## 10. Runtime memory evidence collection
+
+The 512 MiB range in the uploaded boot image is a static base-DTB value. The device Settings application reports 2 GB installed RAM; neither value should be substituted for a live firmware memory map.
+
+The project now provides tools/android_runtime_snapshot.py. It collects read-only copies of /proc/meminfo, /proc/iomem, /proc/cmdline and /sys/firmware/fdt through ADB. Identity-like boot arguments are redacted, the device serial is not stored, and the collector does not request adb root.
+
+Capture and analyze:
+
+    python3 tools/android_runtime_snapshot.py capture --output dandelion-runtime-snapshot.json
+    python3 tools/android_runtime_snapshot.py analyze dandelion-runtime-snapshot.json --output dandelion-runtime-memory-report.json
+
+The report keeps three measurements separate:
+
+- runtime FDT memory ranges, if the running kernel exposes /sys/firmware/fdt;
+- the union of /proc/iomem ranges named System RAM;
+- MemTotal and other Linux memory counters from /proc/meminfo.
+
+MemTotal is not physical RAM: reserved memory and kernel/platform allocations make it smaller. The FDT and iomem totals are compared only as a consistency check; a mismatch is a blocker for further investigation, not a value to resolve by guessing. If either interface is unavailable or address-redacted, the report marks that evidence as missing. Synthetic host tests validate parsing and comparison logic; they do not prove the device's live map or UEFI bootability.
+
+See docs/research/ANDROID_RUNTIME_MEMORY_AUDIT.md for collection details and interpretation limits.
