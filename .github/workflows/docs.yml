@@ -1,0 +1,35 @@
+name: Documentation checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: Validate repository documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Check required project documents
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            README.md
+            docs/hardware/DEVICE_PROFILE.md
+            docs/boot/BOOT_CHAIN.md
+            docs/drivers/DRIVER_STATUS.md
+            docs/phases/ROADMAP.md
+            docs/research/REFERENCES.md
+          )
+          for file in "${required[@]}"; do
+            test -s "$file" || { echo "::error file=$file::Missing or empty required document"; exit 1; }
+          done
+          echo "Required documentation files are present."
