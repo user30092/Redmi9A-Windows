@@ -28,8 +28,12 @@ jobs:
             docs/drivers/DRIVER_STATUS.md
             docs/phases/ROADMAP.md
             docs/research/REFERENCES.md
+            docs/research/DANDELION_DT_AUDIT.md
+            docs/research/WINDOWS_IMAGE_SOURCE.md
           )
           for file in "${required[@]}"; do
             test -s "$file" || { echo "::error file=$file::Missing or empty required document"; exit 1; }
           done
           echo "Required documentation files are present."
+      - name: Run host-side parser tests
+        run: python3 -m unittest discover -s tests -v
