@@ -32,7 +32,7 @@ def cells(raw: bytes) -> list[int]:
 
 
 def read_cell_count(node: dict[str, Any], prop: str, default: int) -> int:
-    values = node["properties"].get(prop)
+    values = node.get("properties", {}).get(prop)
     if not isinstance(values, list) or len(values) != 1:
         return default
     try:
@@ -61,7 +61,7 @@ def decode_reg(raw: bytes, address_cells: int, size_cells: int) -> list[dict[str
 
 
 def strings(node: dict[str, Any], prop: str) -> list[str]:
-    value = node["properties"].get(prop, [])
+    value = node.get("properties", {}).get(prop, [])
     return value if isinstance(value, list) else []
 
 
@@ -80,7 +80,7 @@ def inspect_tree(tree: dict[str, Any]) -> dict[str, Any]:
         compatible = strings(node, "compatible")
         if "arm,cortex-a53" not in compatible:
             continue
-        raw_reg = node["raw_properties"].get("reg", b"")
+        raw_reg = node.get("raw_properties", {}).get("reg", b"")
         values = cells(raw_reg)
         if len(values) != cpu_address_cells:
             mpidr = None
@@ -138,13 +138,13 @@ def inspect_tree(tree: dict[str, Any]) -> dict[str, Any]:
         })
 
     gic_regs = []
-    if gic and gic["raw_properties"].get("reg"):
+    if gic and gic.get("raw_properties", {}).get("reg"):
         gic_regs = decode_reg(
-            gic["raw_properties"]["reg"], root_address_cells, root_size_cells
+            gic.get("raw_properties", {})["reg"], root_address_cells, root_size_cells
         )
     timer_interrupts = []
-    if timer and timer["raw_properties"].get("interrupts"):
-        values = cells(timer["raw_properties"]["interrupts"])
+    if timer and timer.get("raw_properties", {}).get("interrupts"):
+        values = cells(timer.get("raw_properties", {})["interrupts"])
         if len(values) % 3 == 0:
             timer_interrupts = [
                 [f"0x{x:x}" for x in values[i:i + 3]]
@@ -153,9 +153,9 @@ def inspect_tree(tree: dict[str, Any]) -> dict[str, Any]:
 
     memory_node = nodes.get("/memory")
     memory = []
-    if memory_node and memory_node["raw_properties"].get("reg"):
+    if memory_node and memory_node.get("raw_properties", {}).get("reg"):
         memory = decode_reg(
-            memory_node["raw_properties"]["reg"],
+            memory_node.get("raw_properties", {})["reg"],
             root_address_cells,
             root_size_cells,
         )
