@@ -9,13 +9,13 @@ def align4(value):
     return (value + 3) & ~3
 
 
-def cpio_entry(name, content=b"", mode=0o100644, uid=0, gid=0):
+def cpio_entry(name, content=b"", mode=0o100644, uid=0, gid=0, crc=False):
     raw_name = name.encode() + b"\0"
     fields = [
         1, mode, uid, gid, 1, 0, len(content), 0, 0, 0, 0,
-        len(raw_name), 0,
+        len(raw_name), (sum(content) & 0xFFFFFFFF) if crc else 0,
     ]
-    header = b"070701" + b"".join(f"{value:08x}".encode() for value in fields)
+    header = (b"070702" if crc else b"070701") + b"".join(f"{value:08x}".encode() for value in fields)
     data = header + raw_name
     data += b"\0" * (align4(len(data)) - len(data))
     data += content
@@ -77,6 +77,17 @@ class RamdiskInspectTests(unittest.TestCase):
         self.assertEqual(report["source"]["ramdisk_compression"], "gzip")
         self.assertEqual(report["archive_entry_count"], 2)
         self.assertEqual(report["fstabs"][0]["entry_count"], 1)
+        self.assertTrue(report["fstab_comparison"]["all_byte_identical"])
+
+    def test_cpio_crc_archive_is_validated(self):
+        entry = cpio_entry("crc-file", b"crc payload", crc=True)
+        self.assertEqual(len(parse_newc(entry + cpio_entry("TRAILER!!!"))), 1)
+
+    def test_cpio_crc_mismatch_is_rejected(self):
+        entry = bytearray(cpio_entry("crc-file", b"crc payload", crc=True))
+        entry[102:110] = b"00000000"
+        with self.assertRaises(RamdiskError):
+            parse_newc(bytes(entry) + cpio_entry("TRAILER!!!"))
 
     def test_truncated_cpio_is_rejected(self):
         with self.assertRaises(RamdiskError):
