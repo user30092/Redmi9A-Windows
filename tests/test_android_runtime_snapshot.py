@@ -111,6 +111,7 @@ class AndroidRuntimeSnapshotTests(unittest.TestCase):
         )
         report = inspect_snapshot(snapshot)
         self.assertEqual(report["runtime_fdt"]["memory_total_bytes"], 0x80000000)
+        self.assertEqual(report["runtime_fdt"]["memory_reservation_map"], [])
         self.assertEqual(report["iomem"]["system_ram_total_bytes"], 0x80000000)
         self.assertEqual(report["comparison"]["fdt_minus_iomem_bytes"], 0)
         self.assertTrue(report["comparison"]["within_one_mib"])

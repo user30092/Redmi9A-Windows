@@ -64,6 +64,7 @@ def parse_fdt(blob: bytes) -> dict[str, Any]:
     total_size = be32(blob, 4)
     off_struct = be32(blob, 8)
     off_strings = be32(blob, 12)
+    off_mem_rsvmap = be32(blob, 16)
     version = be32(blob, 20)
     last_compatible = be32(blob, 24)
     size_strings = be32(blob, 32)
@@ -75,8 +76,31 @@ def parse_fdt(blob: bytes) -> dict[str, Any]:
         raise FormatError("FDT structure block exceeds totalsize")
     if off_strings + size_strings > total_size:
         raise FormatError("FDT strings block exceeds totalsize")
-    if off_struct < 40 or off_strings < 40:
+    if off_struct < 40 or off_strings < 40 or off_mem_rsvmap < 40:
         raise FormatError("FDT block offset overlaps the header")
+    if off_mem_rsvmap % 8:
+        raise FormatError("FDT memory reservation map is not 8-byte aligned")
+
+    # The reservation map is a sequence of big-endian uint64 address/size
+    # pairs terminated by (0, 0). Keep it separate from /reserved-memory:
+    # both sources can carry reservations and must not be conflated.
+    memory_reservations = []
+    reserve_cursor = off_mem_rsvmap
+    reserve_map_end = None
+    while reserve_cursor + 16 <= total_size:
+        address, size = struct.unpack_from(">QQ", blob, reserve_cursor)
+        reserve_cursor += 16
+        if address == 0 and size == 0:
+            reserve_map_end = reserve_cursor
+            break
+        memory_reservations.append({
+            "base": f"0x{address:x}",
+            "size": f"0x{size:x}",
+        })
+    if reserve_map_end is None:
+        raise FormatError("FDT memory reservation map has no terminator")
+    if reserve_map_end > min(off_struct, off_strings):
+        raise FormatError("FDT memory reservation map overlaps another block")
 
     strings = blob[off_strings:off_strings + size_strings]
     struct_block = blob[off_struct:off_struct + size_struct]
@@ -205,6 +229,7 @@ def parse_fdt(blob: bytes) -> dict[str, Any]:
             "size_cells": size_cells,
         },
         "memory_ranges": memory_ranges,
+        "memory_reservations": memory_reservations,
         "reserved_memory": reserved_nodes,
         "platform_nodes": platform_nodes,
         "overlay_fragments": fragments,

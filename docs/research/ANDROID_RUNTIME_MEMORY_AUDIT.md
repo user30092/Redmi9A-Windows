@@ -29,7 +29,7 @@ Analyze a saved snapshot without connecting the phone:
 
     python3 tools/android_runtime_snapshot.py analyze dandelion-runtime-snapshot.json --output dandelion-runtime-memory-report.json
 
-The report compares the total memory described by the live FDT with the union of System RAM ranges in /proc/iomem. It reports MemTotal separately and explicitly does not treat it as physical RAM. It also lists reserved-memory nodes exposed by the parsed FDT.
+The report compares the total memory described by the live FDT with the union of System RAM ranges in /proc/iomem. It reports MemTotal separately and explicitly does not treat it as physical RAM. It also lists both the FDT memory-reservation map (the header-level address/size pairs) and the separate /reserved-memory node descriptions. These are kept separate because they are distinct Device Tree reservation mechanisms; the report does not silently merge or subtract them.
 
 Address masking, missing procfs entries, vendor-specific reserved ranges and kernel configuration may limit what the Android shell user can read. A missing FDT or /proc/iomem entry is an evidence gap, not proof that memory does not exist.
 

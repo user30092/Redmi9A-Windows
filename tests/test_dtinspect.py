@@ -4,7 +4,7 @@ import unittest
 from tools.dtinspect import DT_TABLE_MAGIC, FDT_MAGIC, FormatError, inspect
 
 
-def make_fdt():
+def make_fdt(reservations=(), terminate_reservations=True):
     strings = b"#address-cells\0#size-cells\0device_type\0reg\0"
     names = {
         "#address-cells": strings.index(b"#address-cells"),
@@ -32,7 +32,11 @@ def make_fdt():
     structure += prop("reg", struct.pack(">IIII", 0, 0x40000000, 0, 0x80000000))
     structure += token(2) + token(2) + token(9)
 
-    reserve_map = b"\0" * 16
+    reserve_map = b"".join(
+        struct.pack(">QQ", address, size) for address, size in reservations
+    )
+    if terminate_reservations:
+        reserve_map += b"\0" * 16
     off_mem = 40
     off_struct = off_mem + len(reserve_map)
     off_strings = off_struct + len(structure)
@@ -65,6 +69,19 @@ class DtInspectTests(unittest.TestCase):
             "size": "0x80000000",
             "size_mib": 2048,
         }])
+
+    def test_parses_fdt_memory_reservation_map(self):
+        blob = make_fdt(((0x40000000, 0x100000), (0x7F000000, 0x100000)))
+        result = inspect(blob)
+        tree = result["entries"][0]["tree"]
+        self.assertEqual(tree["memory_reservations"], [
+            {"base": "0x40000000", "size": "0x100000"},
+            {"base": "0x7f000000", "size": "0x100000"},
+        ])
+
+    def test_missing_memory_reservation_terminator_is_rejected(self):
+        with self.assertRaisesRegex(FormatError, "no terminator"):
+            inspect(make_fdt(((0x40000000, 0x100000),), terminate_reservations=False))
 
     def test_raw_fdt_is_supported(self):
         result = inspect(make_fdt())

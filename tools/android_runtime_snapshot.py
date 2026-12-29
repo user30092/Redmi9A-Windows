@@ -211,6 +211,7 @@ def inspect_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
             "header": fdt_tree["fdt"] if fdt_tree else None,
             "memory_ranges": fdt_ranges,
             "memory_total_bytes": fdt_total if fdt_tree else None,
+            "memory_reservation_map": fdt_tree["memory_reservations"] if fdt_tree else [],
             "reserved_memory_nodes": fdt_tree["reserved_memory"] if fdt_tree else [],
             "node_count": fdt_tree["node_count"] if fdt_tree else None,
         },
