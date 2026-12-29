@@ -46,6 +46,35 @@ class DandelionPlatformAuditTests(unittest.TestCase):
         self.assertTrue(topology["all_use_psci"])
         self.assertEqual(report["psci"]["method"], ["smc"])
 
+    def test_vendor_sysirq_range_is_not_confused_with_gic_cpu_interface(self):
+        raw_range = bytes.fromhex("0000000010200a800000000000000050")
+        nodes = {
+            "/": node("", "/", {"#address-cells": ["0x2"], "#size-cells": ["0x2"]}),
+            "/cpus": node("cpus", "/cpus", {"#address-cells": ["0x1"]}),
+            "/interrupt-controller@0c000000": node(
+                "interrupt-controller@0c000000",
+                "/interrupt-controller@0c000000",
+                {"compatible": ["arm,gic-v3"]},
+                {"reg": (
+                    bytes.fromhex("000000000c0000000000000000040000")
+                    + bytes.fromhex("000000000c1000000000000000200000")
+                    + raw_range
+                )},
+            ),
+            "/intpol-controller@10200a80": node(
+                "intpol-controller@10200a80",
+                "/intpol-controller@10200a80",
+                {"compatible": ["mediatek,mt6577-sysirq"]},
+                {"reg": raw_range},
+            ),
+        }
+        report = inspect_tree({"root": nodes["/"], "nodes": nodes})
+        self.assertTrue(report["gic"]["third_register_matches_sysirq"])
+        self.assertEqual(
+            report["mediatek_sysirq"]["register_ranges"],
+            [{"base": "0x10200a80", "size": "0x50"}],
+        )
+
     def test_memory_is_reported_as_static_not_live(self):
         nodes = {
             "/": node("", "/", {"#address-cells": ["0x2"], "#size-cells": ["0x2"]}),
