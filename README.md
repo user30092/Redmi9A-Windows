@@ -35,7 +35,9 @@ Device details are preliminary and must be verified against the exact hardware r
 - `docs/hardware/` — hardware inventory and evidence.
 - `docs/boot/` — boot-chain and UEFI research.
 - `docs/drivers/` — driver requirements and status.
-- `docs/research/` — references, findings and open questions. Start with [UEFI / EDK2 porting research](docs/research/UEFI_PORTING_RESEARCH.md) and [MT6765 BootShim compatibility analysis](docs/research/MT6765_BOOTSHIM_COMPATIBILITY.md) and [Windows 10 ARM64 image sourcing](docs/research/WINDOWS_IMAGE_SOURCE.md).
+- `docs/research/` — references, findings and open questions, including the [dandelion DT binary audit](docs/research/DANDELION_DT_AUDIT.md).
+- `tools/dtinspect.py` — read-only Android DT table / FDT inspection utility.
+- `tests/` — host-side parser tests. Start with [UEFI / EDK2 porting research](docs/research/UEFI_PORTING_RESEARCH.md) and [MT6765 BootShim compatibility analysis](docs/research/MT6765_BOOTSHIM_COMPATIBILITY.md) and [Windows 10 ARM64 image sourcing](docs/research/WINDOWS_IMAGE_SOURCE.md).
 - `docs/phases/` — implementation roadmap and acceptance criteria.
 - `firmware/`, `boot/`, `uefi/`, `platform/`, `drivers/` — implementation areas, populated only as validated work is produced.
 - `.github/workflows/` — automated checks and future cross-build jobs.
