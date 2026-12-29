@@ -1,26 +1,33 @@
 # Research references
 
-This file is a starting index, not an endorsement that any linked project supports this exact device or Windows.
+This file is a source index, not an endorsement that any linked project supports this exact device or Windows. See [POSTMARKET_RESEARCH.md](POSTMARKET_RESEARCH.md) for a dated evidence assessment.
 
-## Device and Linux research
+## Device-specific Linux research
 
+- [SheatNoisette/postmarket_redmi_9a](https://github.com/SheatNoisette/postmarket_redmi_9a) — device-specific PostmarketOS research. Inspected HEAD: df4da966000c9459a9e4bd51546a75d308263c67 (2023-09-02). Its README reports that the custom kernel does not boot.
+- [SheatNoisette/linux-xiaomi-dandelion](https://github.com/SheatNoisette/linux-xiaomi-dandelion) — downstream kernel mirror. Kernel package revision: 8974b9164af90d94603900b229264ae879a83a83, branch dandelion-q-oss; Linux 4.9.190 package config. GitHub marks this mirror archived.
+- [dandelion-dev/android_device_xiaomi_dandelion-1](https://github.com/dandelion-dev/android_device_xiaomi_dandelion-1) — Android device tree for dandelion family; useful for Android board configuration, not Windows driver support.
+- [Xiaomi Kernel OpenSource](https://github.com/MiCode/Xiaomi_Kernel_OpenSource) — vendor kernel source publication.
 - [Linux kernel documentation](https://docs.kernel.org/)
-- [EDK II project](https://github.com/tianocore/edk2)
-- [postmarketOS wiki](https://wiki.postmarketos.org/)
-- [Android common kernel documentation](https://source.android.com/docs/core/architecture/kernel)
 
-Search and verify repositories by the exact device codename `dandelion`, board identifier and compatible strings. Related MediaTek devices may differ in bootloader, PMIC, display, memory map and partition layout.
+## Firmware and UEFI
+
+- [TianoCore EDK II](https://github.com/tianocore/edk2)
+- [TianoCore ArmPlatformPkg AArch64 documentation](https://www.tianocore.org/tianocore-wiki.github.io/platforms-packages/core-packages/armplatformpkg_aarch64.html) — reference Foundation/Base FVP build instructions; not a dandelion board port.
+- [UEFI specifications](https://uefi.org/specifications)
+- [Android boot image documentation](https://source.android.com/docs/core/architecture/bootloader/boot-image-header)
 
 ## Windows platform requirements
 
 - [Windows hardware driver documentation](https://learn.microsoft.com/windows-hardware/drivers/)
-- [UEFI specifications](https://uefi.org/specifications)
 
 ## Evidence log
 
-Add dated entries with:
+For each new claim, record:
 - source URL and revision/commit;
 - exact device or board identifier;
 - what the source demonstrates;
 - what it does not demonstrate;
 - confidence and unresolved questions.
+
+Do not infer compatibility from a shared SoC family or codename alone.
