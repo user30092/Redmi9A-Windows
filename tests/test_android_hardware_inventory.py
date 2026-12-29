@@ -66,11 +66,6 @@ class AndroidHardwareInventoryTests(unittest.TestCase):
         self.assertNotIn('cat "$device/cid"', COLLECT_SCRIPT)
         self.assertNotIn('cat "$device/address"', COLLECT_SCRIPT)
 
-    def test_collector_checks_class_device_driver_symlinks(self):
-        self.assertIn('readlink "$device/device/driver"', COLLECT_SCRIPT)
-        self.assertNotIn('cat "$device/cid"', COLLECT_SCRIPT)
-        self.assertNotIn('cat "$device/address"', COLLECT_SCRIPT)
-
     def test_malformed_device_marker_is_rejected(self):
         with self.assertRaises(InventoryError):
             parse_inventory("@@DEVICE\tplatform\n")
