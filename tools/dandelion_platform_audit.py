@@ -120,6 +120,10 @@ def inspect_tree(tree: dict[str, Any]) -> dict[str, Any]:
         node for node in nodes.values()
         if "arm,armv8-timer" in strings(node, "compatible")
     ), None)
+    sysirq = next((
+        node for node in nodes.values()
+        if "mediatek,mt6577-sysirq" in strings(node, "compatible")
+    ), None)
 
     uart_nodes = []
     for path, node in nodes.items():
@@ -141,6 +145,13 @@ def inspect_tree(tree: dict[str, Any]) -> dict[str, Any]:
     if gic and gic.get("raw_properties", {}).get("reg"):
         gic_regs = decode_reg(
             gic.get("raw_properties", {})["reg"], root_address_cells, root_size_cells
+        )
+    sysirq_regs = []
+    if sysirq and sysirq.get("raw_properties", {}).get("reg"):
+        sysirq_regs = decode_reg(
+            sysirq.get("raw_properties", {})["reg"],
+            root_address_cells,
+            root_size_cells,
         )
     timer_interrupts = []
     if timer and timer.get("raw_properties", {}).get("interrupts"):
@@ -187,7 +198,15 @@ def inspect_tree(tree: dict[str, Any]) -> dict[str, Any]:
             "register_ranges": gic_regs,
             "redistributor_regions": strings(gic, "#redistributor-regions"),
             "interrupt_cells": strings(gic, "#interrupt-cells"),
+            "third_register_matches_sysirq": (
+                len(gic_regs) >= 3 and bool(sysirq_regs) and gic_regs[2] == sysirq_regs[0]
+            ),
         } if gic else None,
+        "mediatek_sysirq": {
+            "path": sysirq["path"] if sysirq else None,
+            "compatible": strings(sysirq, "compatible") if sysirq else [],
+            "register_ranges": sysirq_regs,
+        } if sysirq else None,
         "armv8_timer": {
             "path": timer["path"] if timer else None,
             "compatible": strings(timer, "compatible") if timer else [],
