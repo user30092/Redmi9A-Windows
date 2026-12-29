@@ -174,3 +174,17 @@ The tools do not load, execute or modify the kernel. Their tests use synthetic f
 - Linux arm64 Kconfig EFI description: https://kernel.googlesource.com/pub/scm/linux/kernel/git/dhowells/linux-fs/+/refs/heads/afs-dns/arch/arm64/Kconfig
 - Official Xiaomi kernel source index: https://github.com/MiCode/Xiaomi_Kernel_OpenSource
 - Redmi 9A 4.19.127 source request, Xiaomi issue #40275: https://github.com/MiCode/Xiaomi_Kernel_OpenSource/issues/40275
+
+### Cross-check against the uploaded DTBO panel-name field
+
+The uploaded DTBO fragment 0 writes the string \`nt35695B_fhd_dsi_cmd_auo_rt5081_drv\` to \`/chosen/atag,videolfb-lcmname\`.
+
+A binary cross-check against the decompressed kernel found:
+- that exact LCM name is not present in the stock kernel image;
+- the embedded CONFIG_CUSTOM_KERNEL_LCM list contains several other panel families (nt36525b, ft8006s, hx83102d, ili9882n, icnl9911c and td4160 variants);
+- the string literals for several of those configured candidates are present in the kernel image;
+- CONFIG_MTK_LCM_DEVICE_TREE_SUPPORT is not set.
+
+This is an unresolved display-metadata discrepancy between the uploaded DTBO and boot kernel. It raises the possibility that the files came from different builds or device variants. It does **not** by itself prove incompatibility: the /chosen ATAG string may be consumed by LK/framebuffer handoff rather than selecting the Linux LCM driver, and the DTBO's exact package provenance has not been independently verified.
+
+Do not choose a Windows panel driver from this string. The active LCM driver still needs runtime evidence from the target (for example, normal boot logs identifying the selected panel).
