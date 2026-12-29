@@ -15,11 +15,12 @@ This roadmap is exploratory. A phase is not complete until its acceptance criter
 
 **Exit criteria:** a sourced hardware profile and boot-chain report for the exact target device. Phase 0 remains open.
 
-Research records: [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md) and [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md). The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
+Research records: [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](../research/MT6765_BOOTSHIM_COMPATIBILITY.md), and [Windows 10 ARM64 image sourcing](../research/WINDOWS_IMAGE_SOURCE.md). The Nokia roo implementation reaches UEFI Shell and shares boot-image layout parameters with dandelion, but its memory map, DTB and panel configuration are not interchangeable. Phase 1 remains open.
 
 ## Phase 1 — Boot architecture feasibility
 
 - [ ] Determine the vendor bootloader's supported handoff mechanisms.
+- [x] Locate a public dandelion Android device-tree DTB/DTBO candidate; exact stock-device equivalence remains unverified.
 - [x] Investigate EDK2 feasibility and identify the MediaTek MT6765Pkg reference; exact dandelion board support remains unproven.
 - [x] Compare Nokia roo BootShim boot-image parameters with dandelion BoardConfig; the image offsets/header/cmdline match, but hardware handoff compatibility remains unproven.
 - [ ] Define required CPU, memory, timer, interrupt and console services.
