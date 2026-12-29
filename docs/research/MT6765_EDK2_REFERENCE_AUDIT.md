@@ -163,3 +163,20 @@ Reference:
 - https://github.com/xiaomi-blossom-dev/edk2-mt6765
 - https://github.com/linux-mediatek/edk2-mtk
 - https://github.com/tianocore/edk2
+
+## 7. Direct comparison with the uploaded dandelion base DTB
+
+The uploaded boot.img base DTB describes a materially different CPU topology from the reference port:
+- eight ARM Cortex-A53 CPU nodes;
+- two Aff1 cluster IDs (0 and 1), with Aff0 core IDs 0–3 in each cluster;
+- MPIDR affinity values 0x000–0x003 and 0x100–0x103;
+- all eight CPU nodes declare enable-method = psci;
+- /chosen bootargs contains maxcpus=8;
+- /psci declares arm,psci-1.0 with method smc;
+- the interrupt controller is explicitly arm,gic-v3;
+- the generic timer is arm,armv8-timer with 13 MHz clock-frequency;
+- two MediaTek UART nodes expose register bases 0x11002000 and 0x11003000.
+
+The reference port's PcdCoreCount=1, one-entry PEI MP information table and one active MADT GICC therefore do not describe the target static FDT. DandelionPkg will need an eight-core MP/ACPI description and a target-validated GICv3 path. The static FDT is not proof of PSCI call success or final runtime CPU availability.
+
+See [Dandelion platform requirements](../platform/DANDELION_PLATFORM_REQUIREMENTS.md) for register ranges, raw timer interrupt triplets and remaining uncertainties.
