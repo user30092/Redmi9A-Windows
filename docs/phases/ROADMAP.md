@@ -48,6 +48,7 @@ Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md)
 The exact stock Linux kernel is built with an ARM64 EFI stub and has a PE32+ EFI Application header. It can be considered a candidate Linux EFI-stub validation payload only after a Dandelion UEFI handoff and a correct final FDT are established. This is not a hardware-verified boot result.
 
 - [ ] Build a reproducible ARM64 toolchain environment.
+- [x] Add a host-tested passive MTK 16550-style SerialPortLib candidate (static UART base + upstream MEM32/regshift evidence); the EDK2 adapter and hardware handoff remain unverified.
 - [ ] Implement only verified platform components.
 - [ ] Add serial/debug output where hardware support is established.
 - [ ] Test memory and interrupt initialization independently.

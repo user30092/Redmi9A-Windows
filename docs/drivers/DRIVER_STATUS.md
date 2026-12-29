@@ -4,7 +4,7 @@ No Windows driver is currently claimed to work on this device. Each component be
 
 | Subsystem | Required work | Status |
 |---|---|---|
-| UEFI platform | CPU, memory map, timer, interrupts, console | Research |
+| UEFI platform | CPU, memory map, timer, interrupts, console | In development (passive UART library candidate only) |
 | eMMC | Boot-time storage and Windows storage driver | Unknown |
 | Display | Panel initialization and display pipeline | Unknown |
 | Touch | Touch controller and input driver | Unknown |
@@ -35,3 +35,12 @@ This means the stock Linux kernel is built to support EFI-stub entry. It does **
 The same embedded configuration confirms that Linux builds include MT6765 UART, eMMC, USB OTG, LCM/framebuffer and multiple touchscreen alternatives. Those are reverse-engineering leads only. The active touch controller and panel are unresolved; CONFIG_MTK_LCM_DEVICE_TREE_SUPPORT is disabled, and the build contains a list of alternative panel drivers. No Windows driver status changes as a result of these Linux findings.
 
 See [Android 11 stock kernel EFI/config audit](../research/ANDROID11_STOCK_KERNEL_AUDIT.md).
+
+
+## Passive UART library candidate (2026-12-29)
+
+DandelionPkg/Library/MtkUartSerialPortLib now contains an EDK2 SerialPortLib adapter and a portable 16550 byte-transport core. The core is host-tested. It uses only RBR/THR/LSR and does not configure clocks, pinmux, baud rate, modem control or interrupt registers.
+
+The default UART base and register shift are candidate values taken from the static base DTB and the upstream MediaTek 8250 driver. The adapter has not been built inside a complete EDK2 workspace and has not been exercised on the handset. It must remain In development, not Build verified or Hardware verified.
+
+See [MT6765 UART porting note](../research/MT6765_UART_PORT.md).

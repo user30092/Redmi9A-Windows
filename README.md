@@ -34,6 +34,7 @@ Device details are preliminary and must be verified against the exact hardware r
 
 - docs/hardware/ — hardware inventory and evidence.
 - docs/platform/ — target-specific EDK2 platform requirements and static DTB-derived topology.
+- DandelionPkg/ — initial EDK2 package metadata and passive MediaTek UART SerialPortLib candidate.
 - docs/boot/ — boot-chain and UEFI research.
 - docs/drivers/ — driver requirements and status.
 - docs/research/ — references and findings: [dandelion DT audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source audit](docs/research/KERNEL_SOURCE_AUDIT.md), [boot image audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup audit](docs/research/DTBO_FIXUP_RESOLUTION.md), [stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), [ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md), and [MT6765 EDK2 reference-port audit](docs/research/MT6765_EDK2_REFERENCE_AUDIT.md), and [Dandelion platform requirements](docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md).
@@ -46,6 +47,7 @@ Device details are preliminary and must be verified against the exact hardware r
 - tools/dandelion_platform_audit.py — reports CPU affinity, PSCI, GIC, timer, UART and static RAM from the boot image's base DTB.
 - tools/android_runtime_snapshot.py — collects read-only Android runtime memory evidence through ADB and compares live FDT, /proc/iomem and MemTotal.
 - tools/android_hardware_inventory.py — collects privacy-filtered, read-only platform/I2C/SPI/MMC/display/network/input driver bindings through ADB.
+- DandelionPkg/Library/MtkUartSerialPortLib/ — passive 16550-compatible MMIO transport; host-tested core, not yet hardware-verified.
 - tests/ — host-side parser tests. Start with [UEFI / EDK2 porting research](docs/research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](docs/research/MT6765_BOOTSHIM_COMPATIBILITY.md), and [Windows 10 ARM64 image sourcing](docs/research/WINDOWS_IMAGE_SOURCE.md).
 - docs/phases/ — implementation roadmap and acceptance criteria.
 - firmware/, boot/, uefi/, platform/, drivers/ — implementation areas, populated only as validated work is produced.
