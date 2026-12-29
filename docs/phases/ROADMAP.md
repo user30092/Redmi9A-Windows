@@ -4,13 +4,16 @@ This roadmap is exploratory. A phase is not complete until its acceptance criter
 
 ## Phase 0 — Hardware and firmware research
 
-- [ ] Confirm exact model and board revision.
-- [ ] Record SoC, memory, storage, display, touch, PMIC and wireless identifiers.
-- [ ] Map boot stages and partition layout using read-only methods.
+- [ ] Confirm exact model and board revision from the target handset.
+- [x] Find and inspect a device-specific public Linux research attempt.
+- [x] Identify the reference downstream AArch64 kernel version/configuration.
+- [x] Record the upstream experiment's reported boot failure and its warnings.
+- [ ] Record SoC, memory, storage, display, touch, PMIC and wireless identifiers from the target handset.
+- [ ] Map target boot stages and partition layout using read-only methods.
 - [ ] Establish verified backup and recovery procedures.
-- [ ] Separate confirmed facts from assumptions.
+- [x] Separate confirmed reference-device facts from target-device assumptions.
 
-**Exit criteria:** a sourced hardware profile and boot-chain report for the exact device.
+**Exit criteria:** a sourced hardware profile and boot-chain report for the exact target device. Phase 0 remains open.
 
 ## Phase 1 — Boot architecture feasibility
 
