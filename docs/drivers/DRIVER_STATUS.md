@@ -14,6 +14,7 @@ No Windows driver is currently claimed to work on this device. Each component be
 | Audio | Codec, routing and audio driver | Unknown |
 | Wi-Fi | Exact chipset, firmware and NDIS driver | Unknown |
 | Bluetooth | Controller, transport and Windows stack integration | Unknown |
+| Cellular modem | Exact baseband, host transport, Windows driver and WWAN/network integration | Research; no driver or application implemented |
 | Sensors / cameras | Exact devices and driver interfaces | Unknown |
 
 ## Status vocabulary
@@ -36,7 +37,6 @@ The same embedded configuration confirms that Linux builds include MT6765 UART, 
 
 See [Android 11 stock kernel EFI/config audit](../research/ANDROID11_STOCK_KERNEL_AUDIT.md).
 
-
 ## Passive UART library candidate (2026-12-29)
 
 DandelionPkg/Library/MtkUartSerialPortLib now contains an EDK2 SerialPortLib adapter and a portable 16550 byte-transport core. The core is host-tested. It uses only RBR/THR/LSR and does not configure clocks, pinmux, baud rate, modem control or interrupt registers.
@@ -44,3 +44,7 @@ DandelionPkg/Library/MtkUartSerialPortLib now contains an EDK2 SerialPortLib ada
 The default UART base and register shift are candidate values taken from the static base DTB and the upstream MediaTek 8250 driver. The adapter has not been built inside a complete EDK2 workspace and has not been exercised on the handset. It must remain In development, not Build verified or Hardware verified.
 
 See [MT6765 UART porting note](../research/MT6765_UART_PORT.md).
+
+## Cellular modem research boundary
+
+The modem investigation is tracked in [MediaTek modem support investigation](MTK_MODEM_SUPPORT.md). The public report of a MediaTek modem firmware string on a Redmi 9A is only a research lead; it does not identify the user's exact baseband revision or prove a Windows-compatible interface. Do not add a speculative UEFI modem driver or claim MBIM support until the transport has been established from target-device evidence.
