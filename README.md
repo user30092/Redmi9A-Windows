@@ -45,6 +45,7 @@ Device details are preliminary and must be verified against the exact hardware r
 - tools/dtbo_resolve.py — read-only resolver for DTBO fragment targets and external fixups.
 - tools/dandelion_platform_audit.py — reports CPU affinity, PSCI, GIC, timer, UART and static RAM from the boot image's base DTB.
 - tools/android_runtime_snapshot.py — collects read-only Android runtime memory evidence through ADB and compares live FDT, /proc/iomem and MemTotal.
+- tools/android_hardware_inventory.py — collects privacy-filtered, read-only platform/I2C/SPI/MMC/display/network/input driver bindings through ADB.
 - tests/ — host-side parser tests. Start with [UEFI / EDK2 porting research](docs/research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](docs/research/MT6765_BOOTSHIM_COMPATIBILITY.md), and [Windows 10 ARM64 image sourcing](docs/research/WINDOWS_IMAGE_SOURCE.md).
 - docs/phases/ — implementation roadmap and acceptance criteria.
 - firmware/, boot/, uefi/, platform/, drivers/ — implementation areas, populated only as validated work is produced.
