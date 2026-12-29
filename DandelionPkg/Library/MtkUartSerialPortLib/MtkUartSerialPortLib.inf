@@ -1,0 +1,24 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MtkUartSerialPortLib
+  FILE_GUID                      = 4A2D0C77-A2E1-4D38-8E2C-B76519AF3462
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = SerialPortLib|SEC PEI_CORE PEIM DXE_CORE DXE_DRIVER DXE_RUNTIME_DRIVER UEFI_APPLICATION
+
+[Sources]
+  MtkUart16550Core.c
+  MtkUartSerialPortLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[LibraryClasses]
+  MmioLib
+  PcdLib
+
+[Pcd]
+  gDandelionPkgTokenSpaceGuid.PcdMtkUartBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkUartRegisterShift
+  gDandelionPkgTokenSpaceGuid.PcdMtkUartPollLimit
