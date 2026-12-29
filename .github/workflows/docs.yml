@@ -74,6 +74,7 @@ jobs:
           make -C "$EDK2_DIR/BaseTools"
           cd "$EDK2_DIR"
           export WORKSPACE="$EDK2_DIR"
+          export EDK_TOOLS_PATH="$EDK2_DIR/BaseTools"
           export PYTHON_COMMAND=python3
           . ./edksetup.sh
           export GCC5_AARCH64_PREFIX=aarch64-linux-gnu-
