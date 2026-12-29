@@ -15,10 +15,12 @@ This roadmap is exploratory. A phase is not complete until its acceptance criter
 
 **Exit criteria:** a sourced hardware profile and boot-chain report for the exact target device. Phase 0 remains open.
 
+Research record: [UEFI / EDK2 porting research](../research/UEFI_PORTING_RESEARCH.md). The MediaTek reference contains an MT6765 silicon package but no dandelion platform package; Phase 1 remains open.
+
 ## Phase 1 — Boot architecture feasibility
 
 - [ ] Determine the vendor bootloader's supported handoff mechanisms.
-- [ ] Investigate EDK2 feasibility for the exact board.
+- [x] Investigate EDK2 feasibility and identify the MediaTek MT6765Pkg reference; exact dandelion board support remains unproven.
 - [ ] Define required CPU, memory, timer, interrupt and console services.
 - [ ] Document a safe proof-of-concept path and recovery requirements.
 
