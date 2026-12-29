@@ -1,0 +1,63 @@
+# Development roadmap
+
+This roadmap is exploratory. A phase is not complete until its acceptance criteria are met and evidence is recorded.
+
+## Phase 0 — Hardware and firmware research
+
+- [ ] Confirm exact model and board revision.
+- [ ] Record SoC, memory, storage, display, touch, PMIC and wireless identifiers.
+- [ ] Map boot stages and partition layout using read-only methods.
+- [ ] Establish verified backup and recovery procedures.
+- [ ] Separate confirmed facts from assumptions.
+
+**Exit criteria:** a sourced hardware profile and boot-chain report for the exact device.
+
+## Phase 1 — Boot architecture feasibility
+
+- [ ] Determine the vendor bootloader's supported handoff mechanisms.
+- [ ] Investigate EDK2 feasibility for the exact board.
+- [ ] Define required CPU, memory, timer, interrupt and console services.
+- [ ] Document a safe proof-of-concept path and recovery requirements.
+
+**Exit criteria:** evidence-backed architecture decision; no assumption that UEFI is already available.
+
+## Phase 2 — Minimal platform bring-up
+
+- [ ] Build a reproducible ARM64 toolchain environment.
+- [ ] Implement only verified platform components.
+- [ ] Add serial/debug output where hardware support is established.
+- [ ] Test memory and interrupt initialization independently.
+
+**Exit criteria:** repeatable, observable platform bring-up on hardware.
+
+## Phase 3 — Windows boot feasibility
+
+- [ ] Verify the required UEFI interfaces and boot services.
+- [ ] Verify storage access and boot media layout.
+- [ ] Investigate Windows Boot Manager compatibility.
+- [ ] Record the first point of failure if Windows cannot proceed.
+
+**Exit criteria:** demonstrated boot-manager handoff, not merely a successful firmware build.
+
+## Phase 4 — Windows device support
+
+- [ ] Identify a viable driver path for each required subsystem.
+- [ ] Prioritize storage, display, touch, USB and power.
+- [ ] Validate each driver on the exact hardware.
+- [ ] Document unsupported components and limitations.
+
+**Exit criteria:** only hardware-verified functionality is marked working.
+
+## Phase 5 — Stability and usability
+
+- [ ] Measure memory use and boot reliability.
+- [ ] Validate thermal and power behaviour.
+- [ ] Test suspend/resume and charging.
+- [ ] Document known issues and recovery.
+
+## Non-goals
+
+- Fake hardware responses presented as real functionality.
+- Placeholder drivers marked as complete.
+- Destructive flashing before recovery is verified.
+- Claims of a working Windows port based only on compilation or emulator output.
