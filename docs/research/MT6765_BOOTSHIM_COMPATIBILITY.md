@@ -165,3 +165,20 @@ TARGET_USES_UEFI := true remains only a build-system flag. The inspected file do
 3. Compare those findings with the exact stock boot image and device read-only runtime evidence, if supplied.
 4. Do not infer DRAM reservations or UEFI usable RAM from the Android DTB alone; reconcile bootloader/TEE reservations and the actual handoff.
 5. Keep all extracted binary firmware/device-tree artifacts out of the public repository unless their licensing and redistribution status are clear.
+
+
+## 9. Public dandelion DTB is not a final board memory map
+
+A binary audit of the public dandelion device tree is documented in [Dandelion DT binary audit](DANDELION_DT_AUDIT.md).
+
+Key corrections to the earlier compatibility assessment:
+
+- prebuilt/dtb and prebuilt/dtbo.img are Android DT table containers, not raw FDT files.
+- The embedded base tree identifies itself as generic MT6765 and declares only 512 MiB at 0x40000000.
+- The public target handset is reported as a 2 GiB model. The mismatch is unresolved; the static public DTB cannot be used as the UEFI RAM map.
+- The public display overlay comes from custom_common.dtsi, whose source comments explicitly describe an FPGA/no-LK configuration. It includes a 1080x1920 touch resolution, conflicting with the dandelion product configuration's 720x1600 display dimensions.
+- The public kernel ZMC allocator bases its calculations on existing memblock memory. Its use of reserved-memory does not prove that the 512 MiB DTB node is expanded to 2 GiB.
+
+The tree still provides useful IP-block leads: GICv3, ARMv8 timer, MediaTek UART-compatible nodes and reserved-memory clients. Those remain source-level candidates only. Their addresses, clocks, power state and access permissions must be validated against the exact target handoff.
+
+**Decision:** do not create a fixed dandelion UEFI memory map or framebuffer configuration from these public prebuilt artifacts. First obtain the exact final DTB/DTBO used by the handset and reconcile it with runtime memory evidence.
