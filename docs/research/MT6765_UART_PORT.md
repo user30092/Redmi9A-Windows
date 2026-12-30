@@ -16,7 +16,7 @@ The EDK2 SerialPortLib API requires initialization, read, write and poll entry p
 DandelionPkg/Library/MtkUartSerialPortLib contains:
 
 - MtkUart16550Core.c — platform-independent byte transport using injected 32-bit MMIO callbacks;
-- MtkUartSerialPortLib.c — EDK2 adapter using MmioLib and PCD values;
+- MtkUartSerialPortLib.c — EDK2 adapter using IoLib and PCD values;
 - MtkUartSerialPortLib.inf — EDK2 library instance for SerialPortLib.
 
 The library defaults are candidates, not hardware-verified settings:
@@ -50,15 +50,11 @@ GitHub Actions compiles the core with -std=c11 -Wall -Wextra -Werror -pedantic a
 - Add a DandelionPkg DSC/FDF only after the actual boot architecture, memory map and platform integration are established.
 - Do not use this library as a Windows serial driver; it is an early UEFI debug transport.
 
-
-The adapter uses the EDK2 IoLib library class and the MdePkg IoLib.h interface for 32-bit MMIO operations. It does not depend on a separate MmioLib class.
-
-
 ## EDK2 build smoke test
 
 The repository includes DandelionPkg/Tests/UartLibraryBuildTest.dsc and a minimal DXE test module. The module calls SerialPortInitialize only; this checks static PCD configuration and does not access the UART MMIO region.
 
-The GitHub Actions workflow clones the upstream EDK2 workspace, builds BaseTools, installs the AArch64 GNU cross compiler and builds only this DXE module. The build is an API/INF/DEC/linkage check. It does not create a platform firmware image, configure a boot chain, or execute the driver on hardware.
+The GitHub Actions workflow clones the upstream EDK2 workspace, initializes the BrotliCompress and MipiSysT dependencies, builds BaseTools, installs the AArch64 GNU cross compiler and builds only this DXE module. The build is an API/INF/DEC/linkage check. It does not create a platform firmware image, configure a boot chain, or execute the driver on hardware.
 
-The upstream AArch64 EDK2 build documentation uses the same BaseTools + edksetup + GCC5_AARCH64_PREFIX workflow:
+The upstream AArch64 EDK2 build documentation describes the BaseTools, edksetup and cross-toolchain workflow:
 https://www.tianocore.org/tianocore-wiki.github.io/platforms-packages/core-packages/armplatformpkg_aarch64.html
