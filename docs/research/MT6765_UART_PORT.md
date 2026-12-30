@@ -54,7 +54,7 @@ GitHub Actions compiles the core with -std=c11 -Wall -Wextra -Werror -pedantic a
 
 The repository includes DandelionPkg/Tests/UartLibraryBuildTest.dsc and a minimal DXE test module. The module calls SerialPortInitialize only; this checks static PCD configuration and does not access the UART MMIO region.
 
-The GitHub Actions workflow clones the upstream EDK2 workspace, initializes the BrotliCompress and MipiSysT dependencies, builds BaseTools, installs the AArch64 GNU cross compiler and builds only this DXE module. The build is an API/INF/DEC/linkage check. It does not create a platform firmware image, configure a boot chain, or execute the driver on hardware.
+The GitHub Actions workflow fetches the pinned upstream EDK2 commit `692b6e8231ce068766d5c1aa971fee617a74861f`, initializes the BrotliCompress and MipiSysT dependencies declared by that revision, builds BaseTools, installs the AArch64 GNU cross compiler and builds only this DXE module. Pinning prevents an unrelated upstream `master` change from silently changing the CI build. The build is an API/INF/DEC/linkage check. It does not create a platform firmware image, configure a boot chain, or execute the driver on hardware.
 
 The upstream AArch64 EDK2 build documentation describes the BaseTools, edksetup and cross-toolchain workflow:
 https://www.tianocore.org/tianocore-wiki.github.io/platforms-packages/core-packages/armplatformpkg_aarch64.html
