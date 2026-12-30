@@ -82,8 +82,8 @@ jobs:
           mkdir -p "$CONF_PATH"
           export PYTHON_COMMAND=python3
           . ./edksetup.sh
-          export GCC5_AARCH64_PREFIX=aarch64-linux-gnu-
+          export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
           build \
             -p DandelionPkg/Tests/UartLibraryBuildTest.dsc \
             -m DandelionPkg/Tests/UartLibraryBuildTest/UartLibraryBuildTest.inf \
-            -a AARCH64 -t GCC5 -b DEBUG
+            -a AARCH64 -t GCC -b DEBUG
