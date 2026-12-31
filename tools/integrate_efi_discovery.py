@@ -611,7 +611,7 @@ PlatformRegisterOptionsAndKeys (
     if "[Protocols]" not in inf_source:
         inf_source += "\n[Protocols]\n"
     for protocol in ("gEfiDiskIoProtocolGuid", "gEmbeddedMmcHostProtocolGuid"):
-        if re.search(rf"(?m)^\\s*{protocol}\\s*$", inf_source) is None:
+        if re.search(rf"(?m)^\s*{protocol}\s*$", inf_source) is None:
             inf_source = inf_source.replace(
                 "[Protocols]",
                 "[Protocols]\n  " + protocol,
