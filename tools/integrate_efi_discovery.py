@@ -403,6 +403,34 @@ DiscoveryRegisterCandidates (
 }
 
 STATIC
+UINTN
+DiscoveryCountProtocolHandles (
+  IN CONST EFI_GUID *ProtocolGuid
+  )
+{
+  EFI_STATUS Status;
+  EFI_HANDLE *Handles;
+  UINTN Count;
+
+  Handles = NULL;
+  Count = 0;
+  Status = gBS->LocateHandleBuffer (
+                  ByProtocol,
+                  (EFI_GUID *)ProtocolGuid,
+                  NULL,
+                  &Count,
+                  &Handles
+                  );
+  if (EFI_ERROR (Status)) {
+    return 0;
+  }
+  if (Handles != NULL) {
+    FreePool (Handles);
+  }
+  return Count;
+}
+
+STATIC
 VOID
 PlatformRegisterDiscoveredEfiApplications (
   VOID
@@ -412,6 +440,8 @@ PlatformRegisterDiscoveredEfiApplications (
   EFI_HANDLE *Handles;
   UINTN      HandleCount;
   UINTN      Index;
+  UINTN      BlockIoCount;
+  UINTN      DiskIoCount;
 
   mEfiDiscoveryCandidateCount = 0;
   mEfiDiscoveryDirectoryCount = 0;
@@ -421,6 +451,11 @@ PlatformRegisterDiscoveredEfiApplications (
   mEfiDiscoveryEfiFileCount = 0;
   mEfiDiscoveryValidApplicationCount = 0;
   ZeroMem (mEfiDiscoveryCandidates, sizeof (mEfiDiscoveryCandidates));
+
+  BlockIoCount = DiscoveryCountProtocolHandles (&gEfiBlockIoProtocolGuid);
+  DiskIoCount = DiscoveryCountProtocolHandles (&gEfiDiskIoProtocolGuid);
+  Print (L"EFI devices: BlockIO=%u DiskIO=%u\\n",
+    (UINT32)BlockIoCount, (UINT32)DiskIoCount);
 
   Status = gBS->LocateHandleBuffer (
                   ByProtocol,
@@ -492,6 +527,8 @@ def patch_bds(platform_bm: Path) -> None:
         "#include <Guid/FileInfo.h>",
         "#include <Library/BaseLib.h>",
         "#include <Protocol/SimpleFileSystem.h>",
+        "#include <Protocol/BlockIo.h>",
+        "#include <Protocol/DiskIo.h>",
     ]
     anchor = "#include <Protocol/DevicePath.h>"
     if anchor not in source:
