@@ -55,7 +55,7 @@ The repository includes a read-only source scanner:
 
 ```sh
 python3 tools/msdc0_reference_audit.py path/to/Msdc0ProbeDxe.c --output msdc0-audit.json
-python3 -m unittest tests.test_msdc0_reference_audit -v
+python3 -m unittest discover -s tests -p 'test_msdc0_reference_audit.py' -v
 ```
 
 The scanner reports source patterns and line numbers. It does not compile or execute the driver, prove runtime behavior, or decide that a driver is safe. Its findings are intended as a porting checklist.
