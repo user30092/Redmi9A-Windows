@@ -55,7 +55,9 @@ The EDK2 workflow now makes the GRUB build a prerequisite of the Dandelion
 firmware build, downloads the ARM64 EFI payload, stages it as a binary UEFI
 application in the firmware volume, and patches the fork's platform BDS
 registration so GRUB is registered before the recovery Shell. The Shell stays
-available as a separate firmware boot option.
+available as a separate firmware boot option. This registration order is the
+intended first-boot order; existing persistent BootOrder variables may require
+additional handling and must be checked on the actual device.
 
 This is a build-time integration, not yet a hardware-verified boot result.
 The current fork's emulated variable store and BootOrder behavior must be
