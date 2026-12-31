@@ -11,6 +11,7 @@
 #include <Library/DebugLib.h>
 #include <Library/IoLib.h>
 #include <Library/PcdLib.h>
+#include <Library/TimerLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiDriverEntryPoint.h>
 #include <Library/UefiLib.h>
@@ -247,6 +248,7 @@ MtkEintSetDebounce (
        Bit 1 is the hardware reset strobe for the selected debounce cell. */
     MmioWrite32 (Base + EINT_REG_DBNC_SET + (Line / 4U) * 4U,
                  ((2U | (Encoded << 4) | 1U) << Shift));
+    MicroSecondDelay (1);
   }
   if (!WasMasked) {
     MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_MASK_CLR), Bit);
