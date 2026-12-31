@@ -26,6 +26,7 @@ permissions:
 
 jobs:
   build-dandelion:
+    needs: build-grub2
     runs-on: ubuntu-24.04
     steps:
       - name: Check out project and pinned fork
@@ -54,6 +55,12 @@ jobs:
           git clone https://github.com/tianocore/edk2-platforms.git "$RUNNER_TEMP/edk2-platforms"
           git -C "$RUNNER_TEMP/edk2-platforms" checkout --detach 54306d023e7d610d326d103852bc6a45c803012e
 
+      - name: Download ARM64 GRUB payload from build-grub2
+        uses: actions/download-artifact@v4
+        with:
+          name: dandelion-grub2-arm64-sd
+          path: ${{ runner.temp }}/grub-sd
+
       - name: Fetch Android mkbootimg tool
         run: |
           git clone --depth 1 --branch android-13.0.0_r1 \
@@ -66,6 +73,7 @@ jobs:
           EDK2_PLATFORMS_DIR: ${{ runner.temp }}/edk2-platforms
           MKBOOTIMG_PY: ${{ runner.temp }}/mkbootimg/mkbootimg.py
           OUT_DIR: ${{ runner.temp }}/dandelion-out
+          GRUB_EFI_PATH: ${{ runner.temp }}/grub-sd/EFI/BOOT/BOOTAA64.EFI
         run: |
           make -C "$EDK2_DIR/BaseTools"
           bash tools/build_dandelion_image.sh
