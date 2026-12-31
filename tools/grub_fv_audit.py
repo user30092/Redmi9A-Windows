@@ -28,6 +28,28 @@ def audit(fv_path: Path, efi_path: Path) -> dict[str, object]:
             "the application was not placed in the active FV"
         )
 
+    # EFI_FFS_FILE_HEADER: GUID[16], checksums[2], Type[1], Attributes[1],
+    # Size[3], State[1]. A UEFI application must use file type 0x09.
+    if guid_offset + 24 > len(fv):
+        raise ValueError("GRUB FFS header is truncated")
+    ffs_type = fv[guid_offset + 18]
+    ffs_size = int.from_bytes(fv[guid_offset + 20:guid_offset + 23], "little")
+    if ffs_type != 0x09:
+        raise ValueError(
+            f"GRUB FFS type is 0x{ffs_type:02x}, expected EFI_FV_FILETYPE_APPLICATION 0x09"
+        )
+    if ffs_size < 24 or guid_offset + ffs_size > len(fv):
+        raise ValueError("GRUB FFS file size is invalid")
+    section_offset = guid_offset + 24
+    if fv[guid_offset + 19] & 0x01 and ffs_size >= 32:
+        section_offset = guid_offset + 32
+    if section_offset + 4 > guid_offset + ffs_size:
+        raise ValueError("GRUB FFS has no PE32 section")
+    section_size = int.from_bytes(fv[section_offset:section_offset + 3], "little")
+    section_type = fv[section_offset + 3]
+    if section_type != 0x10 or section_size < 4 or section_offset + section_size > guid_offset + ffs_size:
+        raise ValueError("GRUB FFS does not contain a valid EFI_SECTION_PE32")
+
     if len(efi) < 0x40 or efi[:2] != b"MZ":
         raise ValueError(f"{efi_path} is not a valid DOS/PE image")
     pe_offset = struct.unpack_from("<I", efi, 0x3C)[0]
@@ -45,6 +67,8 @@ def audit(fv_path: Path, efi_path: Path) -> dict[str, object]:
         "firmware_volume_header_offset": fv.find(b"_FVH"),
         "grub_ffs_guid": GRUB_FILE_GUID,
         "grub_ffs_guid_offset": guid_offset,
+        "grub_ffs_file_type": f"0x{ffs_type:02x}",
+        "grub_pe32_section_type": f"0x{section_type:02x}",
         "grub_efi": str(efi_path),
         "grub_efi_size": len(efi),
         "grub_pe_machine": f"0x{machine:04x}",
