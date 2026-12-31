@@ -10,7 +10,11 @@
 [LibraryClasses]
   MtkGpioCoreLib|Library/MtkGpioCoreLib/MtkGpioCore.h
 
+[Protocols]
+  gMtkGpioProtocolGuid = { 0x8e4f2b61, 0x8c5a, 0x4e6d, { 0x9a, 0x67, 0x65, 0x00, 0x00, 0x00, 0x01, 0x01 } }
+
 [PcdsFixedAtBuild]
+  gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress|0x10005000|UINT64|0x00000004
   # Candidate from the uploaded static base DTB; runtime confirmation is pending.
   gDandelionPkgTokenSpaceGuid.PcdMtkUartBaseAddress|0x11002000|UINT64|0x00000001
   # Candidate from the upstream mediatek,mt6577-uart 8250 match.
