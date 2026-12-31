@@ -38,13 +38,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential uuid-dev nasm acpica-tools \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu device-tree-compiler \
-            python3 python3-pip git gzip grub-common
+            python3 python3-pip git gzip grub-common grub-efi-arm64-bin
 
       - name: Run host-side parser and payload tests
         run: python3 -m unittest discover -s tests -v
 
       - name: Validate GRUB configuration syntax
         run: grub-script-check boot/grub/grub.cfg
+
+      - name: Build standalone ARM64 GRUB SD-card payload
+        env:
+          OUT_DIR: ${{ runner.temp }}/dandelion-out
+        run: bash tools/build_grub_sd.sh
 
       - name: Fetch pinned EDK2 baseline
         run: |
@@ -77,5 +82,6 @@ jobs:
           path: |
             ${{ runner.temp }}/dandelion-out/dandelion-uefi.img
             ${{ runner.temp }}/dandelion-out/dandelion-uefi.bootimg.json
+            ${{ runner.temp }}/dandelion-out/grub-sd/**
           if-no-files-found: error
           retention-days: 14

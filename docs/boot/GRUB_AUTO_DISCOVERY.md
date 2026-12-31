@@ -1,72 +1,67 @@
-# GRUB2 automatic boot discovery
+# GRUB2 ARM64 integration and automatic EFI discovery
 
-## Goal
+## Build output
 
-Provide an ARM64 UEFI menu after EDK2 without hard-coded disk numbers or
-partition UUIDs. GRUB probes filesystems exposed by UEFI and creates menu
-entries when it finds known, conventional EFI loader paths.
+CI builds a standalone AArch64 UEFI GRUB executable using Ubuntu's
+`grub-efi-arm64-bin` package. `tools/build_grub_sd.sh` validates the PE/COFF
+architecture with `grub-file --is-arm64-efi`.
 
-## Current implementation
+The generated SD-card tree is:
 
-The initial configuration is in boot/grub/grub.cfg. It is intended to be
-loaded by an AArch64 GRUB EFI application installed at
-\EFI\Redmi9A\grubaa64.efi.
+```text
+EFI/
+├── BOOT/
+│   └── BOOTAA64.EFI
+└── Redmi9A/
+    ├── grubaa64.efi
+    └── grub.cfg
+SHA256SUMS
+```
 
-At configuration-read time it probes UEFI-visible disks for:
+The standalone executable embeds the project GRUB configuration and required
+modules. It does not need a separate GRUB installation at runtime. The
+standard AArch64 removable-media fallback path is provided for UEFI firmware
+that scans FAT-formatted removable media.
 
-- \EFI\Microsoft\Boot\bootmgfw.efi — Windows Boot Manager (ARM64 build);
-- \EFI\BOOT\BOOTAA64.EFI — standard removable-media fallback EFI path;
-- \EFI\TOOLS\Shell.efi and \shellaa64.efi — common UEFI Shell locations.
+## Menu behavior
 
-A menu entry is emitted only when the corresponding file is found. Search uses
---no-floppy, not --efidisk-only, so it does not intentionally restrict the scan
-to firmware-designated EFI disks. GRUB still depends on EDK2 exposing eMMC and
-microSD as UEFI Block I/O devices and on GRUB having a driver for the filesystem.
+The menu probes UEFI-visible filesystems for:
 
-## Important limits
+- `/EFI/Microsoft/Boot/bootmgfw.efi` — Windows Boot Manager (ARM64);
+- `/EFI/TOOLS/Shell.efi` — common UEFI Shell location;
+- `/shellaa64.efi` — alternate UEFI Shell location.
 
-This is conventional-path discovery, not a recursive file indexer:
+It deliberately does not chainload `/EFI/BOOT/BOOTAA64.EFI`, because that
+file is GRUB itself and would recurse. Arbitrary IMG/ISO files are not treated
+as EFI applications.
 
-- Stock GRUB scripting does not provide a dependable portable way to enumerate
-  every arbitrary filename in every directory on every UEFI volume.
-- search --file returns a matching device; it does not create one menu entry
-  for every duplicate path on every disk.
-- Arbitrary .img and .iso files are not assumed to be bootable. They need a
-  format-specific loader path (for example, a Linux kernel plus initrd, or a
-  supported loopback workflow). Windows installation media is not equivalent
-  to a directly chainloadable .img.
-- Linux Boot Loader Specification entries can be supported in a later phase,
-  but that is not the same as scanning arbitrary EFI binaries.
-- The generic BOOTAA64.EFI entry can point back to GRUB if the same binary is
-  installed at that fallback path. Keep the primary GRUB binary at
-  \EFI\Redmi9A\grubaa64.efi and reserve the fallback path for removable media.
+## Build and validation
 
-For a true "show every EFI application on every volume" browser, the project
-will need a small UEFI discovery application or a GRUB extension that uses
-EFI_SIMPLE_FILE_SYSTEM_PROTOCOL to enumerate handles and directory entries.
-That is a separate component; this GRUB configuration does not implement it.
+CI installs `grub-efi-arm64-bin`, checks config syntax with
+`grub-script-check`, builds the standalone executable, and validates its
+architecture with `grub-file`. The output is uploaded in the
+`dandelion-uefi-research-image` artifact under `grub-sd/`.
 
-## Build and validation status
+Local build:
 
-The current EDK2 image build does not yet package GRUB. This change adds the
-configuration and host-side static audit only. The GRUB ARM64 binary must be
-built/pinned and its module set validated before integration into the Android
-boot-image payload. EDK2 Block I/O and filesystem protocol availability must
-also be verified on the actual device.
+```sh
+sudo apt-get install grub-common grub-efi-arm64-bin
+OUT_DIR="$PWD/out/dandelion" bash tools/build_grub_sd.sh
+```
 
-Run host checks with:
+## Current integration boundary
 
-    python3 -m unittest discover -s tests -v
+This creates a real standalone ARM64 GRUB binary and an SD-card directory
+layout. It does not yet alter EDK2's persistent BootOrder or prove automatic
+SD boot on the handset. Hardware validation must establish that EDK2
+enumerates the SD controller as Block I/O, reads the card's partition/FAT
+filesystem, and scans the removable-media fallback path. GRUB can only see
+filesystems that EDK2 exposes and for which GRUB has a driver.
 
-The static audit checks expected search/chainload entries and prevents raw
-.img/.iso paths from being passed directly to chainloader. It does not execute
-GRUB or prove device bootability.
+If firmware does not scan the SD fallback path, the next step is EDK2 BDS
+boot-option integration, not another GRUB configuration workaround.
 
 ## References
 
-- GNU GRUB manual: search command
-  https://www.gnu.org/software/grub/manual/grub/grub.html#search
-- ArchWiki: GRUB and UEFI chainloading
-  https://wiki.archlinux.org/title/GRUB
-- Ubuntu: GRUB2 capabilities, including ARM64 and ISO workflows
-  https://ubuntu.com/os/docs/latest/explanation/system-management/boot-process/about-grub2/
+- GNU GRUB manual: https://www.gnu.org/software/grub/manual/grub/grub.html
+- UEFI removable-media fallback filename for AArch64: `EFI/BOOT/BOOTAA64.EFI`.
