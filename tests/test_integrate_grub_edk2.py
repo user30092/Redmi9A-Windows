@@ -12,7 +12,7 @@ class GrubStandaloneIntegrationTests(unittest.TestCase):
         data = bytearray(0x200)
         data[:2] = b"MZ"
         struct.pack_into("<I", data, 0x3C, 0x40)
-        data[0x40:0x44] = b"PE\\0\\0"
+        data[0x40:0x44] = b"PE\0\0"
         struct.pack_into("<H", data, 0x44, 0xAA64)
         struct.pack_into("<H", data, 0x46, 1)
         struct.pack_into("<H", data, 0x54, 0xF0)
@@ -44,20 +44,22 @@ class GrubStandaloneIntegrationTests(unittest.TestCase):
     def test_bds_registers_grub_from_simple_filesystems_and_keeps_shell(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Path(temporary) / "PlatformBm.c"
-            source.write_text(
-                "#include <Protocol/LoadedImage.h>\\n"
-                "STATIC\\nVOID\\nPlatformRegisterOptionsAndKeys (\\n"
-                "  VOID\\n  )\\n{\\n"
-                "  PlatformRegisterFvBootOption (&gUefiShellFileGuid, "
-                "L\\\"UEFI Shell\\\", LOAD_OPTION_ACTIVE);\\n"
-                "}\\n"
-            )
+            source.write_text(r'''#include <Protocol/LoadedImage.h>
+STATIC
+VOID
+PlatformRegisterOptionsAndKeys (
+  VOID
+  )
+{
+  PlatformRegisterFvBootOption (&gUefiShellFileGuid, L"UEFI Shell", LOAD_OPTION_ACTIVE);
+}
+''')
             patch_bds(source)
             patch_bds(source)
             result = source.read_text()
             self.assertIn("#include <Protocol/SimpleFileSystem.h>", result)
             self.assertIn("gEfiSimpleFileSystemProtocolGuid", result)
-            self.assertIn('L"\\\\EFI\\\\BOOT\\\\BOOTAA64.EFI"', result)
+            self.assertIn('L"\\EFI\\BOOT\\BOOTAA64.EFI"', result)
             self.assertIn('L"GRUB2 (SD)"', result)
             self.assertIn("PlatformRegisterFvBootOption", result)
             self.assertIn("PlatformRegisterGrubFromSimpleFileSystems ();", result)
