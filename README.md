@@ -6,7 +6,7 @@
 
 **ChatGPT-assembled experimental research project** exploring whether Windows 10 ARM64 can be booted and brought up on the Xiaomi Redmi 9A (codename dandelion, MediaTek Helio G25 / MT6762G).
 
-> **Status: experimental UEFI baseline confirmed.** The user has successfully booted the upstream `ajejdsn/edk2-blossom` v07 image on a physical Redmi 9A. This confirms that the upstream UEFI baseline starts on this handset; it does not mean this repository's rebuilt image or Windows 10 ARM64 is working.
+> **Status: experimental UEFI baseline confirmed.** The user has successfully booted the upstream `ajejdsn/edk2-blossom` v07 image on a physical Redmi 9A. This confirms that the upstream UEFI baseline starts on this handset; it does not mean this repository's rebuilt image, EFI discovery changes, or Windows 10 ARM64 are working.
 
 ## Target device
 
@@ -40,14 +40,13 @@ Device details are preliminary and must be verified against the exact hardware r
 - docs/platform/ — target-specific EDK2 platform requirements and static DTB-derived topology.
 - DandelionPkg/ — initial EDK2 package metadata and passive MediaTek UART SerialPortLib candidate.
 - BootShim/ — parameterized AArch64 Image-compatible handoff shim; synthetic CI build only, not device-ready.
-- docs/boot/ — boot-chain and UEFI research, including [GRUB2 ARM64 build and EFI discovery](docs/boot/GRUB_AUTO_DISCOVERY.md), [UEFI and Windows boot graphics](docs/boot/BOOT_GRAPHICS.md) and [BootShim implementation](docs/boot/BOOTSHIM_PORT.md).
+- docs/boot/ — boot-chain and UEFI research, including [native EDK2 EFI application discovery](docs/boot/EFI_DISCOVERY.md), [UEFI and Windows boot graphics](docs/boot/BOOT_GRAPHICS.md) and [BootShim implementation](docs/boot/BOOTSHIM_PORT.md).
 - docs/drivers/ — driver requirements and status.
 - docs/research/ — references and findings: [Linux driver porting audit for GPIO/EINT, GIC, touchscreen, I2C and MSDC1 microSD](docs/research/DANDELION_LINUX_DRIVER_PORT_AUDIT.md), [dandelion DT audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source audit](docs/research/KERNEL_SOURCE_AUDIT.md), [boot image audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup audit](docs/research/DTBO_FIXUP_RESOLUTION.md), [stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), [ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md), [MT6765 EDK2 reference-port audit](docs/research/MT6765_EDK2_REFERENCE_AUDIT.md), [read-only live hardware inventory capture](docs/research/ANDROID_HARDWARE_INVENTORY.md), and [Dandelion platform requirements](docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md).
 - tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
-- tools/grub_config_audit.py — static audit for the ARM64 GRUB menu.
-- tools/build_grub_sd.sh — builds the ARM64 GRUB EFI payload. The EDK2 pipeline stages it as a standalone SD-card EFI application and registers its filesystem device path through platform BDS. CI audits the ARM64 PE32+ EFI image and builds the research boot image. Hardware boot is not yet verified, and UEFI Shell remains the recovery path.
-- boot/grub/grub.cfg — embedded GRUB menu for Windows Boot Manager and UEFI Shell discovery; arbitrary image scanning is not implemented.
-- GRUB is not embedded in FVMAIN; the standalone EFI binary is placed on the SD card at EFI/BOOT/BOOTAA64.EFI and registered by BDS through Simple File System handles.
+- tools/integrate_efi_discovery.py — injects bounded, recursive ARM64 EFI application discovery into the EDK2 platform BDS implementation.
+- EDK2 scans every connected Simple File System handle, validates PE32+ AArch64 EFI applications, creates named Boot#### entries, and puts Windows Boot Manager first on initial registration. See [EFI discovery design and limitations](docs/boot/EFI_DISCOVERY.md).
+- UEFI Shell and GRUB are not required by the firmware build. The standard EDK2 Boot Manager owns EFI application selection; Windows Boot Manager is launched directly when selected.
 - tools/bootimg_inspect.py — read-only Android boot image v0-v2 structure inspector.
 - tools/bootshim_audit.py — read-only ARM64 BootShim header and payload-bounds validator.
 - tools/arm64_efi_audit.py — checks ARM64 Linux Image / PE32+ EFI application headers.
