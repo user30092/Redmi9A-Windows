@@ -201,7 +201,7 @@ def main() -> int:
     patch_dsc(platform_dsc)
     patch_fdf(fdf)
     patch_bds(platform_bm)
-    print(f"GRUB binary-rule INF staged in active FV ({fdf}) and registered ahead of recovery Shell.")
+    print(f"GRUB APPLICATION FFS staged in active FV ({fdf}) and registered ahead of recovery Shell.")
     return 0
 
 
