@@ -71,6 +71,8 @@ def patch_fdf(fdf: Path) -> None:
 
 def patch_bds(platform_bm: Path) -> None:
     source = platform_bm.read_text(encoding="utf-8")
+    if "#include <Library/BaseLib.h>" not in source:
+        source = source.replace("#include <Library/BootLogoLib.h>", "#include <Library/BaseLib.h>\\n#include <Library/BootLogoLib.h>", 1)
     old = re.compile(
         r"STATIC\s+VOID\s+PlatformRegisterOptionsAndKeys\s*\(\s*VOID\s*\)\s*"
         r"\{.*?\n\}",
@@ -87,12 +89,12 @@ def patch_bds(platform_bm: Path) -> None:
         "  INTN Rank1 = 2;\n"
         "  INTN Rank2 = 2;\n"
         "  if (Option1->Description != NULL) {\n"
-        "    if (StrCmp (Option1->Description, L\\"GRUB2 Boot Menu\\") == 0) Rank1 = 0;\n"
-        "    else if (StrCmp (Option1->Description, L\\"UEFI Shell (recovery)\\") == 0) Rank1 = 1;\n"
+        "    if (StrCmp (Option1->Description, L\"GRUB2 Boot Menu\\") == 0) Rank1 = 0;\n"
+        "    else if (StrCmp (Option1->Description, L\"UEFI Shell (recovery)\\") == 0) Rank1 = 1;\n"
         "  }\n"
         "  if (Option2->Description != NULL) {\n"
-        "    if (StrCmp (Option2->Description, L\\"GRUB2 Boot Menu\\") == 0) Rank2 = 0;\n"
-        "    else if (StrCmp (Option2->Description, L\\"UEFI Shell (recovery)\\") == 0) Rank2 = 1;\n"
+        "    if (StrCmp (Option2->Description, L\"GRUB2 Boot Menu\\") == 0) Rank2 = 0;\n"
+        "    else if (StrCmp (Option2->Description, L\"UEFI Shell (recovery)\\") == 0) Rank2 = 1;\n"
         "  }\n"
         "  if (Rank1 != Rank2) return Rank1 - Rank2;\n"
         "  if (Option1->OptionNumber < Option2->OptionNumber) return -1;\n"
@@ -107,12 +109,12 @@ def patch_bds(platform_bm: Path) -> None:
         "  };\n"
         "  PlatformRegisterFvBootOption (\n"
         "    &gUefiShellFileGuid,\n"
-        "    L\\"UEFI Shell (recovery)\\",\n"
+        "    L\"UEFI Shell (recovery)\\",\n"
         "    LOAD_OPTION_ACTIVE\n"
         "    );\n"
         "  PlatformRegisterFvBootOption (\n"
         "    &Grub2FileGuid,\n"
-        "    L\\"GRUB2 Boot Menu\\",\n"
+        "    L\"GRUB2 Boot Menu\\",\n"
         "    LOAD_OPTION_ACTIVE\n"
         "    );\n"
         "  // Rebuild BootOrder so GRUB is first even if a stale variable existed.\n"
