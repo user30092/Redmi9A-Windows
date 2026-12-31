@@ -99,11 +99,11 @@ STATIC VOID PlatformRegisterOptionsAndKeys (VOID) {
             pe[0x40:0x44] = bytes((0x50, 0x45, 0, 0))
             struct.pack_into("<H", pe, 0x44, 0xAA64)
             efi.write_bytes(pe)
-            section = (len(pe) + 4).to_bytes(3, "little") + b"\\x10" + pe
+            section = (len(pe) + 4).to_bytes(3, "little") + b"\x10" + pe
             ffs_size = 24 + len(section)
             ffs_header = (
-                guid + b"\\x00\\x00" + b"\\x09\\x00"
-                + ffs_size.to_bytes(3, "little") + b"\\xf8"
+                guid + b"\x00\x00" + b"\x09\x00"
+                + ffs_size.to_bytes(3, "little") + b"\xf8"
             )
             fv.write_bytes(b"FVHDR_FVH" + ffs_header + section)
             result = audit_grub_fv(fv, efi)
