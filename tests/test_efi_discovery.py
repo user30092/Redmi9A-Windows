@@ -58,6 +58,8 @@ class EfiDiscoveryIntegrationTests(unittest.TestCase):
             self.assertIn("gEfiSimpleFileSystemProtocolGuid", result)
             self.assertIn("gEfiBlockIoProtocolGuid", result)
             self.assertIn("gEfiDiskIoProtocolGuid", result)
+            self.assertIn("gEmbeddedMmcHostProtocolGuid", result)
+            self.assertIn("EmbeddedPkg/EmbeddedPkg.dec", metadata)
             self.assertIn("EFI devices: BlockIO=", result)
             self.assertIn("LocateHandleBuffer", result)
             self.assertIn("DiscoveryScanDirectory", result)
