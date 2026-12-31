@@ -114,6 +114,38 @@ DiscoveryIsArm64EfiApplication (
 }
 
 STATIC
+CHAR16
+DiscoveryToLower (
+  IN CHAR16 Character
+  )
+{
+  if ((Character >= L'A') && (Character <= L'Z')) {
+    return (CHAR16)(Character - L'A' + L'a');
+  }
+
+  return Character;
+}
+
+STATIC
+BOOLEAN
+DiscoveryStringEqualInsensitive (
+  IN CONST CHAR16 *Left,
+  IN CONST CHAR16 *Right
+  )
+{
+  while ((*Left != L'\\0') && (*Right != L'\\0')) {
+    if (DiscoveryToLower (*Left) != DiscoveryToLower (*Right)) {
+      return FALSE;
+    }
+
+    ++Left;
+    ++Right;
+  }
+
+  return (*Left == L'\\0') && (*Right == L'\\0');
+}
+
+STATIC
 BOOLEAN
 DiscoveryHasEfiExtension (
   IN CONST CHAR16 *Name
@@ -122,7 +154,7 @@ DiscoveryHasEfiExtension (
   UINTN Length;
 
   Length = StrLen (Name);
-  return (Length >= 4) && (StriCmp (&Name[Length - 4], L".efi") == 0);
+  return (Length >= 4) && (DiscoveryStringEqualInsensitive (&Name[Length - 4], L".efi"));
 }
 
 STATIC
@@ -143,16 +175,16 @@ DiscoveryDescribeCandidate (
   }
   UnicodeSPrint (Candidate->Path, sizeof (Candidate->Path), L"%s", Path);
 
-  if (StriCmp (BaseName, L"bootmgfw.efi") == 0) {
+  if (DiscoveryStringEqualInsensitive (BaseName, L"bootmgfw.efi")) {
     UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
                    L"Windows Boot Manager");
     Candidate->Priority = 0;
-  } else if (StriCmp (BaseName, L"grubaa64.efi") == 0 ||
-             StriCmp (BaseName, L"grub.efi") == 0) {
+  } else if (DiscoveryStringEqualInsensitive (BaseName, L"grubaa64.efi") ||
+             DiscoveryStringEqualInsensitive (BaseName, L"grub.efi")) {
     UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
                    L"GRUB2");
     Candidate->Priority = 2;
-  } else if (StriCmp (BaseName, L"BOOTAA64.EFI") == 0) {
+  } else if (DiscoveryStringEqualInsensitive (BaseName, L"BOOTAA64.EFI")) {
     UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
                    L"UEFI removable-media loader");
     Candidate->Priority = 2;
@@ -392,6 +424,7 @@ def patch_bds(platform_bm: Path) -> None:
     source = platform_bm.read_text(encoding="utf-8")
     includes = [
         "#include <Guid/FileInfo.h>",
+        "#include <Library/BaseLib.h>",
         "#include <Protocol/SimpleFileSystem.h>",
     ]
     anchor = "#include <Protocol/DevicePath.h>"
