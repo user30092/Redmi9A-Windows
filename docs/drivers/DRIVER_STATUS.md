@@ -5,7 +5,7 @@ No Windows driver is currently claimed to work on this device. Each component be
 | Subsystem | Required work | Status |
 |---|---|---|
 | UEFI platform | CPU, memory map, timer, interrupts, console | In development (passive UART library candidate only) |
-| GPIO / pinctrl | MT6765 pin register mapping and DXE protocol | In development (portable field resolver only; no MMIO) |
+| GPIO | MT6765 GPIO input/output, direction and mux DXE protocol | In development (DXE implementation and firmware integration added; CI pending; no device validation) |
 | eMMC | Boot-time storage and Windows storage driver | Unknown |
 | microSD | MT6765 MSDC1 host controller and Block I/O | Research |
 | Display | Panel initialization and display pipeline | Unknown |
@@ -47,13 +47,13 @@ The default UART base and register shift are candidate values taken from the sta
 
 See [MT6765 UART porting note](../research/MT6765_UART_PORT.md).
 
-## MT6765 GPIO core (2026-12-31)
+## MT6765 GPIO DXE driver (2026-12-31)
 
-Added `DandelionPkg/Library/MtkGpioCoreLib`, a portable C resolver for MT6765 GPIO direction, input, output and four-bit mode fields for pins 0–178. The field layout is transcribed from the dandelion Linux 4.19.325 `pinctrl-mt6765.c` source. Host-side tests and an isolated EDK2 smoke-test target are included.
+Added `DandelionPkg/Drivers/MtkGpioDxe` and the Dandelion MT6765 GPIO protocol. It implements MMIO input sampling, output-latch updates, direction control and four-bit mux selection for pins 0–178. The DXE driver is included in the dandelion platform DSC and firmware FDF. Register updates are serialized and validate pin/mode/direction arguments.
 
-This is not yet a GPIO DXE driver: it performs no MMIO, publishes no GPIO protocol, and does not configure pins. Pull/drive/input-enable IOCFG tables and EINT remain separate work. The core is not build-verified until CI passes and is not hardware-verified.
+Pull-up/down, Schmitt trigger, input-enable, drive strength and EINT are not GPIO data/direction operations; they remain separate pinconf/interrupt blocks and are not falsely advertised as supported. CI now compiles the DXE module; status remains In development until that build passes. No handset hardware validation has been performed.
 
-See [MT6765 GPIO core implementation note](MT6765_GPIO_CORE.md).
+See [MT6765 GPIO DXE implementation note](MT6765_GPIO_CORE.md).
 
 ## Linux hardware-driver research (2026-12-31)
 
