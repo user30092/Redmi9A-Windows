@@ -608,6 +608,15 @@ PlatformRegisterOptionsAndKeys (
             1,
         )
     inf_source = inf_source.replace("  gUefiShellFileGuid\n", "")
+    if "[Protocols]" not in inf_source:
+        inf_source += "\n[Protocols]\n"
+    for protocol in ("gEfiDiskIoProtocolGuid", "gEmbeddedMmcHostProtocolGuid"):
+        if re.search(rf"(?m)^\\s*{protocol}\\s*$", inf_source) is None:
+            inf_source = inf_source.replace(
+                "[Protocols]",
+                "[Protocols]\n  " + protocol,
+                1,
+            )
     inf.write_text(inf_source, encoding="utf-8")
 
 
