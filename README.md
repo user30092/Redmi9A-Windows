@@ -41,7 +41,7 @@ Device details are preliminary and must be verified against the exact hardware r
 - DandelionPkg/ — initial EDK2 package metadata and passive MediaTek UART SerialPortLib candidate.
 - BootShim/ — parameterized AArch64 Image-compatible handoff shim; synthetic CI build only, not device-ready.
 - docs/boot/ — boot-chain and UEFI research, including [native EDK2 EFI application discovery](docs/boot/EFI_DISCOVERY.md), [UEFI and Windows boot graphics](docs/boot/BOOT_GRAPHICS.md) and [BootShim implementation](docs/boot/BOOTSHIM_PORT.md).
-- docs/drivers/ — driver requirements and status.
+- docs/drivers/ — driver requirements and status, including [MT6765 GPIO/EINT/MSDC1 implementation status](docs/drivers/MT6765_GPIO_EINT_MSDC1_STATUS.md).
 - docs/research/ — references and findings: [Linux driver porting audit for GPIO/EINT, GIC, touchscreen, I2C and MSDC1 microSD](docs/research/DANDELION_LINUX_DRIVER_PORT_AUDIT.md), [dandelion DT audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source audit](docs/research/KERNEL_SOURCE_AUDIT.md), [boot image audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup audit](docs/research/DTBO_FIXUP_RESOLUTION.md), [stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), [ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md), [MT6765 EDK2 reference-port audit](docs/research/MT6765_EDK2_REFERENCE_AUDIT.md), [read-only live hardware inventory capture](docs/research/ANDROID_HARDWARE_INVENTORY.md), and [Dandelion platform requirements](docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md).
 - tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
 - tools/integrate_efi_discovery.py — injects bounded, recursive ARM64 EFI application discovery into the EDK2 platform BDS implementation.
@@ -57,7 +57,7 @@ Device details are preliminary and must be verified against the exact hardware r
 - tools/android_runtime_snapshot.py — collects read-only Android runtime memory evidence through ADB and compares live FDT, /proc/iomem and MemTotal.
 - tools/android_hardware_inventory.py — collects privacy-filtered, read-only platform/I2C/SPI/MMC/display/network/input driver bindings through ADB.
 - tools/android_runtime_memory_audit.py — captures the live Android FDT, MemTotal, cmdline and iomem view over read-only ADB for memory-map reconciliation.
-- DandelionPkg/Library/MtkUartSerialPortLib/ — passive 16550-compatible MMIO transport; host-tested core, not yet hardware-verified.
+- DandelionPkg/Drivers/MtkGpioDxe/ — MT6765 GPIO/pinctrl DXE: GPIO I/O, mux, IES, SMT, bias and raw drive-strength configuration; hardware-unverified.\n- DandelionPkg/Drivers/MtkEintDxe/ — MT6765 AP EINT register-control DXE; no GIC interrupt dispatch or EFI event delivery yet.\n- DandelionPkg/Library/MtkPinctrlCoreLib/ — per-pin IOCFG field maps translated from the MT6765 Linux pinctrl tables.\n- DandelionPkg/Library/MtkUartSerialPortLib/ — passive 16550-compatible MMIO transport; host-tested core, not yet hardware-verified.
 - DandelionPkg/Tests/UartLibraryBuildTest.dsc — AArch64 EDK2 smoke-test target for the UART library; build-only, not a firmware image.
 - tests/ — host-side parser tests. Start with [UEFI / EDK2 porting research](docs/research/UEFI_PORTING_RESEARCH.md), [MT6765 BootShim compatibility analysis](docs/research/MT6765_BOOTSHIM_COMPATIBILITY.md), and [Windows 10 ARM64 image sourcing](docs/research/WINDOWS_IMAGE_SOURCE.md).
 - docs/phases/ — implementation roadmap and acceptance criteria.
