@@ -12,6 +12,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
   DandelionPkg/DandelionPkg.dec
 
 [LibraryClasses]
@@ -24,10 +25,14 @@
   UefiLib
 
 [Protocols]
+  gHardwareInterruptProtocolGuid
+  gMtkGpioProtocolGuid
   gMtkEintProtocolGuid
 
 [Pcd]
   gDandelionPkgTokenSpaceGuid.PcdMtkEintBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkEintInterruptId
+  gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress
 
 [Depex]
-  TRUE
+  gHardwareInterruptProtocolGuid AND gMtkGpioProtocolGuid
