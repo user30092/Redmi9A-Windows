@@ -123,7 +123,8 @@ jobs:
           # even when this test only builds the UART library.
           git -C "$EDK2_DIR" submodule update --init --depth 1 -- \
             BaseTools/Source/C/BrotliCompress/brotli \
-            MdeModulePkg/Library/BrotliCustomDecompressLib/brotli 
+            MdeModulePkg/Library/BrotliCustomDecompressLib/brotli  \
+            MdePkg/Library/MipiSysTLib/mipisyst
           cp -a "$GITHUB_WORKSPACE/DandelionPkg" "$EDK2_DIR/DandelionPkg"
           make -C "$EDK2_DIR/BaseTools"
           cd "$EDK2_DIR"
