@@ -29,6 +29,11 @@ typedef struct {
 STATIC EFI_DISCOVERY_CANDIDATE mEfiDiscoveryCandidates[EFI_DISCOVERY_MAX_CANDIDATES];
 STATIC UINTN mEfiDiscoveryCandidateCount;
 STATIC UINTN mEfiDiscoveryDirectoryCount;
+STATIC UINTN mEfiDiscoveryVolumeCount;
+STATIC UINTN mEfiDiscoveryOpenedVolumeCount;
+STATIC UINTN mEfiDiscoveryFileEntryCount;
+STATIC UINTN mEfiDiscoveryEfiFileCount;
+STATIC UINTN mEfiDiscoveryValidApplicationCount;
 
 STATIC
 UINT16
@@ -205,6 +210,15 @@ DiscoveryAddCandidate (
 {
   EFI_DISCOVERY_CANDIDATE *Candidate;
 
+  UINTN Index;
+
+  for (Index = 0; Index < mEfiDiscoveryCandidateCount; ++Index) {
+    if ((mEfiDiscoveryCandidates[Index].Handle == Handle) &&
+        DiscoveryStringEqualInsensitive (mEfiDiscoveryCandidates[Index].Path, Path)) {
+      return;
+    }
+  }
+
   if (mEfiDiscoveryCandidateCount >= EFI_DISCOVERY_MAX_CANDIDATES) {
     return;
   }
@@ -213,6 +227,7 @@ DiscoveryAddCandidate (
     return;
   }
 
+  ++mEfiDiscoveryValidApplicationCount;
   Candidate = &mEfiDiscoveryCandidates[mEfiDiscoveryCandidateCount++];
   ZeroMem (Candidate, sizeof (*Candidate));
   Candidate->Handle = Handle;
@@ -268,6 +283,7 @@ DiscoveryScanDirectory (
       continue;
     }
 
+    ++mEfiDiscoveryFileEntryCount;
     Info = (EFI_FILE_INFO *)InfoBuffer;
     if ((Info->FileName[0] == L'.') &&
         ((Info->FileName[1] == L'\0') ||
@@ -304,6 +320,7 @@ DiscoveryScanDirectory (
         DiscoveryScanDirectory (Handle, Child, ChildPath, Depth + 1);
       }
     } else if (DiscoveryHasEfiExtension (Info->FileName)) {
+      ++mEfiDiscoveryEfiFileCount;
       DiscoveryAddCandidate (Handle, ChildPath, Child);
     }
 
@@ -311,6 +328,30 @@ DiscoveryScanDirectory (
   }
 
   FreePool (InfoBuffer);
+}
+
+STATIC
+VOID
+DiscoveryScanKnownDirectory (
+  IN EFI_HANDLE        Handle,
+  IN EFI_FILE_PROTOCOL *Root,
+  IN CONST CHAR16      *Path,
+  IN UINTN             Depth
+  )
+{
+  EFI_STATUS        Status;
+  EFI_FILE_PROTOCOL *Directory;
+
+  Directory = NULL;
+  Status = Root->Open (Root, &Directory, (CHAR16 *)Path, EFI_FILE_MODE_READ, 0);
+  if (EFI_ERROR (Status) || (Directory == NULL)) {
+    DEBUG ((DEBUG_INFO, "EFI discovery: known path unavailable: %s (%r)\\n", Path, Status));
+    return;
+  }
+
+  DEBUG ((DEBUG_INFO, "EFI discovery: scanning priority path %s\\n", Path));
+  DiscoveryScanDirectory (Handle, Directory, Path, Depth);
+  Directory->Close (Directory);
 }
 
 STATIC
@@ -374,6 +415,11 @@ PlatformRegisterDiscoveredEfiApplications (
 
   mEfiDiscoveryCandidateCount = 0;
   mEfiDiscoveryDirectoryCount = 0;
+  mEfiDiscoveryVolumeCount = 0;
+  mEfiDiscoveryOpenedVolumeCount = 0;
+  mEfiDiscoveryFileEntryCount = 0;
+  mEfiDiscoveryEfiFileCount = 0;
+  mEfiDiscoveryValidApplicationCount = 0;
   ZeroMem (mEfiDiscoveryCandidates, sizeof (mEfiDiscoveryCandidates));
 
   Status = gBS->LocateHandleBuffer (
@@ -407,6 +453,12 @@ PlatformRegisterDiscoveredEfiApplications (
       continue;
     }
 
+    ++mEfiDiscoveryOpenedVolumeCount;
+
+    // Check standard Windows/removable boot locations before a potentially
+    // large directory tree can consume the bounded recursive-scan budget.
+    DiscoveryScanKnownDirectory (Handles[Index], Root, L"\\EFI\\BOOT", 2);
+    DiscoveryScanKnownDirectory (Handles[Index], Root, L"\\EFI\\Microsoft\\Boot", 3);
     DiscoveryScanDirectory (Handles[Index], Root, L"", 0);
     Root->Close (Root);
   }
