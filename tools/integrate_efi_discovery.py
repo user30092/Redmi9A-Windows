@@ -437,6 +437,16 @@ PlatformRegisterOptionsAndKeys (
             flags=re.DOTALL,
         )
 
+    # Remove the old firmware-volume Shell registration helper and dependency.
+    source = re.sub(
+        r"(?m)^STATIC\\s+INTN\\s+PlatformRegisterFvBootOption\\s*"
+        r"\\(.*?^\\}\\s*",
+        "",
+        source,
+        count=1,
+        flags=re.DOTALL,
+    )
+    source = source.replace("#include <Protocol/LoadedImage.h>\\n", "")
     platform_bm.write_text(source, encoding="utf-8")
 
     # The injected code uses explicit memory and allocation library classes.
@@ -451,6 +461,8 @@ PlatformRegisterOptionsAndKeys (
                 "[LibraryClasses]\n  " + library,
                 1,
             )
+    inf_source = inf_source.replace("  ShellPkg/ShellPkg.dec\\n", "")
+    inf_source = inf_source.replace("  gUefiShellFileGuid\\n", "")
     inf.write_text(inf_source, encoding="utf-8")
 
 
