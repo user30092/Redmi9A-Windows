@@ -38,11 +38,11 @@ def patch_dsc(dsc: Path) -> None:
     lines = source.splitlines(keepends=True)
     updated = []
     for line in lines:
-        if re.match(r"(?i)^\\s*" + re.escape(GRUB_INF) + r"\\s*(?:#.*)?(?:\\r?\\n)?$", line):
+        if re.match(r"(?i)^\s*" + re.escape(GRUB_INF) + r"\s*(?:#.*)?(?:\r?\n)?$", line):
             continue
         updated.append(line)
     dsc.write_text("".join(updated), encoding="utf-8")
-    if re.search(r"(?mi)^\\s*" + re.escape(GRUB_INF) + r"\\s*(?:#.*)?$", dsc.read_text(encoding="utf-8")):
+    if re.search(r"(?mi)^\s*" + re.escape(GRUB_INF) + r"\s*(?:#.*)?$", dsc.read_text(encoding="utf-8")):
         raise SystemExit(f"binary GRUB INF must not be listed in DSC Components: {dsc}")
 
 
@@ -54,9 +54,12 @@ def patch_fdf(fdf: Path) -> None:
         raise SystemExit(f"could not locate [FV.FvMain] in active FDF {fdf}")
 
     body = match.group(1)
-    # GenFds resolves an INF entry through the active DSC [Components].
-    # A hand-authored FILE/PE32 block was silently omitted from the FV.
-    inf_line = re.compile(r"(?mi)^[ \t]*INF[ \t]+" + re.escape(GRUB_INF) + r"[ \t]*$")
+    # This is a binary-only INF. Force GenFds to use its BINARY rule, which
+    # packages UEFI_APP into an APPLICATION FFS with a PE32 section.
+    inf_line = re.compile(
+        r"(?mi)^[ \t]*INF[ \t]+RULE_OVERRIDE[ \t]*=[ \t]*BINARY[ \t]+"
+        + re.escape(GRUB_INF) + r"[ \t]*$"
+    )
     direct_file = re.compile(
         r"(?ms)^[ \t]*FILE[ \t]+APPLICATION[ \t]*=[ \t]*"
         + re.escape(GRUB_GUID)
@@ -70,10 +73,10 @@ def patch_fdf(fdf: Path) -> None:
         )
         if shell_line is None:
             raise SystemExit(
-                f"expected Shell INF or existing GRUB INF entry in [FV.FvMain] of {fdf}"
+                f"expected Shell INF or existing GRUB binary INF entry in [FV.FvMain] of {fdf}"
             )
         insert_at = shell_line.start()
-        body = body[:insert_at] + f"  INF {GRUB_INF}\n" + body[insert_at:]
+        body = body[:insert_at] + f"  INF RULE_OVERRIDE = BINARY {GRUB_INF}\n" + body[insert_at:]
 
     source = source[:match.start(1)] + body + source[match.end(1):]
     fdf.write_text(source, encoding="utf-8")
@@ -86,7 +89,7 @@ def patch_fdf(fdf: Path) -> None:
     count = len(inf_line.findall(body))
     if count != 1 or direct_file.search(body):
         raise SystemExit(
-            f"expected one GRUB INF entry in active [FV.FvMain], found {count}"
+            f"expected one GRUB binary-rule INF entry in active [FV.FvMain], found {count}"
         )
 
 
