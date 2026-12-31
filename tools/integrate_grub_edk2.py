@@ -62,7 +62,7 @@ def patch_fdf(fdf: Path) -> None:
 
     body = match.group(1)
     inf_entry = re.compile(
-        r"(?mi)^[ \t]*INF(?:[ \t]+RULE_OVERRIDE[ \t]*=[ \t]*BINARY)?[ \t]+"
+        r"(?mi)^[ \t]*INF(?:[ \t]+RULEOVERRIDE[ \t]*=[ \t]*BINARY)?[ \t]+"
         + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?(?:\r?\n)?"
     )
     direct_file = re.compile(
@@ -90,7 +90,7 @@ def patch_fdf(fdf: Path) -> None:
         raise SystemExit(f"[FV.FvMain] disappeared while patching {fdf}")
     body = active.group(1)
     entries = re.findall(
-        r"(?mi)^[ \t]*INF[ \t]+RULE_OVERRIDE[ \t]*=[ \t]*BINARY[ \t]+"
+        r"(?mi)^[ \t]*INF[ \t]+RULEOVERRIDE[ \t]*=[ \t]*BINARY[ \t]+"
         + re.escape(GRUB_INF) + r"[ \t]*$",
         body,
     )
