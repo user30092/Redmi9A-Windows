@@ -32,9 +32,9 @@ if [[ -z "$GRUB_EFI_PATH" || ! -s "$GRUB_EFI_PATH" ]]; then
   echo "GRUB_EFI_PATH must point to the CI-built ARM64 BOOTAA64.EFI" >&2
   exit 2
 fi
-python3 "$ROOT/tools/integrate_grub_edk2.py" \\
-  --edk2 "$EDK2_DIR" \\
-  --grub "$GRUB_EFI_PATH" \\
+python3 "$ROOT/tools/integrate_grub_edk2.py" \
+  --edk2 "$EDK2_DIR" \
+  --grub "$GRUB_EFI_PATH" \
   --package-inf "$ROOT/DandelionPkg/Grub2App/Grub2App.inf"
 
 (
