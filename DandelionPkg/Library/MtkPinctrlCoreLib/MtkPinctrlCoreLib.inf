@@ -1,0 +1,14 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MtkPinctrlCoreLib
+  FILE_GUID                      = 9E5E0F6D-0A14-4C27-9F1A-6765A0000012
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = MtkPinctrlCoreLib
+
+[Sources]
+  MtkPinctrlCore.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  DandelionPkg/DandelionPkg.dec
