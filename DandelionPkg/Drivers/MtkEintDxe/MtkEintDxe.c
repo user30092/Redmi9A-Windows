@@ -1,13 +1,14 @@
 /** @file
-  MT6765 AP EINT controller DXE driver.
+  MT6765 AP EINT DXE driver.
 
-  Register layout and AP-line limits are translated from the MT6765 Linux
-  mtk-eint implementation. This publishes configuration/acknowledgement
-  services only. Interrupt delivery is deliberately not enabled here because
-  the platform's GICv3 ownership and DXE dispatch path are not validated.
+  Implements the 160-line AP EINT controller and routes its parent GIC SPI
+  through EFI_HARDWARE_INTERRUPT_PROTOCOL. Register offsets and debounce
+  behavior follow the dandelion MT6765 Linux EINT implementation.
 **/
 #include <Uefi.h>
-
+#include <Protocol/HardwareInterrupt.h>
+#include <Protocol/MtkEint.h>
+#include <Protocol/MtkGpio.h>
 #include <Library/DebugLib.h>
 #include <Library/IoLib.h>
 #include <Library/PcdLib.h>
@@ -15,8 +16,6 @@
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiDriverEntryPoint.h>
 #include <Library/UefiLib.h>
-
-#include <Protocol/MtkEint.h>
 
 #define EINT_REG_STAT       0x000U
 #define EINT_REG_ACK        0x040U
@@ -26,7 +25,8 @@
 #define EINT_REG_SENS       0x140U
 #define EINT_REG_SENS_SET   0x180U
 #define EINT_REG_SENS_CLR   0x1C0U
-#define EINT_REG_POL        0x300U
+#define EINT_REG_SOFT_SET   0x240U
+#define EINT_REG_SOFT_CLR   0x280U
 #define EINT_REG_POL_SET    0x340U
 #define EINT_REG_POL_CLR    0x380U
 #define EINT_REG_DOM_EN     0x400U
@@ -34,26 +34,32 @@
 #define EINT_REG_DBNC_SET   0x600U
 #define EINT_REG_DBNC_CLR   0x700U
 
+#define GPIO_DIN_OFFSET     0x200U
+#define GPIO_BANK_STRIDE    0x010U
+#define EINT_PORT_COUNT     (MTK_EINT_LINE_COUNT / 32U)
+#define EINT_LINE_MASK(Line) ((UINT32)1U << ((Line) % 32U))
+
 STATIC EFI_HANDLE mEintHandle;
 STATIC EFI_LOCK mEintLock;
 STATIC MTK_EINT_PROTOCOL mEintProtocol;
+STATIC EFI_HARDWARE_INTERRUPT_PROTOCOL *mHardwareInterrupt;
+STATIC MTK_GPIO_PROTOCOL *mGpioProtocol;
+STATIC volatile BOOLEAN mEintEnabled[MTK_EINT_LINE_COUNT];
+STATIC BOOLEAN mDualEdge[MTK_EINT_LINE_COUNT];
+STATIC MTK_EINT_HANDLER mEintHandlers[MTK_EINT_LINE_COUNT];
+STATIC VOID *mEintContexts[MTK_EINT_LINE_COUNT];
 
 STATIC CONST UINT32 mDebounceTimes[] = {
   500U, 1000U, 16000U, 32000U, 64000U, 128000U, 256000U
 };
 
 STATIC
-EFI_STATUS
-MtkEintValidate (
-  IN MTK_EINT_PROTOCOL *This,
-  IN UINTN Line
+UINTN
+MtkEintBase (
+  VOID
   )
 {
-  if (This != &mEintProtocol || Line >= MTK_EINT_LINE_COUNT ||
-      PcdGet64 (PcdMtkEintBaseAddress) == 0) {
-    return EFI_INVALID_PARAMETER;
-  }
-  return EFI_SUCCESS;
+  return (UINTN)PcdGet64 (PcdMtkEintBaseAddress);
 }
 
 STATIC
@@ -63,17 +69,170 @@ MtkEintPortAddress (
   IN UINTN RegisterOffset
   )
 {
-  return (UINTN)PcdGet64 (PcdMtkEintBaseAddress) +
-         RegisterOffset + ((Line / 32U) * sizeof (UINT32));
+  return MtkEintBase () + RegisterOffset + ((Line / 32U) * sizeof (UINT32));
 }
 
 STATIC
-UINT32
-MtkEintLineMask (
+EFI_STATUS
+MtkEintValidate (
+  IN MTK_EINT_PROTOCOL *This,
   IN UINTN Line
   )
 {
-  return (UINT32)1U << (Line % 32U);
+  if (This != &mEintProtocol || Line >= MTK_EINT_LINE_COUNT) {
+    return EFI_INVALID_PARAMETER;
+  }
+  if (MtkEintBase () == 0 || PcdGet64 (PcdMtkGpioBaseAddress) == 0) {
+    return EFI_UNSUPPORTED;
+  }
+  return EFI_SUCCESS;
+}
+
+/* Read the GPIO input register directly: this helper is also used in IRQ context. */
+STATIC
+BOOLEAN
+MtkEintReadGpioLevel (
+  IN UINTN Line
+  )
+{
+  UINTN Address;
+  UINT32 Bit;
+
+  Address = (UINTN)PcdGet64 (PcdMtkGpioBaseAddress) +
+            GPIO_DIN_OFFSET + ((Line / 32U) * GPIO_BANK_STRIDE);
+  Bit = (UINT32)1U << (Line % 32U);
+  return (MmioRead32 (Address) & Bit) != 0;
+}
+
+/*
+ * MTK dual-edge emulation: program the polarity opposite to the current
+ * level, then resample until stable. The bounded retry prevents a noisy or
+ * floating input from trapping the CPU in interrupt context.
+ */
+STATIC
+BOOLEAN
+MtkEintFlipEdge (
+  IN UINTN Line
+  )
+{
+  UINTN Attempt;
+  UINTN Port;
+  UINT32 Bit;
+  BOOLEAN StartLevel;
+  BOOLEAN CurrentLevel;
+  UINTN PolarityOffset;
+
+  Port = MtkEintBase () + ((Line / 32U) * sizeof (UINT32));
+  Bit = EINT_LINE_MASK (Line);
+  CurrentLevel = MtkEintReadGpioLevel (Line);
+
+  for (Attempt = 0; Attempt < 16U; ++Attempt) {
+    StartLevel = CurrentLevel;
+    PolarityOffset = StartLevel ? EINT_REG_POL_CLR : EINT_REG_POL_SET;
+    MmioWrite32 (Port + PolarityOffset, Bit);
+    CurrentLevel = MtkEintReadGpioLevel (Line);
+    if (StartLevel == CurrentLevel) {
+      return StartLevel;
+    }
+  }
+
+  return CurrentLevel;
+}
+
+STATIC
+VOID
+MtkEintDebounceProcess (
+  IN UINTN Line
+  )
+{
+  UINTN Shift;
+  UINTN Offset;
+  UINT32 Control;
+  UINT32 EnableBit;
+
+  if (Line >= MTK_EINT_DEBOUNCE_LINE_COUNT) {
+    return;
+  }
+
+  Shift = (Line % 4U) * 8U;
+  Offset = (Line / 4U) * sizeof (UINT32);
+  Control = MmioRead32 (MtkEintBase () + EINT_REG_DBNC_CTRL + Offset);
+  EnableBit = 1U << Shift;
+  if ((Control & EnableBit) != 0) {
+    MmioWrite32 (MtkEintBase () + EINT_REG_DBNC_SET + Offset, 2U << Shift);
+  }
+}
+
+STATIC
+VOID
+EFIAPI
+MtkEintInterruptHandler (
+  IN HARDWARE_INTERRUPT_SOURCE Source,
+  IN EFI_SYSTEM_CONTEXT SystemContext
+  )
+{
+  UINTN Port;
+  UINTN BitIndex;
+  UINTN Line;
+  UINT32 Pending;
+  UINT32 Bit;
+  BOOLEAN StartLevel;
+  BOOLEAN CurrentLevel;
+  MTK_EINT_HANDLER Handler;
+  VOID *Context;
+
+  (VOID)SystemContext;
+  if (Source != PcdGet32 (PcdMtkEintInterruptId)) {
+    return;
+  }
+
+  for (Port = 0; Port < EINT_PORT_COUNT; ++Port) {
+    Pending = MmioRead32 (MtkEintBase () + EINT_REG_STAT + (Port * sizeof (UINT32)));
+    for (BitIndex = 0; BitIndex < 32U; ++BitIndex) {
+      Bit = (UINT32)1U << BitIndex;
+      if ((Pending & Bit) == 0) {
+        continue;
+      }
+
+      Line = (Port * 32U) + BitIndex;
+      if (Line >= MTK_EINT_LINE_COUNT || !mEintEnabled[Line]) {
+        MmioWrite32 (MtkEintBase () + EINT_REG_ACK + (Port * sizeof (UINT32)), Bit);
+        continue;
+      }
+
+      if (mDualEdge[Line]) {
+        MmioWrite32 (MtkEintBase () + EINT_REG_SOFT_CLR + (Port * sizeof (UINT32)), Bit);
+        StartLevel = MtkEintReadGpioLevel (Line);
+      } else {
+        StartLevel = FALSE;
+      }
+
+      /* Match the Linux flow: mask and acknowledge before dispatching the child. */
+      MmioWrite32 (MtkEintBase () + EINT_REG_MASK_SET + (Port * sizeof (UINT32)), Bit);
+      MmioWrite32 (MtkEintBase () + EINT_REG_ACK + (Port * sizeof (UINT32)), Bit);
+      MtkEintDebounceProcess (Line);
+
+      Handler = mEintHandlers[Line];
+      Context = mEintContexts[Line];
+      if (Handler != NULL) {
+        Handler (Line, MtkEintReadGpioLevel (Line), Context);
+      }
+
+      if (mDualEdge[Line]) {
+        CurrentLevel = MtkEintFlipEdge (Line);
+        if (StartLevel != CurrentLevel) {
+          MmioWrite32 (MtkEintBase () + EINT_REG_SOFT_SET + (Port * sizeof (UINT32)), Bit);
+        }
+      }
+
+      if (mEintEnabled[Line]) {
+        MmioWrite32 (MtkEintBase () + EINT_REG_MASK_CLR + (Port * sizeof (UINT32)), Bit);
+        if (mDualEdge[Line]) {
+          MtkEintFlipEdge (Line);
+        }
+      }
+    }
+  }
 }
 
 STATIC
@@ -87,7 +246,8 @@ MtkEintMaskLine (
   EFI_STATUS Status = MtkEintValidate (This, Line);
   if (EFI_ERROR (Status)) return Status;
   EfiAcquireLock (&mEintLock);
-  MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_MASK_SET), MtkEintLineMask (Line));
+  mEintEnabled[Line] = FALSE;
+  MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_MASK_SET), EINT_LINE_MASK (Line));
   EfiReleaseLock (&mEintLock);
   return EFI_SUCCESS;
 }
@@ -103,7 +263,12 @@ MtkEintUnmaskLine (
   EFI_STATUS Status = MtkEintValidate (This, Line);
   if (EFI_ERROR (Status)) return Status;
   EfiAcquireLock (&mEintLock);
-  MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_MASK_CLR), MtkEintLineMask (Line));
+  MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_ACK), EINT_LINE_MASK (Line));
+  mEintEnabled[Line] = TRUE;
+  MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_MASK_CLR), EINT_LINE_MASK (Line));
+  if (mDualEdge[Line]) {
+    MtkEintFlipEdge (Line);
+  }
   EfiReleaseLock (&mEintLock);
   return EFI_SUCCESS;
 }
@@ -119,7 +284,7 @@ MtkEintAcknowledgeLine (
   EFI_STATUS Status = MtkEintValidate (This, Line);
   if (EFI_ERROR (Status)) return Status;
   EfiAcquireLock (&mEintLock);
-  MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_ACK), MtkEintLineMask (Line));
+  MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_ACK), EINT_LINE_MASK (Line));
   EfiReleaseLock (&mEintLock);
   return EFI_SUCCESS;
 }
@@ -139,7 +304,7 @@ MtkEintGetPending (
   if (EFI_ERROR (Status)) return Status;
   EfiAcquireLock (&mEintLock);
   *Pending = (MmioRead32 (MtkEintPortAddress (Line, EINT_REG_STAT)) &
-              MtkEintLineMask (Line)) != 0;
+              EINT_LINE_MASK (Line)) != 0;
   EfiReleaseLock (&mEintLock);
   return EFI_SUCCESS;
 }
@@ -158,29 +323,40 @@ MtkEintConfigure (
   UINT32 Bit;
   BOOLEAN WasMasked;
 
-  if (Trigger > MtkEintLevelHigh) return EFI_INVALID_PARAMETER;
+  if (Trigger > MtkEintEdgeBoth) return EFI_INVALID_PARAMETER;
   Status = MtkEintValidate (This, Line);
   if (EFI_ERROR (Status)) return Status;
 
+  /* AP EINT line N is wired to GPIO N on this MT6765 pin table. */
+  Status = mGpioProtocol->SetMode (mGpioProtocol, Line, 0);
+  if (EFI_ERROR (Status)) return Status;
+  Status = mGpioProtocol->SetDirection (mGpioProtocol, Line, MtkGpioDirectionInput);
+  if (EFI_ERROR (Status)) return Status;
+  Status = mGpioProtocol->SetInputEnable (mGpioProtocol, Line, TRUE);
+  if (EFI_ERROR (Status)) return Status;
+
   Base = MtkEintPortAddress (Line, 0);
-  Bit = MtkEintLineMask (Line);
+  Bit = EINT_LINE_MASK (Line);
   EfiAcquireLock (&mEintLock);
 
   WasMasked = (MmioRead32 (Base + EINT_REG_MASK) & Bit) != 0;
   MmioWrite32 (Base + EINT_REG_MASK_SET, Bit);
 
-  /* Polarity: 0 = low/falling, 1 = high/rising. */
-  if (Trigger == MtkEintEdgeFalling || Trigger == MtkEintLevelLow) {
+  if (Trigger == MtkEintLevelLow || Trigger == MtkEintEdgeFalling) {
     MmioWrite32 (Base + EINT_REG_POL_CLR, Bit);
-  } else {
+  } else if (Trigger != MtkEintEdgeBoth) {
     MmioWrite32 (Base + EINT_REG_POL_SET, Bit);
   }
 
-  /* Sensitivity: 0 = edge, 1 = level. */
   if (Trigger == MtkEintLevelLow || Trigger == MtkEintLevelHigh) {
     MmioWrite32 (Base + EINT_REG_SENS_SET, Bit);
   } else {
     MmioWrite32 (Base + EINT_REG_SENS_CLR, Bit);
+  }
+
+  mDualEdge[Line] = (Trigger == MtkEintEdgeBoth);
+  if (mDualEdge[Line]) {
+    MtkEintFlipEdge (Line);
   }
 
   MmioWrite32 (Base + EINT_REG_ACK, Bit);
@@ -201,9 +377,9 @@ MtkEintSetDebounce (
   )
 {
   EFI_STATUS Status;
-  UINTN Base;
-  UINTN Index;
   UINTN Shift;
+  UINTN Offset;
+  UINTN Index;
   UINT32 ByteMask;
   UINT32 Encoded;
   UINT32 Sensitivity;
@@ -225,10 +401,10 @@ MtkEintSetDebounce (
     if (Index == ARRAY_SIZE (mDebounceTimes)) return EFI_INVALID_PARAMETER;
   }
 
-  Base = (UINTN)PcdGet64 (PcdMtkEintBaseAddress);
   Shift = (Line % 4U) * 8U;
+  Offset = (Line / 4U) * sizeof (UINT32);
   ByteMask = 0xFFU << Shift;
-  Bit = MtkEintLineMask (Line);
+  Bit = EINT_LINE_MASK (Line);
 
   EfiAcquireLock (&mEintLock);
   Sensitivity = MmioRead32 (MtkEintPortAddress (Line, EINT_REG_SENS));
@@ -236,23 +412,62 @@ MtkEintSetDebounce (
     EfiReleaseLock (&mEintLock);
     return EFI_UNSUPPORTED;
   }
+
   WasMasked = (MmioRead32 (MtkEintPortAddress (Line, EINT_REG_MASK)) & Bit) != 0;
   if (!WasMasked) {
     MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_MASK_SET), Bit);
   }
 
-  /* Clear the old debounce byte; zero disables debounce. */
-  MmioWrite32 (Base + EINT_REG_DBNC_CLR + (Line / 4U) * 4U, ByteMask);
+  MmioWrite32 (MtkEintBase () + EINT_REG_DBNC_CLR + Offset, ByteMask);
   if (Microseconds != 0) {
-    /* Bit 0 enables, bits 4..6 select one of seven supported intervals.
-       Bit 1 is the hardware reset strobe for the selected debounce cell. */
-    MmioWrite32 (Base + EINT_REG_DBNC_SET + (Line / 4U) * 4U,
+    MmioWrite32 (MtkEintBase () + EINT_REG_DBNC_SET + Offset,
                  ((2U | (Encoded << 4) | 1U) << Shift));
     MicroSecondDelay (1);
   }
+
   if (!WasMasked) {
     MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_MASK_CLR), Bit);
   }
+  EfiReleaseLock (&mEintLock);
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkEintRegisterHandler (
+  IN MTK_EINT_PROTOCOL *This,
+  IN UINTN Line,
+  IN MTK_EINT_HANDLER Handler,
+  IN VOID *Context
+  )
+{
+  EFI_STATUS Status;
+  if (Handler == NULL) return EFI_INVALID_PARAMETER;
+  Status = MtkEintValidate (This, Line);
+  if (EFI_ERROR (Status)) return Status;
+  Status = MtkEintMaskLine (This, Line);
+  if (EFI_ERROR (Status)) return Status;
+  EfiAcquireLock (&mEintLock);
+  mEintHandlers[Line] = Handler;
+  mEintContexts[Line] = Context;
+  EfiReleaseLock (&mEintLock);
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkEintUnregisterHandler (
+  IN MTK_EINT_PROTOCOL *This,
+  IN UINTN Line
+  )
+{
+  EFI_STATUS Status = MtkEintMaskLine (This, Line);
+  if (EFI_ERROR (Status)) return Status;
+  EfiAcquireLock (&mEintLock);
+  mEintHandlers[Line] = NULL;
+  mEintContexts[Line] = NULL;
   EfiReleaseLock (&mEintLock);
   return EFI_SUCCESS;
 }
@@ -265,34 +480,52 @@ MtkEintDxeEntryPoint (
   )
 {
   EFI_STATUS Status;
+  UINTN Line;
+  UINTN Base;
+  HARDWARE_INTERRUPT_SOURCE InterruptId;
+
   (VOID)ImageHandle;
   (VOID)SystemTable;
 
-  if (PcdGet64 (PcdMtkEintBaseAddress) == 0) return EFI_UNSUPPORTED;
-
-  EfiInitializeLock (&mEintLock, TPL_NOTIFY);
-
-  /*
-   * Match the MT6765 AP-domain initialization sequence: enable the AP EINT
-   * domain and leave every AP line masked until a client explicitly configures
-   * and unmasks it. The AP domain has 160 lines (five 32-bit ports).
-   */
-  {
-    UINTN Line;
-    UINTN Base = (UINTN)PcdGet64 (PcdMtkEintBaseAddress);
-    for (Line = 0; Line < MTK_EINT_LINE_COUNT; Line += 32U) {
-      MmioWrite32 (Base + EINT_REG_DOM_EN + ((Line / 32U) * sizeof (UINT32)), 0xFFFFFFFFU);
-      MmioWrite32 (Base + EINT_REG_MASK_SET + ((Line / 32U) * sizeof (UINT32)), 0xFFFFFFFFU);
-    }
+  if (MtkEintBase () == 0 || PcdGet64 (PcdMtkGpioBaseAddress) == 0) {
+    return EFI_UNSUPPORTED;
   }
 
-  mEintProtocol.Revision = 0x00010000U;
+  Status = gBS->LocateProtocol (&gHardwareInterruptProtocolGuid, NULL, (VOID **)&mHardwareInterrupt);
+  if (EFI_ERROR (Status)) return Status;
+  Status = gBS->LocateProtocol (&gMtkGpioProtocolGuid, NULL, (VOID **)&mGpioProtocol);
+  if (EFI_ERROR (Status)) return Status;
+
+  EfiInitializeLock (&mEintLock, TPL_NOTIFY);
+  Base = MtkEintBase ();
+
+  /* Enable AP EINT domain and leave every line masked until a client unmasks it. */
+  for (Line = 0; Line < MTK_EINT_LINE_COUNT; Line += 32U) {
+    MmioWrite32 (Base + EINT_REG_DOM_EN + ((Line / 32U) * sizeof (UINT32)), 0xFFFFFFFFU);
+    MmioWrite32 (Base + EINT_REG_MASK_SET + ((Line / 32U) * sizeof (UINT32)), 0xFFFFFFFFU);
+    MmioWrite32 (Base + EINT_REG_ACK + ((Line / 32U) * sizeof (UINT32)), 0xFFFFFFFFU);
+  }
+
+  mEintProtocol.Revision = 0x00020000U;
   mEintProtocol.Configure = MtkEintConfigure;
   mEintProtocol.Mask = MtkEintMaskLine;
   mEintProtocol.Unmask = MtkEintUnmaskLine;
   mEintProtocol.Acknowledge = MtkEintAcknowledgeLine;
   mEintProtocol.GetPending = MtkEintGetPending;
   mEintProtocol.SetDebounce = MtkEintSetDebounce;
+  mEintProtocol.RegisterHandler = MtkEintRegisterHandler;
+  mEintProtocol.UnregisterHandler = MtkEintUnregisterHandler;
+
+  InterruptId = (HARDWARE_INTERRUPT_SOURCE)PcdGet32 (PcdMtkEintInterruptId);
+  Status = mHardwareInterrupt->RegisterInterruptSource (
+                                mHardwareInterrupt,
+                                InterruptId,
+                                MtkEintInterruptHandler
+                                );
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "MtkEintDxe: GIC handler registration failed: %r\n", Status));
+    return Status;
+  }
 
   Status = gBS->InstallProtocolInterface (
                   &mEintHandle,
@@ -301,12 +534,21 @@ MtkEintDxeEntryPoint (
                   &mEintProtocol
                   );
   if (EFI_ERROR (Status)) {
+    mHardwareInterrupt->RegisterInterruptSource (mHardwareInterrupt, InterruptId, NULL);
     DEBUG ((DEBUG_ERROR, "MtkEintDxe: protocol installation failed: %r\n", Status));
     return Status;
   }
 
+  Status = mHardwareInterrupt->EnableInterruptSource (mHardwareInterrupt, InterruptId);
+  if (EFI_ERROR (Status)) {
+    gBS->UninstallProtocolInterface (mEintHandle, &gMtkEintProtocolGuid, &mEintProtocol);
+    mHardwareInterrupt->RegisterInterruptSource (mHardwareInterrupt, InterruptId, NULL);
+    DEBUG ((DEBUG_ERROR, "MtkEintDxe: GIC source enable failed: %r\n", Status));
+    return Status;
+  }
+
   DEBUG ((DEBUG_INFO,
-          "MtkEintDxe: AP EINT controller at 0x%lx, %u lines; dispatch disabled\n",
-          PcdGet64 (PcdMtkEintBaseAddress), MTK_EINT_LINE_COUNT));
+          "MtkEintDxe: AP EINT at 0x%lx, %u lines, GIC SPI %u enabled\n",
+          (UINT64)Base, MTK_EINT_LINE_COUNT, (UINT32)InterruptId));
   return EFI_SUCCESS;
 }
