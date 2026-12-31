@@ -16,3 +16,6 @@
 [LibraryClasses]
   UefiDriverEntryPoint
   SerialPortLib
+
+[Depex]
+  TRUE
