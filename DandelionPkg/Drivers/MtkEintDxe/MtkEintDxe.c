@@ -206,6 +206,8 @@ MtkEintSetDebounce (
   UINT32 ByteMask;
   UINT32 Encoded;
   UINT32 Sensitivity;
+  UINT32 Bit;
+  BOOLEAN WasMasked;
 
   Status = MtkEintValidate (This, Line);
   if (EFI_ERROR (Status)) return Status;
@@ -225,12 +227,17 @@ MtkEintSetDebounce (
   Base = (UINTN)PcdGet64 (PcdMtkEintBaseAddress);
   Shift = (Line % 4U) * 8U;
   ByteMask = 0xFFU << Shift;
+  Bit = MtkEintLineMask (Line);
 
   EfiAcquireLock (&mEintLock);
   Sensitivity = MmioRead32 (MtkEintPortAddress (Line, EINT_REG_SENS));
-  if (Microseconds != 0 && (Sensitivity & MtkEintLineMask (Line)) == 0) {
+  if (Microseconds != 0 && (Sensitivity & Bit) == 0) {
     EfiReleaseLock (&mEintLock);
     return EFI_UNSUPPORTED;
+  }
+  WasMasked = (MmioRead32 (MtkEintPortAddress (Line, EINT_REG_MASK)) & Bit) != 0;
+  if (!WasMasked) {
+    MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_MASK_SET), Bit);
   }
 
   /* Clear the old debounce byte; zero disables debounce. */
@@ -240,6 +247,9 @@ MtkEintSetDebounce (
        Bit 1 is the hardware reset strobe for the selected debounce cell. */
     MmioWrite32 (Base + EINT_REG_DBNC_SET + (Line / 4U) * 4U,
                  ((2U | (Encoded << 4) | 1U) << Shift));
+  }
+  if (!WasMasked) {
+    MmioWrite32 (MtkEintPortAddress (Line, EINT_REG_MASK_CLR), Bit);
   }
   EfiReleaseLock (&mEintLock);
   return EFI_SUCCESS;
