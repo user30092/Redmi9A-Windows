@@ -131,9 +131,14 @@ DiscoveryDescribeCandidate (
   )
 {
   CONST CHAR16 *BaseName;
+  CONST CHAR16 *Scan;
 
-  BaseName = StrrChr (Path, L'\\');
-  BaseName = (BaseName == NULL) ? Path : BaseName + 1;
+  BaseName = Path;
+  for (Scan = Path; *Scan != L'\\0'; ++Scan) {
+    if (*Scan == L'\\\\') {
+      BaseName = Scan + 1;
+    }
+  }
   UnicodeSPrint (Candidate->Path, sizeof (Candidate->Path), L"%s", Path);
 
   if (StriCmp (BaseName, L"grubaa64.efi") == 0 ||
