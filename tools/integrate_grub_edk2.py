@@ -33,38 +33,17 @@ def resolve_active_fdf(edk2: Path) -> Path:
 
 
 def patch_dsc(dsc: Path) -> None:
-    """Declare the prebuilt GRUB INF in the active DSC Components section.
-
-    EDK2 GenFds requires an INF referenced by an FV to also be present in the
-    active platform DSC. The module is binary-only (UEFI_APP in [Binaries]),
-    so it is not compiled from source, but it still must be declared here.
-    """
+    """Keep the prebuilt binary application out of source-module DSC components."""
     source = dsc.read_text(encoding="utf-8")
-    component = re.compile(
-        r"(?mis)^\[Components(?:\.common)?\][ \t]*\r?\n(.*?)(?=^\[|\Z)"
-    )
-    match = component.search(source)
-    if match is None:
-        source = source.rstrip() + f"\n\n[Components.common]\n  {GRUB_INF}\n"
-    else:
-        body = match.group(1)
-        entries = re.findall(
-            r"(?mi)^\s*" + re.escape(GRUB_INF) + r"\s*(?:#.*)?$",
-            body,
-        )
-        if not entries:
-            body = body.rstrip() + f"\n  {GRUB_INF}\n"
-            source = source[:match.start(1)] + body + source[match.end(1):]
-        elif len(entries) > 1:
-            raise SystemExit(f"duplicate GRUB INF entries in DSC Components: {dsc}")
-    dsc.write_text(source, encoding="utf-8")
-    verified = dsc.read_text(encoding="utf-8")
-    active = component.search(verified)
-    if active is None or len(re.findall(
-        r"(?mi)^\s*" + re.escape(GRUB_INF) + r"\s*(?:#.*)?$",
-        active.group(1),
-    )) != 1:
-        raise SystemExit(f"expected exactly one GRUB INF in DSC Components: {dsc}")
+    lines = source.splitlines(keepends=True)
+    updated = []
+    for line in lines:
+        if re.match(r"(?i)^\\s*" + re.escape(GRUB_INF) + r"\\s*(?:#.*)?(?:\\r?\\n)?$", line):
+            continue
+        updated.append(line)
+    dsc.write_text("".join(updated), encoding="utf-8")
+    if re.search(r"(?mi)^\\s*" + re.escape(GRUB_INF) + r"\\s*(?:#.*)?$", dsc.read_text(encoding="utf-8")):
+        raise SystemExit(f"binary GRUB INF must not be listed in DSC Components: {dsc}")
 
 
 def patch_fdf(fdf: Path) -> None:
@@ -212,7 +191,7 @@ def main() -> int:
     patch_dsc(platform_dsc)
     patch_fdf(fdf)
     patch_bds(platform_bm)
-    print(f"GRUB staged in active FV ({fdf}) and registered ahead of recovery Shell.")
+    print(f"GRUB binary-rule INF staged in active FV ({fdf}) and registered ahead of recovery Shell.")
     return 0
 
 
