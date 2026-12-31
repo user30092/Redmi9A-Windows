@@ -36,7 +36,7 @@ cp "$ROOT/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dande
 
 make -C "$ROOT/BootShim" clean all UEFI_BASE="$UEFI_BASE" UEFI_SIZE="$UEFI_SIZE"
 
-FV="$EDK2_DIR/Build/DandelionPkg/DEBUG_GCC5/FV/MT6765PKG_UEFI.fd"
+FV="$EDK2_DIR/Build/MT6765Pkg/DEBUG_GCC5/FV/MT6765PKG_UEFI.fd"
 [[ -s "$FV" ]] || { echo "firmware volume not found: $FV" >&2; exit 3; }
 fv_size="$(stat -c '%s' "$FV")"
 expected_size=$((UEFI_SIZE))
