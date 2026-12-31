@@ -1,21 +1,10 @@
 #!/usr/bin/env python3
-"""Stage the CI-built ARM64 GRUB binary and wire it into the Dandelion FV/BDS."""
+"""Register the GRUB FV file as the first Dandelion UEFI boot option."""
 from __future__ import annotations
 import argparse
 from pathlib import Path
 import re
-import shutil
 import sys
-
-GRUB_FILE_GUID = "6B4E2D9A-6D41-4F8E-9B72-4C8D2A9F6101"
-SHELL_FILE_GUID = "7C04A583-9E3E-4F1C-AD65-E05268D0B4D1"
-
-def replace_once(path: Path, pattern: str, replacement: str, label: str) -> None:
-    data = path.read_text(encoding="utf-8")
-    updated, count = re.subn(pattern, replacement, data, count=1, flags=re.MULTILINE | re.DOTALL)
-    if count != 1:
-        raise RuntimeError(f"{label}: expected exactly one patch point in {path}, found {count}")
-    path.write_text(updated, encoding="utf-8")
 
 def main() -> int:
     parser = argparse.ArgumentParser()
