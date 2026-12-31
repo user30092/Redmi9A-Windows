@@ -49,8 +49,19 @@ python3 "$ROOT/tools/integrate_grub_edk2.py" --edk2 "$EDK2_DIR"
 
 make -C "$ROOT/BootShim" clean all UEFI_BASE="$UEFI_BASE" UEFI_SIZE="$UEFI_COPY_SIZE" FB_BASE="$FB_BASE"
 
-FV="$EDK2_DIR/Build/MT6765Pkg/DEBUG_GCC5/FV/MT6765PKG_UEFI.fd"
+FV_DIR="$EDK2_DIR/Build/MT6765Pkg/DEBUG_GCC5/FV"
+FV="$FV_DIR/MT6765PKG_UEFI.fd"
+FVMAIN="$FV_DIR/FVMAIN.Fv"
+GRUB_BINARY="$EDK2_DIR/DandelionPkg/Grub2App/Grub2.efi"
 [[ -s "$FV" ]] || { echo "firmware volume not found: $FV" >&2; exit 3; }
+[[ -s "$FVMAIN" ]] || { echo "inner firmware volume not found: $FVMAIN" >&2; exit 3; }
+[[ -s "$GRUB_BINARY" ]] || { echo "staged GRUB binary not found: $GRUB_BINARY" >&2; exit 3; }
+python3 "$ROOT/tools/grub_fv_audit.py" \
+  --fv "$FVMAIN" \
+  --efi "$GRUB_BINARY" \
+  --report "$OUT_DIR/grub-fv-audit.json"
+cp "$FVMAIN" "$OUT_DIR/FVMAIN.fv"
+cp "$GRUB_BINARY" "$OUT_DIR/Grub2.efi"
 fv_size="$(stat -c '%s' "$FV")"
 expected_fd_size=$((UEFI_FD_SIZE))
 [[ "$fv_size" -eq "$expected_fd_size" ]] || {
