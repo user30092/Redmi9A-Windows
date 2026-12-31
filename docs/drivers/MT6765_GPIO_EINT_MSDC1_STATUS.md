@@ -43,6 +43,8 @@ Register offsets and AP-line limits follow the MT6765 Linux `mtk-eint.c` / `pinc
 
 ## microSD / MSDC1
 
+Detailed source findings and the staged implementation plan are in [MSDC1_HOST_DRIVER_PORT.md](MSDC1_HOST_DRIVER_PORT.md).
+
 There is still no MediaTek MSDC1 host-controller DXE driver in this repository. The generic EDK2 MMC stack cannot create a card device by itself: it needs a host driver that publishes the SD/MMC pass-through protocol. The existing upstream `Msdc0ProbeDxe` is an MSDC0/eMMC probe, not an MSDC1 microSD host.
 
 Source-level MT6765 DTS findings:
@@ -68,9 +70,9 @@ With no MSDC1 host driver in the image, the microSD path is not yet implemented.
 
 | Layer | Source present | Included in FV by build integration | Hardware verified |
 |---|---:|---:|---:|
-| GPIO / pinctrl | Yes | Yes, after FDF integration | No |
-| IOCFG / pinconf | Yes | Through GPIO DXE | No |
-| EINT register control | Yes | Yes, after FDF integration | No |
+| GPIO / pinctrl | Yes | FDF integration added; CI FV audit pending | No |
+| IOCFG / pinconf | Yes | Through GPIO DXE; CI FV audit pending | No |
+| EINT register control | Yes | FDF integration added; CI FV audit pending | No |
 | EINT CPU dispatch / EFI events | No | No | No |
 | MSDC1 host controller | No | No | No |
 | Generic MMC / partition / filesystem stack | Upstream EDK2 modules | Yes, subject to FV audit | No |
