@@ -59,7 +59,7 @@ PlatformRegisterOptionsAndKeys (
             result = source.read_text()
             self.assertIn("#include <Protocol/SimpleFileSystem.h>", result)
             self.assertIn("gEfiSimpleFileSystemProtocolGuid", result)
-            self.assertIn('L"\\EFI\\BOOT\\BOOTAA64.EFI"', result)
+            self.assertIn(r'L"\\EFI\\BOOT\\BOOTAA64.EFI"', result)
             self.assertIn('L"GRUB2 (SD)"', result)
             self.assertIn("PlatformRegisterFvBootOption", result)
             self.assertIn("PlatformRegisterGrubFromSimpleFileSystems ();", result)
