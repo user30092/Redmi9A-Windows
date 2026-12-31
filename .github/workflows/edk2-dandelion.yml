@@ -13,11 +13,8 @@ on:
       - "DandelionPkg/**"
       - "BootShim/**"
       - "tools/build_dandelion_image.sh"
-      - "tools/integrate_grub_edk2.py"
+      - "tools/integrate_efi_discovery.py"
       - "tools/boot_kernel_payload_audit.py"
-      - "tools/grub_config_audit.py"
-      - "tools/grub_fv_audit.py"
-      - "boot/grub/**"
       - "tests/**"
       - "docs/boot/**"
       - "docs/research/EDK2_BLOSSOM_FORK_PORT.md"
@@ -32,7 +29,6 @@ permissions:
 
 jobs:
   build-dandelion:
-    needs: build-grub2
     runs-on: ubuntu-24.04
     steps:
       - name: Check out project and pinned fork
@@ -45,13 +41,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential uuid-dev nasm acpica-tools \
             gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu device-tree-compiler \
-            python3 python3-pip git gzip grub-common
+            python3 python3-pip git gzip
 
       - name: Run host-side parser and payload tests
         run: python3 -m unittest discover -s tests -v
-
-      - name: Validate GRUB configuration syntax
-        run: grub-script-check boot/grub/grub.cfg
 
       - name: Fetch pinned EDK2 baseline
         run: |
@@ -66,12 +59,6 @@ jobs:
           git -C "$RUNNER_TEMP/edk2-platforms" fetch --depth 1 origin 54306d023e7d610d326d103852bc6a45c803012e
           git -C "$RUNNER_TEMP/edk2-platforms" checkout --detach FETCH_HEAD
 
-      - name: Download ARM64 GRUB payload from build-grub2
-        uses: actions/download-artifact@v4
-        with:
-          name: dandelion-grub2-arm64-sd
-          path: ${{ runner.temp }}/grub-sd
-
       - name: Fetch Android mkbootimg tool
         run: |
           git clone --depth 1 --branch android-13.0.0_r1 \
@@ -84,7 +71,6 @@ jobs:
           EDK2_PLATFORMS_DIR: ${{ runner.temp }}/edk2-platforms
           MKBOOTIMG_PY: ${{ runner.temp }}/mkbootimg/mkbootimg.py
           OUT_DIR: ${{ runner.temp }}/dandelion-out
-          GRUB_EFI_PATH: ${{ runner.temp }}/grub-sd/EFI/BOOT/BOOTAA64.EFI
         run: |
           make -C "$EDK2_DIR/BaseTools"
           bash tools/build_dandelion_image.sh
@@ -98,9 +84,6 @@ jobs:
             ${{ runner.temp }}/dandelion-out/dandelion-uefi.img
             ${{ runner.temp }}/dandelion-out/dandelion-uefi.bootimg.json
             ${{ runner.temp }}/dandelion-out/FVMAIN.fv
-            ${{ runner.temp }}/dandelion-out/Grub2.efi
-            ${{ runner.temp }}/dandelion-out/grub-efi-audit.json
-            ${{ runner.temp }}/dandelion-out/grub-sd/**
             ${{ runner.temp }}/dandelion-out/FVMAIN.Fv.txt
             ${{ runner.temp }}/dandelion-out/FVMAIN.Fv.map
             ${{ runner.temp }}/dandelion-out/FVMAIN.inf
@@ -109,31 +92,3 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  build-grub2:
-    runs-on: ubuntu-24.04-arm
-    steps:
-      - name: Check out project
-        uses: actions/checkout@v4
-
-      - name: Install native ARM64 GRUB build tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y grub-common grub-efi-arm64-bin
-
-      - name: Validate GRUB configuration
-        run: |
-          grub-script-check boot/grub/grub.cfg
-          python3 tools/grub_config_audit.py boot/grub/grub.cfg
-
-      - name: Build standalone ARM64 GRUB SD-card payload
-        env:
-          OUT_DIR: ${{ runner.temp }}/dandelion-out
-        run: bash tools/build_grub_sd.sh
-
-      - name: Upload GRUB SD-card payload
-        uses: actions/upload-artifact@v4
-        with:
-          name: dandelion-grub2-arm64-sd
-          path: ${{ runner.temp }}/dandelion-out/grub-sd/**
-          if-no-files-found: error
-          retention-days: 14
