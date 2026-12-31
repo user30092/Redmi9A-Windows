@@ -21,12 +21,20 @@
   UefiBootServicesTableLib
   UefiDriverEntryPoint
   UefiLib
+  MtkPinctrlCoreLib
 
 [Protocols]
   gMtkGpioProtocolGuid
 
 [Pcd]
   gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgLtBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgLmBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgLbBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgBlBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgRrBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgRbBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgRtBaseAddress
 
 [Depex]
   TRUE
