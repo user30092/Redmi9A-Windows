@@ -43,7 +43,7 @@ Those items require separate, exact source tracing and target-state evidence.
 Run:
 
 ```sh
-python3 -m unittest tests.test_msdc1_register_contract -v
+python3 -m unittest discover -s tests -p 'test_msdc1_register_contract.py' -v
 ```
 
 The tests verify selected offsets and bit definitions against the reviewed source transcription. They do not execute MMIO, compile a DXE driver, or demonstrate that the controller works on the handset.
