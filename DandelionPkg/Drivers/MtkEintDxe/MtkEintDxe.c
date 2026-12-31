@@ -259,6 +259,21 @@ MtkEintDxeEntryPoint (
   if (PcdGet64 (PcdMtkEintBaseAddress) == 0) return EFI_UNSUPPORTED;
 
   EfiInitializeLock (&mEintLock, TPL_NOTIFY);
+
+  /*
+   * Match the MT6765 AP-domain initialization sequence: enable the AP EINT
+   * domain and leave every AP line masked until a client explicitly configures
+   * and unmasks it. The AP domain has 160 lines (five 32-bit ports).
+   */
+  {
+    UINTN Line;
+    UINTN Base = (UINTN)PcdGet64 (PcdMtkEintBaseAddress);
+    for (Line = 0; Line < MTK_EINT_LINE_COUNT; Line += 32U) {
+      MmioWrite32 (Base + EINT_REG_DOM_EN + ((Line / 32U) * sizeof (UINT32)), 0xFFFFFFFFU);
+      MmioWrite32 (Base + EINT_REG_MASK_SET + ((Line / 32U) * sizeof (UINT32)), 0xFFFFFFFFU);
+    }
+  }
+
   mEintProtocol.Revision = 0x00010000U;
   mEintProtocol.Configure = MtkEintConfigure;
   mEintProtocol.Mask = MtkEintMaskLine;
