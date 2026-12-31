@@ -13,12 +13,17 @@ class MtkPinctrlFieldMapTests(unittest.TestCase):
     def entries(self, name):
         match = re.search(
             rf"static const MTK_PINCTRL_REGISTER_FIELD {name}\[MTK_PINCTRL_PIN_COUNT\] = \{{(.*?)\n\}};",
-            self.text,
-            re.S,
-        )
+            self.text, re.S)
         self.assertIsNotNone(match, name)
-        body = match.group(1)
-        return re.findall(r"\{\s*(0x[0-9a-fA-F]+|\d+)U,\s*(0x[0-9a-fA-F]+)U,\s*(\d+)U,\s*(\d+)U\s*\}|\bX\b", body)
+        rows = []
+        for item in re.finditer(
+            r"\bX\b|\{\s*(0x[0-9a-fA-F]+|\d+)U,\s*(0x[0-9a-fA-F]+)U,\s*(\d+)U,\s*(\d+)U\s*\}",
+            match.group(1)):
+            if item.group(0) == "X":
+                rows.append("X")
+            else:
+                rows.append(item.groups())
+        return rows
 
     def test_every_map_has_179_slots(self):
         for name in ("MtkPinIes", "MtkPinSmt", "MtkPinPu", "MtkPinPd",
@@ -37,19 +42,14 @@ class MtkPinctrlFieldMapTests(unittest.TestCase):
         }
         for (name, pin), value in expected.items():
             with self.subTest(name=name, pin=pin):
-                rows = self.entries(name)
-                row = rows[pin]
+                row = self.entries(name)[pin]
                 self.assertNotEqual(row, "X")
-                self.assertIsInstance(row, tuple)
                 parsed = (int(row[0], 0), int(row[1], 0), int(row[2]), int(row[3]))
                 self.assertEqual(parsed, value)
 
     def test_bias_implementations_are_disjoint_and_complete(self):
-        pu = self.entries("MtkPinPu")
-        pd = self.entries("MtkPinPd")
-        pupd = self.entries("MtkPinPupd")
-        r0 = self.entries("MtkPinR0")
-        r1 = self.entries("MtkPinR1")
+        pu, pd = self.entries("MtkPinPu"), self.entries("MtkPinPd")
+        pupd, r0, r1 = self.entries("MtkPinPupd"), self.entries("MtkPinR0"), self.entries("MtkPinR1")
         self.assertEqual(sum(x != "X" for x in pu), 151)
         self.assertEqual(sum(x != "X" for x in pd), 151)
         self.assertEqual(sum(x != "X" for x in pupd), 28)
