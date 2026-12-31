@@ -26,6 +26,7 @@ jobs:
             docs/hardware/DEVICE_PROFILE.md
             docs/boot/BOOT_CHAIN.md
             docs/boot/BOOT_GRAPHICS.md
+            docs/boot/BOOTSHIM_PORT.md
             docs/drivers/DRIVER_STATUS.md
             docs/phases/ROADMAP.md
             docs/research/REFERENCES.md
@@ -44,11 +45,14 @@ jobs:
             DandelionPkg/Library/MtkUartSerialPortLib/MtkUartSerialPortLib.inf
             DandelionPkg/Tests/UartLibraryBuildTest.dsc
             DandelionPkg/Tests/UartLibraryBuildTest/UartLibraryBuildTest.inf
+            BootShim/BootShim.S
+            BootShim/Makefile
+            tools/bootshim_audit.py
           )
           for file in "${required[@]}"; do
             test -s "$file" || { echo "::error file=$file::Missing or empty required document"; exit 1; }
           done
-          echo "Required documentation files are present."
+          echo "Required documentation and source files are present."
       - name: Run host-side parser tests
         run: python3 -m unittest discover -s tests -v
       - name: Build and run portable UART core tests
@@ -65,6 +69,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential uuid-dev nasm gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+      - name: Assemble and audit BootShim with synthetic parameters
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C BootShim clean all UEFI_BASE=0x10000000 UEFI_SIZE=0x1000
+          shim_size="$(cat BootShim/build/payload-offset.txt)"
+          combined="$RUNNER_TEMP/bootshim-test.bin"
+          cp BootShim/build/BootShim.bin "$combined"
+          dd if=/dev/zero bs=4096 count=1 status=none >> "$combined"
+          python3 tools/bootshim_audit.py "$combined" --shim-size "$shim_size"
       - name: Build UART SerialPortLib against pinned upstream EDK2
         shell: bash
         run: |

@@ -39,11 +39,13 @@ Device details are preliminary and must be verified against the exact hardware r
 - docs/hardware/ — hardware inventory and evidence.
 - docs/platform/ — target-specific EDK2 platform requirements and static DTB-derived topology.
 - DandelionPkg/ — initial EDK2 package metadata and passive MediaTek UART SerialPortLib candidate.
-- docs/boot/ — boot-chain and UEFI research, including [UEFI and Windows boot graphics](docs/boot/BOOT_GRAPHICS.md).
+- BootShim/ — parameterized AArch64 Image-compatible handoff shim; synthetic CI build only, not device-ready.
+- docs/boot/ — boot-chain and UEFI research, including [UEFI and Windows boot graphics](docs/boot/BOOT_GRAPHICS.md) and [BootShim implementation](docs/boot/BOOTSHIM_PORT.md).
 - docs/drivers/ — driver requirements and status.
 - docs/research/ — references and findings: [dandelion DT audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source audit](docs/research/KERNEL_SOURCE_AUDIT.md), [boot image audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup audit](docs/research/DTBO_FIXUP_RESOLUTION.md), [stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), [ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md), [MT6765 EDK2 reference-port audit](docs/research/MT6765_EDK2_REFERENCE_AUDIT.md), [read-only live hardware inventory capture](docs/research/ANDROID_HARDWARE_INVENTORY.md), and [Dandelion platform requirements](docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md).
 - tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
 - tools/bootimg_inspect.py — read-only Android boot image v0-v2 structure inspector.
+- tools/bootshim_audit.py — read-only ARM64 BootShim header and payload-bounds validator.
 - tools/arm64_efi_audit.py — checks ARM64 Linux Image / PE32+ EFI application headers.
 - tools/kernel_config_extract.py — extracts the compressed IKCONFIG embedded in a Linux kernel.
 - tools/ramdisk_inspect.py — reads the Android ramdisk CPIO archive and summarizes embedded fstabs without extracting files.

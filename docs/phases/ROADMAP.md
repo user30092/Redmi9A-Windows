@@ -40,6 +40,7 @@ Research records: [Dandelion DT binary audit](../research/DANDELION_DT_AUDIT.md)
 - [x] Add a privacy-filtered, read-only ADB collector for live FDT, /proc/meminfo, /proc/iomem and bootargs; actual target capture remains pending.
 - [ ] Identify the active LCM panel and touch controller; the stock kernel config enables multiple candidates and disables LCM device-tree selection.
 - [ ] Define dandelion-specific CPU, memory, timer, interrupt and console services. Use the eight static CPU affinities as a design input, but verify runtime PSCI/GIC behavior; do not copy roo's 3 GiB memory map, one-core MADT, or 720x1440 framebuffer.
+- [x] Port the reference ARM64 BootShim mechanism into a parameterized source module and add host-side header/payload bounds validation. Synthetic build only; no dandelion memory address or device boot is validated.
 - [ ] Document a safe proof-of-concept path and recovery requirements.
 
 **Exit criteria:** evidence-backed architecture decision; no assumption that UEFI is already available.
