@@ -51,11 +51,17 @@ OUT_DIR="$PWD/out/dandelion" bash tools/build_grub_sd.sh
 
 ## Firmware integration
 
-The EDK2 workflow now makes the GRUB build a prerequisite of the Dandelion
-firmware build, downloads the ARM64 EFI payload, stages it as a binary UEFI
-application in the firmware volume, and patches the fork's platform BDS
-registration so GRUB is registered before the recovery Shell. The Shell stays
-available as a separate firmware boot option. This registration order is the
+The EDK2 workflow makes the GRUB build a prerequisite of the Dandelion firmware
+build and downloads the ARM64 EFI payload. The integration script reads
+`FLASH_DEFINITION` from the exact Dandelion platform DSC and edits that active
+FDF's `FV.FvMain` section (not the similarly named generic package FDF). It
+stages the EFI image as `DandelionPkg/Grub2App/Grub2.efi` and patches the fork's
+platform BDS registration so GRUB is inserted ahead of the recovery Shell.
+The Shell remains a separate firmware boot option. After GenFds completes,
+`tools/grub_fv_audit.py` checks that the GRUB FFS GUID exists in the generated
+inner `FVMAIN.Fv` and that the staged PE/COFF image targets AArch64. CI uploads
+the inner FV, GRUB EFI binary, and machine-readable audit report with the
+research boot image. This registration order is the
 intended first-boot order; existing persistent BootOrder variables may require
 additional handling and must be checked on the actual device.
 
