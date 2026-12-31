@@ -56,12 +56,13 @@ GRUB_BINARY="$EDK2_DIR/DandelionPkg/Grub2App/Grub2.efi"
 [[ -s "$FV" ]] || { echo "firmware volume not found: $FV" >&2; exit 3; }
 [[ -s "$FVMAIN" ]] || { echo "inner firmware volume not found: $FVMAIN" >&2; exit 3; }
 [[ -s "$GRUB_BINARY" ]] || { echo "staged GRUB binary not found: $GRUB_BINARY" >&2; exit 3; }
+cp "$FVMAIN" "$OUT_DIR/FVMAIN.fv"
+cp "$GRUB_BINARY" "$OUT_DIR/Grub2.efi"
+find "$FV_DIR" -maxdepth 2 -type f -printf '%P %s bytes\\n' | sort
 python3 "$ROOT/tools/grub_fv_audit.py" \
   --fv "$FVMAIN" \
   --efi "$GRUB_BINARY" \
   --report "$OUT_DIR/grub-fv-audit.json"
-cp "$FVMAIN" "$OUT_DIR/FVMAIN.fv"
-cp "$GRUB_BINARY" "$OUT_DIR/Grub2.efi"
 fv_size="$(stat -c '%s' "$FV")"
 expected_fd_size=$((UEFI_FD_SIZE))
 [[ "$fv_size" -eq "$expected_fd_size" ]] || {
