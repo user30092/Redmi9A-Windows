@@ -56,6 +56,9 @@ class EfiDiscoveryIntegrationTests(unittest.TestCase):
             metadata = inf.read_text(encoding="utf-8")
 
             self.assertIn("gEfiSimpleFileSystemProtocolGuid", result)
+            self.assertIn("gEfiBlockIoProtocolGuid", result)
+            self.assertIn("gEfiDiskIoProtocolGuid", result)
+            self.assertIn("EFI devices: BlockIO=", result)
             self.assertIn("LocateHandleBuffer", result)
             self.assertIn("DiscoveryScanDirectory", result)
             self.assertIn("EFI_DISCOVERY_MAX_DEPTH", result)
