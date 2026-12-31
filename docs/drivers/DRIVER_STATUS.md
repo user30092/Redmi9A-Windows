@@ -5,7 +5,9 @@ No Windows driver is currently claimed to work on this device. Each component be
 | Subsystem | Required work | Status |
 |---|---|---|
 | UEFI platform | CPU, memory map, timer, interrupts, console | In development (passive UART library candidate only) |
+| GPIO / pinctrl | MT6765 pin register mapping and DXE protocol | In development (portable field resolver only; no MMIO) |
 | eMMC | Boot-time storage and Windows storage driver | Unknown |
+| microSD | MT6765 MSDC1 host controller and Block I/O | Research |
 | Display | Panel initialization and display pipeline | Unknown |
 | Touch | Touch controller and input driver | Unknown |
 | GPU | PowerVR GE8320 Windows driver | Unknown |
@@ -45,9 +47,17 @@ The default UART base and register shift are candidate values taken from the sta
 
 See [MT6765 UART porting note](../research/MT6765_UART_PORT.md).
 
+## MT6765 GPIO core (2026-12-31)
+
+Added `DandelionPkg/Library/MtkGpioCoreLib`, a portable C resolver for MT6765 GPIO direction, input, output and four-bit mode fields for pins 0–178. The field layout is transcribed from the dandelion Linux 4.19.325 `pinctrl-mt6765.c` source. Host-side tests and an isolated EDK2 smoke-test target are included.
+
+This is not yet a GPIO DXE driver: it performs no MMIO, publishes no GPIO protocol, and does not configure pins. Pull/drive/input-enable IOCFG tables and EINT remain separate work. The core is not build-verified until CI passes and is not hardware-verified.
+
+See [MT6765 GPIO core implementation note](MT6765_GPIO_CORE.md).
+
 ## Linux hardware-driver research (2026-12-31)
 
-A source-level audit of the dandelion Linux 4.19.325 tree has been added in [Dandelion Linux driver porting audit](../research/DANDELION_LINUX_DRIVER_PORT_AUDIT.md). It identifies MT6765 GPIO/pinctrl and EINT source, ARM GIC plus MediaTek sysirq layers, a multi-vendor SPI3 touchscreen description, and separate MSDC0 eMMC / MSDC1 microSD configurations. These are Linux-side research findings only: no GPIO, touch, GIC, interrupt or microSD DXE driver has been implemented or hardware-verified. The active touchscreen IC remains unidentified. The existing EDK2 MSDC0 probe is not microSD support.
+A source-level audit of the dandelion Linux 4.19.325 tree is available in [Dandelion Linux driver porting audit](../research/DANDELION_LINUX_DRIVER_PORT_AUDIT.md). It identifies MT6765 GPIO/pinctrl and EINT source, ARM GIC plus MediaTek sysirq layers, a multi-vendor SPI3 touchscreen description, and separate MSDC0 eMMC / MSDC1 microSD configurations. The active touchscreen IC remains unidentified. The existing EDK2 MSDC0 probe is not microSD support.
 
 ## Cellular modem research boundary
 
