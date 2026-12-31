@@ -26,8 +26,6 @@ cp "$ROOT/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dande
   export WORKSPACE="$EDK2_DIR"
   export PACKAGES_PATH="$EDK2_DIR:$EDK2_PLATFORMS_DIR"
   export GCC5_AARCH64_PREFIX="${GCC5_AARCH64_PREFIX:-aarch64-linux-gnu-}"
-  # EDK2 stable202302 edksetup.sh reads EDK_TOOLS_PATH before defining it.
-  # Temporarily disable nounset only while sourcing the upstream setup script.
   set +u
   . ./edksetup.sh
   set -u
@@ -49,11 +47,14 @@ COMBINED="$OUT_DIR/dandelion-uefi-payload.bin"
 cat "$ROOT/BootShim/build/BootShim.bin" "$FV" > "$COMBINED"
 shim_size="$(cat "$ROOT/BootShim/build/payload-offset.txt")"
 python3 "$ROOT/tools/bootshim_audit.py" "$COMBINED" --shim-size "$shim_size"
+# Keep the ARM64 Image-compatible BootShim header at byte zero. Do not gzip
+# this payload: the Android boot-image kernel field is handed to LK as an
+# executable image, and a gzip stream would hide the ARM64 Image magic.
+python3 "$ROOT/tools/boot_kernel_payload_audit.py" "$COMBINED"
 
-gzip -n -9 -c "$COMBINED" > "$OUT_DIR/dandelion-uefi-payload.bin.gz"
 python3 "$MKBOOTIMG_PY" \
   --cmdline "bootopt=64S3,32N2,64N2" \
-  --kernel "$OUT_DIR/dandelion-uefi-payload.bin.gz" \
+  --kernel "$COMBINED" \
   --ramdisk "$ROOT/vendor/edk2-blossom/blobs/initramfs" \
   --base 0x40078000 \
   --kernel_offset 0x00008000 \
