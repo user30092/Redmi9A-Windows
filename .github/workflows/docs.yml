@@ -58,8 +58,9 @@ jobs:
             tests/c/test_mtk_gpio_core.c
             DandelionPkg/Tests/UartLibraryBuildTest.dsc
             DandelionPkg/Tests/UartLibraryBuildTest/UartLibraryBuildTest.inf
-            tools/grub_fv_audit.py
-            tests/test_integrate_grub_edk2.py
+            tools/integrate_efi_discovery.py
+            tests/test_efi_discovery.py
+            docs/boot/EFI_DISCOVERY.md
             BootShim/BootShim.S
             BootShim/Makefile
             tools/bootshim_audit.py
