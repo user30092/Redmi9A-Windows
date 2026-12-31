@@ -26,20 +26,25 @@ The field tables are translated from the MT6765 Linux pinctrl source and cover t
 
 ## EINT
 
-New implementation:
+Implementation:
 - `DandelionPkg/Drivers/MtkEintDxe/MtkEintDxe.c`
 - `DandelionPkg/Include/Protocol/MtkEint.h`
 
-The DXE driver provides bounded AP-domain operations for 160 EINT lines:
-- configure falling/rising edge and low/high level;
-- mask / unmask;
-- acknowledge;
-- inspect pending status;
-- configure supported debounce intervals on the first 13 lines, and only when configured as level-sensitive.
+The DXE driver now controls the 160-line AP EINT block and registers its parent interrupt with the EDK2 `EFI_HARDWARE_INTERRUPT_PROTOCOL`. The uploaded Redmi 9A boot-image DTB identifies the EINT/pinctrl window at `0x1000B000` and parent GIC interrupt `<0 0xab 4>` (SPI 171, level-high). The selected `ArmGicDxe` implementation in the pinned EDK2 baseline supports GICv3 and publishes the hardware-interrupt protocol.
 
-Register offsets and AP-line limits follow the MT6765 Linux `mtk-eint.c` / `pinctrl-mt6765.c` implementation. On initialization the driver enables the AP EINT domain and masks all AP lines, leaving each line masked until a client explicitly configures and unmasks it.
+Implemented operations:
+- falling/rising edge and low/high level configuration;
+- software-emulated both-edge detection using the MTK polarity-flip algorithm;
+- mask, unmask, acknowledge and pending-state query;
+- debounce intervals 500 us through 256 ms on the first 13 level-sensitive lines;
+- callback registration and dispatch from the GIC interrupt context;
+- GPIO input/mux/IES preparation for regular GPIO-backed EINT pins.
 
-**Not implemented:** CPU interrupt dispatch, GICv3 integration, EFI event delivery, dual-edge emulation and wake routing. The protocol is a controller-control interface, not proof that asynchronous interrupts reach DXE clients. This is intentional while GIC ownership and the platform's interrupt path remain unverified.
+The MT6765 pin table does **not** map every AP EINT number to the same-numbered GPIO. Supported mappings are EINT 0–112 to GPIO 0–112, plus EINT144→GPIO180, EINT145→GPIO181, EINT147→GPIO182 and EINT151→GPIO179. Other AP line numbers are rejected as unsupported. The four high-numbered pads are EINT-only entries without the general GPIO mux/IES fields, so the driver leaves their dedicated pad function intact and reads their input bank directly.
+
+Registered callbacks execute in interrupt context. They must be short and non-blocking; they must not call Boot Services or recursively call the EINT protocol. The driver does not create EFI events or implement suspend wake routing.
+
+**Validation boundary:** source mappings, GIC SPI selection and the EDK2 hardware-interrupt API are now wired and host-contract-tested. No physical EINT interrupt has yet been observed on the handset; GIC/EINT MMIO behavior remains hardware-unverified.
 
 ## microSD / MSDC1
 
@@ -72,8 +77,7 @@ With no MSDC1 host driver in the image, the microSD path is not yet implemented.
 |---|---:|---:|---:|
 | GPIO / pinctrl | Yes | FDF integration added; CI FV audit pending | No |
 | IOCFG / pinconf | Yes | Through GPIO DXE; CI FV audit pending | No |
-| EINT register control | Yes | FDF integration added; CI FV audit pending | No |
-| EINT CPU dispatch / EFI events | No | No | No |
+| EINT controller + GIC callback dispatch | Yes | FDF integration added; CI FV audit pending | No |
 | MSDC1 host controller | No | No | No |
 | Generic MMC / partition / filesystem stack | Upstream EDK2 modules | Yes, subject to FV audit | No |
 
