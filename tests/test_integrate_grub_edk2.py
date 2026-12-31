@@ -33,9 +33,9 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             dsc = Path(temporary) / "dandelion.dsc"
             dsc.write_text(
-                "[Components.common]\\n"
-                "  DandelionPkg/Grub2App/Grub2App.inf\\n"
-                "  ShellPkg/Application/Shell/Shell.inf\\n"
+                "[Components.common]\n"
+                "  DandelionPkg/Grub2App/Grub2App.inf\n"
+                "  ShellPkg/Application/Shell/Shell.inf\n"
             )
             patch_dsc(dsc)
             patch_dsc(dsc)
