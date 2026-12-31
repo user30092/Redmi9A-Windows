@@ -49,17 +49,19 @@ sudo apt-get install grub-common grub-efi-arm64-bin
 OUT_DIR="$PWD/out/dandelion" bash tools/build_grub_sd.sh
 ```
 
-## Current integration boundary
+## Firmware integration
 
-This creates a real standalone ARM64 GRUB binary and an SD-card directory
-layout. It does not yet alter EDK2's persistent BootOrder or prove automatic
-SD boot on the handset. Hardware validation must establish that EDK2
-enumerates the SD controller as Block I/O, reads the card's partition/FAT
-filesystem, and scans the removable-media fallback path. GRUB can only see
-filesystems that EDK2 exposes and for which GRUB has a driver.
+The EDK2 workflow now makes the GRUB build a prerequisite of the Dandelion
+firmware build, downloads the ARM64 EFI payload, stages it as a binary UEFI
+application in the firmware volume, and patches the fork's platform BDS
+registration so GRUB is registered before the recovery Shell. The Shell stays
+available as a separate firmware boot option.
 
-If firmware does not scan the SD fallback path, the next step is EDK2 BDS
-boot-option integration, not another GRUB configuration workaround.
+This is a build-time integration, not yet a hardware-verified boot result.
+The current fork's emulated variable store and BootOrder behavior must be
+checked on the handset. A stale pre-existing BootOrder can still affect which
+option runs first. The SD controller and filesystem must also be exposed to
+GRUB by EDK2 before external Windows EFI files can be discovered.
 
 ## References
 
