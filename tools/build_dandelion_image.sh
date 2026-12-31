@@ -15,6 +15,7 @@ UEFI_BASE=0x50000000
 UEFI_COPY_SIZE=0x00200000
 UEFI_FD_SIZE=0x01000000
 FB_BASE=0x7EC50000
+GRUB_EFI_PATH="${GRUB_EFI_PATH:-}"
 
 FORK_DIR="$ROOT/vendor/edk2-blossom"
 for path in "$EDK2_DIR/edksetup.sh" "$EDK2_PLATFORMS_DIR/Platform/ARM" "$MKBOOTIMG_PY" \
@@ -26,6 +27,15 @@ mkdir -p "$OUT_DIR"
 rm -rf "$EDK2_DIR/MT6765Pkg"
 cp -a "$FORK_DIR/MT6765Pkg" "$EDK2_DIR/MT6765Pkg"
 cp "$ROOT/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc"
+
+if [[ -z "$GRUB_EFI_PATH" || ! -s "$GRUB_EFI_PATH" ]]; then
+  echo "GRUB_EFI_PATH must point to the CI-built ARM64 BOOTAA64.EFI" >&2
+  exit 2
+fi
+python3 "$ROOT/tools/integrate_grub_edk2.py" \\
+  --edk2 "$EDK2_DIR" \\
+  --grub "$GRUB_EFI_PATH" \\
+  --package-inf "$ROOT/DandelionPkg/Grub2App/Grub2App.inf"
 
 (
   cd "$EDK2_DIR"
