@@ -80,6 +80,7 @@ jobs:
           bash tools/build_dandelion_image.sh
 
       - name: Upload research image and build reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: dandelion-uefi-research-image
@@ -89,7 +90,7 @@ jobs:
             ${{ runner.temp }}/dandelion-out/FVMAIN.fv
             ${{ runner.temp }}/dandelion-out/Grub2.efi
             ${{ runner.temp }}/dandelion-out/grub-fv-audit.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
   build-grub2:
