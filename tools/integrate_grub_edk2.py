@@ -149,6 +149,36 @@ PlatformRegisterOptionsAndKeys (
     platform_bm.write_text(source, encoding="utf-8")
 
 
+
+def remove_grub_fv_registration(edk2: Path) -> None:
+    """GRUB is a removable-media EFI app, never an EDK2 FV module."""
+    dsc_candidates = list(edk2.glob("MT6765Pkg/**/*.dsc")) + list(edk2.glob("DandelionPkg/**/*.dsc"))
+    for dsc in dsc_candidates:
+        source = dsc.read_text(encoding="utf-8")
+        updated, count = re.subn(
+            r"(?mi)^[ \\t]*[^#\\r\\n]*Grub2App\\.inf[^#\\r\\n]*(?:\\r?\\n|$)",
+            "",
+            source,
+        )
+        if count:
+            dsc.write_text(updated, encoding="utf-8")
+
+    # Remove legacy direct FFS entries too, including a complete FILE block.
+    for fdf in edk2.glob("MT6765Pkg/**/*.fdf"):
+        source = fdf.read_text(encoding="utf-8")
+        source = re.sub(
+            r"(?mis)^[ \\t]*FILE[ \\t]+APPLICATION[ \\t]*=[^\\n]*\\{[^}]*Grub2App[^}]*\\}[ \\t]*\\r?\\n?",
+            "",
+            source,
+        )
+        source = re.sub(
+            r"(?mi)^[ \\t]*INF(?:[ \\t]+RuleOverride[ \\t]*=[^ \\t]+)?[ \\t]+[^\\r\\n]*Grub2App\\.inf[^\\r\\n]*(?:\\r?\\n|$)",
+            "",
+            source,
+        )
+        fdf.write_text(source, encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--edk2", type=Path, required=True)
@@ -161,6 +191,7 @@ def main() -> int:
     if not platform_bm.is_file():
         raise SystemExit(f"platform boot manager source not found: {platform_bm}")
     patch_bds(platform_bm)
+    remove_grub_fv_registration(edk2)
     print(
         "GRUB is configured as a standalone SD-card EFI application; "
         "BDS registers \\EFI\\BOOT\\BOOTAA64.EFI on each UEFI filesystem."
