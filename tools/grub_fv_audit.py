@@ -31,7 +31,7 @@ def audit(fv_path: Path, efi_path: Path) -> dict[str, object]:
     if len(efi) < 0x40 or efi[:2] != b"MZ":
         raise ValueError(f"{efi_path} is not a valid DOS/PE image")
     pe_offset = struct.unpack_from("<I", efi, 0x3C)[0]
-    if pe_offset + 6 > len(efi) or efi[pe_offset:pe_offset + 4] != b"PE\0\0":
+    if pe_offset + 6 > len(efi) or efi[pe_offset:pe_offset + 4] != bytes((0x50, 0x45, 0, 0)):
         raise ValueError(f"{efi_path} has no valid PE signature")
     machine = struct.unpack_from("<H", efi, pe_offset + 4)[0]
     if machine != AARCH64_MACHINE:
