@@ -442,6 +442,7 @@ PlatformRegisterDiscoveredEfiApplications (
   UINTN      Index;
   UINTN      BlockIoCount;
   UINTN      DiskIoCount;
+  UINTN      MmcHostCount;
 
   mEfiDiscoveryCandidateCount = 0;
   mEfiDiscoveryDirectoryCount = 0;
@@ -454,8 +455,9 @@ PlatformRegisterDiscoveredEfiApplications (
 
   BlockIoCount = DiscoveryCountProtocolHandles (&gEfiBlockIoProtocolGuid);
   DiskIoCount = DiscoveryCountProtocolHandles (&gEfiDiskIoProtocolGuid);
-  Print (L"EFI devices: BlockIO=%u DiskIO=%u\n",
-    (UINT32)BlockIoCount, (UINT32)DiskIoCount);
+  MmcHostCount = DiscoveryCountProtocolHandles (&gEmbeddedMmcHostProtocolGuid);
+  Print (L"EFI devices: MmcHost=%u BlockIO=%u DiskIO=%u\n",
+    (UINT32)MmcHostCount, (UINT32)BlockIoCount, (UINT32)DiskIoCount);
 
   Status = gBS->LocateHandleBuffer (
                   ByProtocol,
@@ -529,6 +531,7 @@ def patch_bds(platform_bm: Path) -> None:
         "#include <Protocol/SimpleFileSystem.h>",
         "#include <Protocol/BlockIo.h>",
         "#include <Protocol/DiskIo.h>",
+        "#include <Protocol/MmcHost.h>",
     ]
     anchor = "#include <Protocol/DevicePath.h>"
     if anchor not in source:
@@ -598,6 +601,12 @@ PlatformRegisterOptionsAndKeys (
                 1,
             )
     inf_source = inf_source.replace("  ShellPkg/ShellPkg.dec\n", "")
+    if "EmbeddedPkg/EmbeddedPkg.dec" not in inf_source:
+        inf_source = inf_source.replace(
+            "[Packages]",
+            "[Packages]\n  EmbeddedPkg/EmbeddedPkg.dec",
+            1,
+        )
     inf_source = inf_source.replace("  gUefiShellFileGuid\n", "")
     inf.write_text(inf_source, encoding="utf-8")
 
