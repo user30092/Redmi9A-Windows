@@ -23,7 +23,7 @@ def resolve_active_fdf(edk2: Path) -> Path:
     )
     if match is None:
         raise SystemExit(f"FLASH_DEFINITION not found in {dsc}")
-    relative = Path(match.group(1).strip().replace("\", "/"))
+    relative = Path(match.group(1).strip().replace(chr(92), "/"))
     if relative.is_absolute() or ".." in relative.parts:
         raise SystemExit(f"unsafe FLASH_DEFINITION path in {dsc}: {relative}")
     fdf = edk2 / relative
