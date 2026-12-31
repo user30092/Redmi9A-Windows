@@ -27,12 +27,14 @@ mkdir -p "$OUT_DIR"
 rm -rf "$EDK2_DIR/MT6765Pkg"
 cp -a "$FORK_DIR/MT6765Pkg" "$EDK2_DIR/MT6765Pkg"
 cp -a "$FORK_DIR/DandelionPkg" "$EDK2_DIR/DandelionPkg"
+cp "$FORK_DIR/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc"
 
 if [[ -z "$GRUB_EFI_PATH" || ! -s "$GRUB_EFI_PATH" ]]; then
   echo "GRUB_EFI_PATH must point to the CI-built ARM64 BOOTAA64.EFI" >&2
   exit 2
 fi
 install -m 0644 "$GRUB_EFI_PATH" "$EDK2_DIR/DandelionPkg/Grub2App/Grub2.efi"
+python3 "$ROOT/tools/integrate_grub_edk2.py" --edk2 "$EDK2_DIR"
 
 (
   cd "$EDK2_DIR"
@@ -42,7 +44,7 @@ install -m 0644 "$GRUB_EFI_PATH" "$EDK2_DIR/DandelionPkg/Grub2App/Grub2.efi"
   set +u
   . ./edksetup.sh
   set -u
-  build -j "$(nproc)" -s -n 0 -a AARCH64 -t GCC5 -p DandelionPkg/Devices/dandelion.dsc
+  build -j "$(nproc)" -s -n 0 -a AARCH64 -t GCC5 -p MT6765Pkg/Devices/dandelion.dsc
 )
 
 make -C "$ROOT/BootShim" clean all UEFI_BASE="$UEFI_BASE" UEFI_SIZE="$UEFI_COPY_SIZE" FB_BASE="$FB_BASE"
