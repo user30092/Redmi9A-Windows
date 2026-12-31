@@ -1,8 +1,6 @@
 import unittest
 from pathlib import Path
-
 from tools.grub_config_audit import audit_config
-
 
 class GrubConfigAuditTests(unittest.TestCase):
     def test_project_config_passes(self):
@@ -15,16 +13,13 @@ if [ "$grub_platform" != "efi" ]; then
 insmod chain
 insmod search_fs_file
 search --no-floppy --file --set=windows_device /EFI/Microsoft/Boot/bootmgfw.efi
-search --no-floppy --file --set=fallback_device /EFI/BOOT/BOOTAA64.EFI
 chainloader /images/windows.img
-chainloader /EFI/Microsoft/Boot/bootmgfw.efi
-chainloader /EFI/BOOT/BOOTAA64.EFI
+menuentry "UEFI Shell - EFI/TOOLS/Shell.efi" {}
 menuentry "No known EFI loader found" {}
 menuentry "Restart phone" {}
 set timeout=5
 '''
-        errors = audit_config(config)
-        self.assertTrue(any("raw image files" in error for error in errors))
+        self.assertTrue(any("raw image files" in e for e in audit_config(config)))
 
     def test_rejects_efi_only_search(self):
         config = '''
@@ -32,16 +27,28 @@ if [ "$grub_platform" != "efi" ]; then
 insmod chain
 insmod search_fs_file
 search --efidisk-only --file --set=windows_device /EFI/Microsoft/Boot/bootmgfw.efi
-search --no-floppy --file --set=fallback_device /EFI/BOOT/BOOTAA64.EFI
 chainloader /EFI/Microsoft/Boot/bootmgfw.efi
-chainloader /EFI/BOOT/BOOTAA64.EFI
+menuentry "UEFI Shell - EFI/TOOLS/Shell.efi" {}
 menuentry "No known EFI loader found" {}
 menuentry "Restart phone" {}
 set timeout=5
 '''
-        errors = audit_config(config)
-        self.assertTrue(any("EFI-disk-only" in error for error in errors))
+        self.assertTrue(any("EFI-disk-only" in e for e in audit_config(config)))
 
+    def test_rejects_recursive_removable_fallback(self):
+        config = '''
+if [ "$grub_platform" != "efi" ]; then
+insmod chain
+insmod search_fs_file
+search --no-floppy --file --set=windows_device /EFI/Microsoft/Boot/bootmgfw.efi
+chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+chainloader /EFI/BOOT/BOOTAA64.EFI
+menuentry "UEFI Shell - EFI/TOOLS/Shell.efi" {}
+menuentry "No known EFI loader found" {}
+menuentry "Restart phone" {}
+set timeout=5
+'''
+        self.assertTrue(any("recursive boot" in e for e in audit_config(config)))
 
 if __name__ == "__main__":
     unittest.main()

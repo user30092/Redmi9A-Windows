@@ -11,7 +11,7 @@ command -v "$GRUB_FILE" >/dev/null || { echo "Install grub-common" >&2; exit 2; 
 [[ -d "$GRUB_MODULE_DIR" ]] || { echo "Missing GRUB ARM64 modules: $GRUB_MODULE_DIR" >&2; exit 2; }
 rm -rf "$SD_ROOT"
 mkdir -p "$SD_ROOT/EFI/BOOT" "$SD_ROOT/EFI/Redmi9A"
-MODULES="part_gpt part_msdos fat ext2 ntfs chain search search_fs_file normal configfile reboot"
+MODULES="part_gpt part_msdos fat ext2 ntfs chain search search_fs_file normal configfile reboot sleep halt"
 "$GRUB_MKSTANDALONE" --directory="$GRUB_MODULE_DIR" --format=arm64-efi --output="$SD_ROOT/EFI/BOOT/BOOTAA64.EFI" --modules="$MODULES" --locales="" --fonts="" "boot/grub/grub.cfg=$ROOT/boot/grub/grub.cfg"
 "$GRUB_FILE" --is-arm64-efi "$SD_ROOT/EFI/BOOT/BOOTAA64.EFI"
 cp "$ROOT/boot/grub/grub.cfg" "$SD_ROOT/EFI/Redmi9A/grub.cfg"
