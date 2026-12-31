@@ -23,7 +23,7 @@ def resolve_active_fdf(edk2: Path) -> Path:
     )
     if match is None:
         raise SystemExit(f"FLASH_DEFINITION not found in {dsc}")
-    relative = Path(match.group(1).strip().replace("\\", "/"))
+    relative = Path(match.group(1).strip().replace("\", "/"))
     if relative.is_absolute() or ".." in relative.parts:
         raise SystemExit(f"unsafe FLASH_DEFINITION path in {dsc}: {relative}")
     fdf = edk2 / relative
@@ -109,12 +109,12 @@ def patch_bds(platform_bm: Path) -> None:
         "  };\n"
         "  PlatformRegisterFvBootOption (\n"
         "    &gUefiShellFileGuid,\n"
-        "    L\"UEFI Shell (recovery)\\",\n"
+        "    L\"UEFI Shell (recovery)\",\n"
         "    LOAD_OPTION_ACTIVE\n"
         "    );\n"
         "  PlatformRegisterFvBootOption (\n"
         "    &Grub2FileGuid,\n"
-        "    L\"GRUB2 Boot Menu\\",\n"
+        "    L\"GRUB2 Boot Menu\",\n"
         "    LOAD_OPTION_ACTIVE\n"
         "    );\n"
         "  // Rebuild BootOrder so GRUB is first even if a stale variable existed.\n"
