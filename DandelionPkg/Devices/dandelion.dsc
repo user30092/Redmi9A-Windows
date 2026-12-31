@@ -48,9 +48,9 @@
 
 
 #
-# The fork's FDF includes this module in FVMAIN_COMPACT. EDK2 requires every
-# FDF-listed module to also be declared by the active DSC. Keep this explicit
-# in the Dandelion platform overlay rather than modifying the pinned upstream.
+# The pinned upstream FDF leaves the GPIO section empty. The build integration
+# helper inserts both Dandelion DXE modules into FV.FvMain; EDK2 also requires
+# every FDF-listed module to be declared by the active DSC.
 #
 [Components.common]
   MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
