@@ -135,3 +135,7 @@ jobs:
             -p DandelionPkg/Tests/UartLibraryBuildTest.dsc \
             -m DandelionPkg/Tests/UartLibraryBuildTest/UartLibraryBuildTest.inf \
             -a AARCH64 -t GCC -b DEBUG
+          build \
+            -p DandelionPkg/Tests/GpioDxeBuildTest.dsc \
+            -m DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf \
+            -a AARCH64 -t GCC -b DEBUG
