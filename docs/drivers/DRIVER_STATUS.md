@@ -45,6 +45,10 @@ The default UART base and register shift are candidate values taken from the sta
 
 See [MT6765 UART porting note](../research/MT6765_UART_PORT.md).
 
+## Linux hardware-driver research (2026-12-31)
+
+A source-level audit of the dandelion Linux 4.19.325 tree has been added in [Dandelion Linux driver porting audit](../research/DANDELION_LINUX_DRIVER_PORT_AUDIT.md). It identifies MT6765 GPIO/pinctrl and EINT source, ARM GIC plus MediaTek sysirq layers, a multi-vendor SPI3 touchscreen description, and separate MSDC0 eMMC / MSDC1 microSD configurations. These are Linux-side research findings only: no GPIO, touch, GIC, interrupt or microSD DXE driver has been implemented or hardware-verified. The active touchscreen IC remains unidentified. The existing EDK2 MSDC0 probe is not microSD support.
+
 ## Cellular modem research boundary
 
 The modem investigation is tracked in [MediaTek modem support investigation](MTK_MODEM_SUPPORT.md). The public report of a MediaTek modem firmware string on a Redmi 9A is only a research lead; it does not identify the user's exact baseband revision or prove a Windows-compatible interface. Do not add a speculative UEFI modem driver or claim MBIM support until the transport has been established from target-device evidence.
