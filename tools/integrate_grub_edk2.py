@@ -34,49 +34,46 @@ def resolve_active_fdf(edk2: Path) -> Path:
 
 def patch_fdf(fdf: Path) -> None:
     source = fdf.read_text(encoding="utf-8")
-    section = re.compile(r"(?ms)^\[FV\.FvMain\]\s*$(.*?)(?=^\[FV\.|\Z)")
+    section = re.compile(r"(?mi)^\\[FV\\.FVMAIN\\]\\s*$(.*?)(?=^\\[FV\\.|\\Z)")
     match = section.search(source)
     if match is None:
         raise SystemExit(f"could not locate [FV.FvMain] in active FDF {fdf}")
 
     body = match.group(1)
-    explicit_entry = f"FILE APPLICATION = {GRUB_GUID}"
-    if explicit_entry not in body:
-        inf_line = re.compile(
-            r"(?m)^[ \t]*INF[ \t]+" + re.escape(GRUB_INF) + r"[ \t]*$"
+    # EDK2 GenFds resolves an INF entry through the active DSC [Components].
+    # A hand-authored FILE/PE32 block can be silently omitted from the FV when
+    # the binary module is not represented in the DSC module database.
+    inf_line = re.compile(r"(?mi)^[ \\t]*INF[ \\t]+" + re.escape(GRUB_INF) + r"[ \\t]*$")
+    direct_file = re.compile(
+        r"(?ms)^[ \\t]*FILE[ \\t]+APPLICATION[ \\t]*=[ \\t]*"
+        + re.escape(GRUB_GUID)
+        + r"[ \\t]*\\{.*?^[ \\t]*\\}[ \\t]*$"
+    )
+    body = direct_file.sub("", body)
+    if not inf_line.search(body):
+        shell_line = re.search(
+            r"(?mi)^[ \\t]*INF[ \\t]+ShellPkg/Application/Shell/Shell\\.inf[^\\r\\n]*",
+            body,
         )
-        file_block = (
-            f"  FILE APPLICATION = {GRUB_GUID} {{\n"
-            "    SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi\n"
-            "  }"
-        )
-        if inf_line.search(body):
-            body, count = inf_line.subn(file_block, body, count=1)
-            if count != 1:
-                raise SystemExit(f"could not replace GRUB INF entry in {fdf}")
-        else:
-            shell_line = re.search(
-                r"(?m)^[ \t]*INF[ \t]+ShellPkg/Application/Shell/Shell\.inf[^\r\n]*",
-                body,
+        if shell_line is None:
+            raise SystemExit(
+                f"expected Shell INF or existing GRUB INF entry in [FV.FvMain] of {fdf}"
             )
-            if shell_line is None:
-                raise SystemExit(
-                    f"expected Shell INF or existing GRUB entry in [FV.FvMain] of {fdf}"
-                )
-            insert_at = shell_line.end()
-            body = body[:insert_at] + "\n" + file_block + body[insert_at:]
-        source = source[:match.start(1)] + body + source[match.end(1):]
-        fdf.write_text(source, encoding="utf-8")
+        insert_at = shell_line.start()
+        body = body[:insert_at] + f"  INF {GRUB_INF}\\n" + body[insert_at:]
+
+    source = source[:match.start(1)] + body + source[match.end(1):]
+    fdf.write_text(source, encoding="utf-8")
 
     verified = fdf.read_text(encoding="utf-8")
     active = section.search(verified)
     if active is None:
         raise SystemExit(f"[FV.FvMain] disappeared while patching {fdf}")
     body = active.group(1)
-    count = body.count(explicit_entry)
-    if count != 1 or "SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi" not in body:
+    count = len(inf_line.findall(body))
+    if count != 1 or direct_file.search(body):
         raise SystemExit(
-            f"expected one direct GRUB APPLICATION FFS entry in active [FV.FvMain], found {count}"
+            f"expected one GRUB INF entry in active [FV.FvMain], found {count}"
         )
 
 
