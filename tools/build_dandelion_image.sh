@@ -26,7 +26,11 @@ cp "$ROOT/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dande
   export WORKSPACE="$EDK2_DIR"
   export PACKAGES_PATH="$EDK2_DIR:$EDK2_PLATFORMS_DIR"
   export GCC5_AARCH64_PREFIX="${GCC5_AARCH64_PREFIX:-aarch64-linux-gnu-}"
+  # EDK2 stable202302 edksetup.sh reads EDK_TOOLS_PATH before defining it.
+  # Temporarily disable nounset only while sourcing the upstream setup script.
+  set +u
   . ./edksetup.sh
+  set -u
   build -j "$(nproc)" -s -n 0 -a AARCH64 -t GCC5 -p MT6765Pkg/Devices/dandelion.dsc
 )
 
