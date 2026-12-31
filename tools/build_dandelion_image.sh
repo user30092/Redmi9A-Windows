@@ -62,7 +62,27 @@ find "$FV_DIR" -maxdepth 2 -type f -printf '%P %s bytes\\n' | sort
 for diagnostic in FVMAIN.Fv.txt FVMAIN.Fv.map FVMAIN.inf; do
   [[ -s "$FV_DIR/$diagnostic" ]] && cp "$FV_DIR/$diagnostic" "$OUT_DIR/$diagnostic"
 done
-cp "$EDK2_DIR/MT6765Pkg/Devices/dandelion.fdf" "$OUT_DIR/dandelion.fdf"
+ACTIVE_FDF="$(python3 - "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc" "$EDK2_DIR" <<'PY'
+import pathlib
+import re
+import sys
+
+dsc = pathlib.Path(sys.argv[1])
+workspace = pathlib.Path(sys.argv[2])
+text = dsc.read_text(encoding="utf-8")
+match = re.search(r"(?mi)^\s*FLASH_DEFINITION\s*=\s*([^#\r\n]+)", text)
+if match is None:
+    raise SystemExit(f"FLASH_DEFINITION missing from {dsc}")
+relative = pathlib.Path(match.group(1).strip().replace("\\", "/"))
+if relative.is_absolute() or ".." in relative.parts:
+    raise SystemExit(f"unsafe FLASH_DEFINITION path: {relative}")
+fdf = workspace / relative
+if not fdf.is_file():
+    raise SystemExit(f"active platform FDF does not exist: {fdf}")
+print(fdf)
+PY
+)"
+cp "$ACTIVE_FDF" "$OUT_DIR/dandelion.fdf"
 cp "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc" "$OUT_DIR/dandelion.dsc"
 python3 "$ROOT/tools/grub_fv_audit.py" \
   --fv "$FVMAIN" \
