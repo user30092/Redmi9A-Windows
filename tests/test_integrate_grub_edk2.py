@@ -23,7 +23,7 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
         self.assertIn("[Binaries.AARCH64]", inf)
         self.assertIn("PE32|Grub2.efi", inf)
         self.assertNotIn("UEFI_APP|Grub2.efi", inf)
-        self.assertRegex(dec, r"(?m)^\\[Includes\\]\\s*\\n\\s*Include\\s*$")
+        self.assertRegex(dec, r"(?m)^\[Includes\]\s*\n\s*Include\s*$")
 
     def test_resolves_flash_definition_from_platform_dsc(self):
         with tempfile.TemporaryDirectory() as temporary:
