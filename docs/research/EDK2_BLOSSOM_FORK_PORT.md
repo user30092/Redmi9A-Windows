@@ -8,7 +8,7 @@ boots successfully on their Redmi 9A. This is a hardware-confirmed upstream
 reference, not proof that this repository's independently rebuilt image works.
 
 The v07 release metadata identifies the asset as 8,110,080 bytes with SHA-256
-`38f929b1accf62402048df5993cfa01f0c583c8eb3448472db64af506ed3fe6`.
+`38f929b1baccf62402048df5993cfa01f0c583c8eb3448472db64af506ed3fe6`.
 The release notes state that FVMAIN was resized to 16 MiB and that the image
 requires the proper ramdisk (the author used the one from alpican).
 

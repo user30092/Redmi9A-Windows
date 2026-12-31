@@ -9,8 +9,8 @@ from pathlib import Path
 import sys
 
 ARM64_IMAGE_MAGIC_OFFSET = 0x38
-ARM64_IMAGE_MAGIC = b"ARM\\x64"
-GZIP_MAGIC = b"\\x1f\\x8b"
+ARM64_IMAGE_MAGIC = b"ARM\x64"
+GZIP_MAGIC = b"\x1f\x8b"
 
 
 def audit(path: Path) -> list[str]:

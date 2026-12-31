@@ -21,7 +21,7 @@ on their Redmi 9A. This is the first device-confirmed reference for this project
 
 `tools/boot_kernel_payload_audit.py` accepts either the uncompressed
 staging payload or its GZIP-wrapped kernel form. For GZIP input it decompresses
-the stream and verifies that the ARM64 Image magic `ARM\\x64` is at
+the stream and verifies that the ARM64 Image magic `ARM\x64` is at
 offset `0x38` in the decompressed data.
 
 This is a structural check only. It does not prove that a newly built image is
