@@ -14,6 +14,7 @@ OUT_DIR="${OUT_DIR:-$ROOT/out/dandelion}"
 UEFI_BASE=0x50000000
 UEFI_COPY_SIZE=0x00200000
 UEFI_FD_SIZE=0x01000000
+FB_BASE=0x7EC50000
 
 FORK_DIR="$ROOT/vendor/edk2-blossom"
 for path in "$EDK2_DIR/edksetup.sh" "$EDK2_PLATFORMS_DIR/Platform/ARM" "$MKBOOTIMG_PY" \
@@ -37,7 +38,7 @@ cp "$ROOT/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dande
   build -j "$(nproc)" -s -n 0 -a AARCH64 -t GCC5 -p MT6765Pkg/Devices/dandelion.dsc
 )
 
-make -C "$ROOT/BootShim" clean all UEFI_BASE="$UEFI_BASE" UEFI_SIZE="$UEFI_COPY_SIZE"
+make -C "$ROOT/BootShim" clean all UEFI_BASE="$UEFI_BASE" UEFI_SIZE="$UEFI_COPY_SIZE" FB_BASE="$FB_BASE"
 
 FV="$EDK2_DIR/Build/MT6765Pkg/DEBUG_GCC5/FV/MT6765PKG_UEFI.fd"
 [[ -s "$FV" ]] || { echo "firmware volume not found: $FV" >&2; exit 3; }
