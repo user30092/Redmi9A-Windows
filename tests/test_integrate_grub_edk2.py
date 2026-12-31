@@ -56,7 +56,7 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
             pe = bytearray(0x80)
             pe[:2] = b"MZ"
             struct.pack_into("<I", pe, 0x3C, 0x40)
-            pe[0x40:0x44] = b"PE\0\0"
+            pe[0x40:0x44] = bytes((0x50, 0x45, 0, 0))
             struct.pack_into("<H", pe, 0x44, 0xAA64)
             efi.write_bytes(pe)
             result = audit_grub_fv(fv, efi)
