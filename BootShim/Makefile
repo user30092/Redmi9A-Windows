@@ -6,12 +6,16 @@ NM             := $(CROSS_COMPILE)nm
 BUILD_DIR ?= build
 UEFI_BASE ?=
 UEFI_SIZE ?=
+FB_BASE ?=
 
 ifeq ($(strip $(UEFI_BASE)),)
 $(error UEFI_BASE is required; do not assume the reference device address)
 endif
 ifeq ($(strip $(UEFI_SIZE)),)
 $(error UEFI_SIZE is required; specify the exact firmware-volume size)
+endif
+ifeq ($(strip $(FB_BASE)),)
+$(error FB_BASE is required; specify the verified framebuffer address)
 endif
 
 ELF := $(BUILD_DIR)/BootShim.elf
@@ -27,7 +31,7 @@ $(BUILD_DIR):
 $(ELF): BootShim.S | $(BUILD_DIR)
 	$(CC) -c -x assembler-with-cpp -nostdlib -ffreestanding \
 		-fno-pic -fno-pie -DUEFI_BASE=$(UEFI_BASE) -DUEFI_SIZE=$(UEFI_SIZE) \
-		$< -o $@
+		-DFB_BASE=$(FB_BASE) $< -o $@
 
 $(BIN): $(ELF)
 	$(OBJCOPY) -O binary --only-section=.text $< $@
