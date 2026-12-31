@@ -73,6 +73,22 @@ MtkEintPortAddress (
 }
 
 STATIC
+UINTN
+MtkEintGpioPin (
+  IN UINTN Line
+  )
+{
+  if (Line <= 112U) return Line;
+  switch (Line) {
+    case 144U: return 180U;
+    case 145U: return 181U;
+    case 147U: return 182U;
+    case 151U: return 179U;
+    default: return MAX_UINTN;
+  }
+}
+
+STATIC
 EFI_STATUS
 MtkEintValidate (
   IN MTK_EINT_PROTOCOL *This,
@@ -81,6 +97,9 @@ MtkEintValidate (
 {
   if (This != &mEintProtocol || Line >= MTK_EINT_LINE_COUNT) {
     return EFI_INVALID_PARAMETER;
+  }
+  if (MtkEintGpioPin (Line) == MAX_UINTN) {
+    return EFI_UNSUPPORTED;
   }
   if (MtkEintBase () == 0 || PcdGet64 (PcdMtkGpioBaseAddress) == 0) {
     return EFI_UNSUPPORTED;
@@ -95,12 +114,15 @@ MtkEintReadGpioLevel (
   IN UINTN Line
   )
 {
+  UINTN Pin;
   UINTN Address;
   UINT32 Bit;
 
+  Pin = MtkEintGpioPin (Line);
+  if (Pin == MAX_UINTN) return FALSE;
   Address = (UINTN)PcdGet64 (PcdMtkGpioBaseAddress) +
-            GPIO_DIN_OFFSET + ((Line / 32U) * GPIO_BANK_STRIDE);
-  Bit = (UINT32)1U << (Line % 32U);
+            GPIO_DIN_OFFSET + ((Pin / 32U) * GPIO_BANK_STRIDE);
+  Bit = (UINT32)1U << (Pin % 32U);
   return (MmioRead32 (Address) & Bit) != 0;
 }
 
@@ -210,13 +232,14 @@ MtkEintInterruptHandler (
       /* Match the Linux flow: mask and acknowledge before dispatching the child. */
       MmioWrite32 (MtkEintBase () + EINT_REG_MASK_SET + (Port * sizeof (UINT32)), Bit);
       MmioWrite32 (MtkEintBase () + EINT_REG_ACK + (Port * sizeof (UINT32)), Bit);
-      MtkEintDebounceProcess (Line);
 
       Handler = mEintHandlers[Line];
       Context = mEintContexts[Line];
       if (Handler != NULL) {
         Handler (Line, MtkEintReadGpioLevel (Line), Context);
       }
+
+      MtkEintDebounceProcess (Line);
 
       if (mDualEdge[Line]) {
         CurrentLevel = MtkEintFlipEdge (Line);
@@ -328,12 +351,22 @@ MtkEintConfigure (
   if (EFI_ERROR (Status)) return Status;
 
   /* AP EINT line N is wired to GPIO N on this MT6765 pin table. */
-  Status = mGpioProtocol->SetMode (mGpioProtocol, Line, 0);
-  if (EFI_ERROR (Status)) return Status;
-  Status = mGpioProtocol->SetDirection (mGpioProtocol, Line, MtkGpioDirectionInput);
-  if (EFI_ERROR (Status)) return Status;
-  Status = mGpioProtocol->SetInputEnable (mGpioProtocol, Line, TRUE);
-  if (EFI_ERROR (Status)) return Status;
+  {
+    UINTN Pin = MtkEintGpioPin (Line);
+    /*
+     * EINT 0..112 are GPIO0..112. EINT144/145/147/151 are the four
+     * dedicated EINT-only pads GPIO180/181/182/179; those pads have no
+     * general GPIO mux/IES fields in the MT6765 pinctrl table.
+     */
+    if (Pin < MTK_GPIO_PIN_COUNT) {
+      Status = mGpioProtocol->SetMode (mGpioProtocol, Pin, 0);
+      if (EFI_ERROR (Status)) return Status;
+      Status = mGpioProtocol->SetDirection (mGpioProtocol, Pin, MtkGpioDirectionInput);
+      if (EFI_ERROR (Status)) return Status;
+      Status = mGpioProtocol->SetInputEnable (mGpioProtocol, Pin, TRUE);
+      if (EFI_ERROR (Status)) return Status;
+    }
+  }
 
   Base = MtkEintPortAddress (Line, 0);
   Bit = EINT_LINE_MASK (Line);
