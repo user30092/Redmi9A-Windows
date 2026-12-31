@@ -6,7 +6,7 @@
   VERSION_STRING                 = 1.0
 
 [Binaries.AARCH64]
-  UEFI_APP|Grub2.efi
+  PE32|Grub2.efi
 
 [Packages]
   MdePkg/MdePkg.dec
