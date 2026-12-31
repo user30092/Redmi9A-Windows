@@ -105,7 +105,7 @@ PlatformRegisterGrubFromSimpleFileSystems (
 '''
     if "PlatformRegisterGrubFromSimpleFileSystems" not in source:
         marker = re.search(
-            r"(?m)^STATIC\\s+VOID\\s+PlatformRegisterOptionsAndKeys\\s*\\(\\s*VOID\\s*\\)\\s*\\{.*?^\\}",
+            r"(?m)^STATIC\s+VOID\s+PlatformRegisterOptionsAndKeys\s*\(\s*VOID\s*\)\s*\{.*?^\}",
             source,
             re.DOTALL,
         )
@@ -128,7 +128,7 @@ PlatformRegisterOptionsAndKeys (
         source = source[:marker.start()] + replacement + source[marker.end():]
     else:
         source = re.sub(
-            r"(?m)^STATIC\\s+VOID\\s+PlatformRegisterOptionsAndKeys\\s*\\(\\s*VOID\\s*\\)\\s*\\{.*?^\\}",
+            r"(?m)^STATIC\s+VOID\s+PlatformRegisterOptionsAndKeys\s*\(\s*VOID\s*\)\s*\{.*?^\}",
             '''STATIC
 VOID
 PlatformRegisterOptionsAndKeys (
