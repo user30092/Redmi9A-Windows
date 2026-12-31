@@ -158,6 +158,18 @@ def main() -> int:
     edk2 = args.edk2.resolve()
 
     fdf = resolve_active_fdf(edk2)
+    grub_inf = edk2 / GRUB_INF
+    grub_binary = edk2 / "DandelionPkg" / "Grub2App" / "Grub2.efi"
+    if not grub_inf.is_file():
+        raise SystemExit(f"GRUB metadata INF not found: {grub_inf}")
+    inf_source = grub_inf.read_text(encoding="utf-8")
+    guid_match = re.search(r"(?mi)^\\s*FILE_GUID\\s*=\\s*([0-9A-F-]+)", inf_source)
+    if guid_match is None or guid_match.group(1).upper() != GRUB_GUID:
+        raise SystemExit(
+            f"GRUB INF FILE_GUID must match {GRUB_GUID}: {grub_inf}"
+        )
+    if not grub_binary.is_file() or grub_binary.stat().st_size == 0:
+        raise SystemExit(f"staged GRUB PE/COFF binary not found: {grub_binary}")
     platform_bm = (
         edk2 / "MT6765Pkg" / "Library" /
         "PlatformBootManagerLib" / "PlatformBm.c"
