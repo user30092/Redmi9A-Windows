@@ -18,15 +18,15 @@ FB_BASE=0x7EC50000
 
 FORK_DIR="$ROOT/vendor/edk2-blossom"
 for path in "$EDK2_DIR/edksetup.sh" "$EDK2_PLATFORMS_DIR/Platform/ARM" "$MKBOOTIMG_PY" \
-            "$FORK_DIR/MT6765Pkg" "$FORK_DIR/DandelionPkg" "$FORK_DIR/blobs/dtb" "$FORK_DIR/blobs/initramfs"; do
+            "$FORK_DIR/MT6765Pkg" "$ROOT/DandelionPkg" "$FORK_DIR/blobs/dtb" "$FORK_DIR/blobs/initramfs"; do
   [[ -e "$path" ]] || { echo "missing build input: $path" >&2; exit 2; }
 done
 
 mkdir -p "$OUT_DIR"
 rm -rf "$EDK2_DIR/MT6765Pkg"
 cp -a "$FORK_DIR/MT6765Pkg" "$EDK2_DIR/MT6765Pkg"
-cp -a "$FORK_DIR/DandelionPkg" "$EDK2_DIR/DandelionPkg"
-cp "$FORK_DIR/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc"
+cp -a "$ROOT/DandelionPkg" "$EDK2_DIR/DandelionPkg"
+cp "$ROOT/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc"
 
 python3 "$ROOT/tools/integrate_efi_discovery.py" --edk2 "$EDK2_DIR"
 
