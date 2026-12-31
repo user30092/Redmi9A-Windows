@@ -394,7 +394,7 @@ def patch_bds(platform_bm: Path) -> None:
         "#include <Guid/FileInfo.h>",
         "#include <Protocol/SimpleFileSystem.h>",
     ]
-    anchor = "#include <Protocol/LoadedImage.h>"
+    anchor = "#include <Protocol/DevicePath.h>"
     if anchor not in source:
         raise SystemExit(f"cannot find include insertion point in {platform_bm}")
     for include in includes:
