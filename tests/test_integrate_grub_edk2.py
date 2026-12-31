@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from tools.grub_fv_audit import audit as audit_grub_efi
-from tools.integrate_grub_edk2 import patch_bds
+from tools.integrate_grub_edk2 import patch_bds, remove_grub_fv_registration
 
 
 class GrubStandaloneIntegrationTests(unittest.TestCase):
@@ -41,6 +41,21 @@ class GrubStandaloneIntegrationTests(unittest.TestCase):
             efi.write_bytes(data)
             with self.assertRaises(ValueError):
                 audit_grub_efi(efi)
+
+    def test_removes_legacy_grub_fv_registration(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            platform = root / "MT6765Pkg" / "Devices"
+            platform.mkdir(parents=True)
+            dsc = platform / "dandelion.dsc"
+            fdf = root / "MT6765Pkg" / "MT6765Pkg.fdf"
+            dsc.write_text("[Components.common]\\n  DandelionPkg/Grub2App/Grub2App.inf\\n  Other/Keep.inf\\n")
+            fdf.write_text("[FV.FVMAIN]\\n  INF RuleOverride = BINARY DandelionPkg/Grub2App/Grub2App.inf\\n  INF Other/Keep.inf\\n")
+            remove_grub_fv_registration(root)
+            self.assertNotIn("Grub2App.inf", dsc.read_text())
+            self.assertNotIn("Grub2App.inf", fdf.read_text())
+            self.assertIn("Other/Keep.inf", dsc.read_text())
+            self.assertIn("Other/Keep.inf", fdf.read_text())
 
     def test_bds_registers_grub_from_simple_filesystems_and_keeps_shell(self):
         with tempfile.TemporaryDirectory() as temporary:
