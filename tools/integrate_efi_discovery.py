@@ -454,7 +454,7 @@ PlatformRegisterDiscoveredEfiApplications (
 
   BlockIoCount = DiscoveryCountProtocolHandles (&gEfiBlockIoProtocolGuid);
   DiskIoCount = DiscoveryCountProtocolHandles (&gEfiDiskIoProtocolGuid);
-  Print (L"EFI devices: BlockIO=%u DiskIO=%u\\n",
+  Print (L"EFI devices: BlockIO=%u DiskIO=%u\n",
     (UINT32)BlockIoCount, (UINT32)DiskIoCount);
 
   Status = gBS->LocateHandleBuffer (
