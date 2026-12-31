@@ -224,21 +224,31 @@ MtkGpioSetBias (
   EFI_STATUS Status;
   MTK_PINCTRL_REGISTER_FIELD Field;
   if (This != &mGpioProtocol || EFI_ERROR (MtkGpioValidatePin (Pin)) ||
-      Bias > MtkGpioBiasPullDown || Resistance > 3U) return EFI_INVALID_PARAMETER;
+      (Bias != MtkGpioBiasDisabled && Bias != MtkGpioBiasPullUp && Bias != MtkGpioBiasPullDown) ||
+      Resistance > 3U) return EFI_INVALID_PARAMETER;
   if (MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldPu, &Field) == 0 &&
       MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldPd, &Field) == 0) {
-    Status = MtkPinctrlWriteField (Pin, MtkPinFieldPu, Bias == MtkGpioBiasPullUp);
+    Status = MtkPinctrlWriteField (Pin, MtkPinFieldPu, 0U);
     if (EFI_ERROR (Status)) return Status;
-    return MtkPinctrlWriteField (Pin, MtkPinFieldPd, Bias == MtkGpioBiasPullDown);
+    Status = MtkPinctrlWriteField (Pin, MtkPinFieldPd, 0U);
+    if (EFI_ERROR (Status)) return Status;
+    if (Bias == MtkGpioBiasPullUp) return MtkPinctrlWriteField (Pin, MtkPinFieldPu, 1U);
+    if (Bias == MtkGpioBiasPullDown) return MtkPinctrlWriteField (Pin, MtkPinFieldPd, 1U);
+    return EFI_SUCCESS;
   }
   if (MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldPupd, &Field) != 0 ||
       MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldR0, &Field) != 0 ||
       MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldR1, &Field) != 0) return EFI_UNSUPPORTED;
+  if (Bias != MtkGpioBiasDisabled && Resistance == 0U) return EFI_INVALID_PARAMETER;
+  Status = MtkPinctrlWriteField (Pin, MtkPinFieldR0, 0U);
+  if (EFI_ERROR (Status)) return Status;
+  Status = MtkPinctrlWriteField (Pin, MtkPinFieldR1, 0U);
+  if (EFI_ERROR (Status)) return Status;
   Status = MtkPinctrlWriteField (Pin, MtkPinFieldPupd, Bias == MtkGpioBiasPullDown ? 1U : 0U);
+  if (EFI_ERROR (Status) || Bias == MtkGpioBiasDisabled) return Status;
+  Status = MtkPinctrlWriteField (Pin, MtkPinFieldR0, Resistance & 1U);
   if (EFI_ERROR (Status)) return Status;
-  Status = MtkPinctrlWriteField (Pin, MtkPinFieldR0, Bias == MtkGpioBiasDisabled ? 0U : (Resistance & 1U));
-  if (EFI_ERROR (Status)) return Status;
-  return MtkPinctrlWriteField (Pin, MtkPinFieldR1, Bias == MtkGpioBiasDisabled ? 0U : ((Resistance >> 1) & 1U));
+  return MtkPinctrlWriteField (Pin, MtkPinFieldR1, (Resistance >> 1) & 1U);
 }
 
 
