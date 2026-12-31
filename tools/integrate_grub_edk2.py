@@ -32,6 +32,20 @@ def resolve_active_fdf(edk2: Path) -> Path:
     return fdf
 
 
+def patch_dsc(dsc: Path) -> None:
+    """Keep the prebuilt binary application out of DSC module compilation."""
+    source = dsc.read_text(encoding="utf-8")
+    lines = source.splitlines(keepends=True)
+    updated = []
+    for line in lines:
+        if re.match(r"(?i)^\s*" + re.escape(GRUB_INF) + r"\s*(?:#.*)?(?:\r?\n)?$", line):
+            continue
+        updated.append(line)
+    dsc.write_text("".join(updated), encoding="utf-8")
+    if re.search(r"(?mi)^\s*" + re.escape(GRUB_INF) + r"\s*(?:#.*)?$", dsc.read_text(encoding="utf-8")):
+        raise SystemExit(f"binary GRUB INF must not be listed in DSC Components: {dsc}")
+
+
 def patch_fdf(fdf: Path) -> None:
     source = fdf.read_text(encoding="utf-8")
     section = re.compile(r"(?mis)^\[FV\.FVMAIN\][ \t]*\r?\n(.*?)(?=^\[FV\.|\Z)")
@@ -154,6 +168,7 @@ def main() -> int:
     edk2 = args.edk2.resolve()
 
     fdf = resolve_active_fdf(edk2)
+    platform_dsc = edk2 / "MT6765Pkg" / "Devices" / "dandelion.dsc"
     grub_inf = edk2 / GRUB_INF
     grub_binary = edk2 / "DandelionPkg" / "Grub2App" / "Grub2.efi"
     if not grub_inf.is_file():
@@ -173,6 +188,7 @@ def main() -> int:
     if not platform_bm.is_file():
         raise SystemExit(f"platform boot manager source not found: {platform_bm}")
 
+    patch_dsc(platform_dsc)
     patch_fdf(fdf)
     patch_bds(platform_bm)
     print(f"GRUB staged in active FV ({fdf}) and registered ahead of recovery Shell.")
