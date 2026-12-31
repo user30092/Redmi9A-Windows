@@ -1,33 +1,48 @@
-# MT6765 GPIO core
+# MT6765 GPIO DXE driver
 
-**Status:** portable register-field resolver implemented; no MMIO access and no hardware validation.
+**Implementation:** `DandelionPkg/Drivers/MtkGpioDxe`  
+**Protocol:** `DandelionPkg/Include/Protocol/MtkGpio.h`  
+**SoC reference:** dandelion Linux 4.19.325, `drivers/pinctrl/mediatek/pinctrl-mt6765.c`.
 
-## What is implemented
+## Implemented protocol surface
 
-`DandelionPkg/Library/MtkGpioCoreLib` resolves MT6765 GPIO pins 0–178 into the register offsets and bit fields used by the Linux pinctrl source:
+The driver publishes `gMtkGpioProtocolGuid` with methods for every GPIO pin 0–178:
 
-| Field | Register window relative to GPIO base | Layout |
-|---|---:|---|
-| Direction | `0x0000 + group × 0x10` | one bit per pin |
-| Output | `0x0100 + group × 0x10` | one bit per pin |
-| Input | `0x0200 + group × 0x10` | one bit per pin |
-| Mode | `0x0300 + floor(pin / 8) × 0x10` | four-bit mux field per pin |
+- `Get` — sample the input data register;
+- `Set` — update the output latch;
+- `GetDirection` / `SetDirection` — read or set input/output direction;
+- `GetMode` / `SetMode` — read or select the four-bit pin mux mode.
 
-The source Linux GPIO base is `0x10005000`. The core intentionally does not dereference MMIO, change mux, change direction, or drive any pin. It is portable C so its mapping can be checked on the host and linked into a later DXE driver.
+The driver uses the documented MT6765 GPIO register windows relative to GPIO base `0x10005000`:
 
-## Tests
+| Register | Offset |
+|---|---:|
+| Direction | `0x0000 + (pin / 32) × 0x10` |
+| Output | `0x0100 + (pin / 32) × 0x10` |
+| Input | `0x0200 + (pin / 32) × 0x10` |
+| Mode | `0x0300 + (pin / 8) × 0x10`, nibble at `(pin % 8) × 4` |
 
-- `tests/c/test_mtk_gpio_core.c`: host test for GPIO 0, GPIO 33, GPIO 174 (mode field), GPIO 178, invalid pin, invalid field and null output.
-- `DandelionPkg/Tests/GpioCoreTest`: EDK2 application smoke test.
-- `DandelionPkg/Tests/GpioCoreBuildTest.dsc`: isolated AArch64 EDK2 build target.
-- `tests/test_mtk_gpio_core.py`: source contract checks.
+All register updates are serialized with an EDK2 lock and use read/modify/write to preserve adjacent pins. Invalid pins, mode values, directions, protocol instances and null output pointers are rejected. The base address is a fixed-at-build PCD, not scattered as a literal through the implementation.
 
-## Not implemented yet
+## Firmware integration
 
-- MMIO read/write backend and locking;
-- GPIO/pinctrl DXE protocol publication;
-- pull, drive-strength and input-enable register maps;
-- board-specific pin ownership policy;
-- EINT interrupt delivery.
+- Driver INF and protocol GUID are declared in DandelionPkg.
+- The dandelion platform DSC includes the driver.
+- The EDK2 fork's platform DSC and dandelion FDF include the driver in the firmware volume.
+- `GpioDxeBuildTest.dsc` is an isolated AArch64 build target.
+- GitHub Actions builds the DXE module against the pinned EDK2 revision.
 
-These are deliberately separate. The Linux pinctrl source describes multiple IOCFG windows and per-pin field tables; those must be translated independently rather than approximated from GPIO numbering. The Linux reference is [pinctrl-mt6765.c](https://github.com/plmzaq2112/dandelion-4.19-purity/blob/4.19.325-purity/drivers/pinctrl/mediatek/pinctrl-mt6765.c).
+## Scope and hardware safety boundary
+
+This is a GPIO DXE driver, not the complete MT6765 pinctrl/EINT subsystem. It controls GPIO input/output, direction and mux only. Pull-up/down, Schmitt trigger, input-enable, drive strength and EINT are separate IOCFG/EINT blocks and are not exposed as if they were implemented. Linux documents seven IOCFG bases and per-pin field tables; those need their own exact table translation before adding pin-configuration methods.
+
+The base address is from the downstream Linux source and public dandelion platform data. This source-level agreement is not a substitute for confirming the final runtime DTB and UEFI memory attributes. No pin is automatically reconfigured at driver entry; the driver only publishes its protocol. Callers must use board-specific pin ownership and avoid changing pins assigned to storage, display, PMIC or other active peripherals.
+
+## Validation status
+
+- Host-side register math tests: separate GPIO core test suite.
+- EDK2 compile: CI target added; wait for its result before marking build-verified.
+- Device test: not performed.
+- Hardware-verified: **no**.
+
+The GPIO driver must not be used to experiment with arbitrary pins on the handset. Incorrect mux or output configuration can disrupt power, storage, display or other board functions.
