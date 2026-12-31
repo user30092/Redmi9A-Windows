@@ -12,6 +12,7 @@
 
 [LibraryClasses]
   MtkGpioCoreLib|Library/MtkGpioCoreLib/MtkGpioCore.h
+  MtkPinctrlCoreLib|Library/MtkPinctrlCoreLib/MtkPinctrlCore.h
   StackCheckLib|Include/Library/StackCheckLib.h
 
 [Protocols]
@@ -25,3 +26,12 @@
   gDandelionPkgTokenSpaceGuid.PcdMtkUartRegisterShift|2|UINT8|0x00000002
   # Bounded software poll count; this is not a hardware timing value.
   gDandelionPkgTokenSpaceGuid.PcdMtkUartPollLimit|100000|UINT32|0x00000003
+
+  # IOCFG windows from the MT6765 Linux pinctrl source; runtime mapping must be checked against the final dandelion DTB.
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgLtBaseAddress|0x10002000|UINT64|0x00000010
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgLmBaseAddress|0x10002200|UINT64|0x00000011
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgLbBaseAddress|0x10002400|UINT64|0x00000012
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgBlBaseAddress|0x10002600|UINT64|0x00000013
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgRrBaseAddress|0x10002800|UINT64|0x00000014
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgRbBaseAddress|0x10002A00|UINT64|0x00000015
+  gDandelionPkgTokenSpaceGuid.PcdMtkIocfgRtBaseAddress|0x10002C00|UINT64|0x00000016
