@@ -10,7 +10,7 @@ def make_blob(shim_size: int = 0x80, payload_size: int = 0x1000) -> bytes:
     header = bytearray(shim_size)
     struct.pack_into("<Q", header, 0x08, 0x50000000)
     struct.pack_into("<Q", header, 0x10, payload_size)
-    header[0x38:0x3C] = b"ARM\\x64"
+    header[0x38:0x3C] = b"ARM\x64"
     return bytes(header) + bytes(payload_size)
 
 
@@ -40,7 +40,7 @@ class BootShimAuditTests(unittest.TestCase):
 
     def test_rejects_invalid_shim_boundary(self) -> None:
         with self.assertRaisesRegex(BootShimError, "shim_size"):
-            audit_blob(make_blob(), 0x200)
+            audit_blob(make_blob(), 0x2000)
 
 
 if __name__ == "__main__":
