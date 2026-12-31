@@ -33,21 +33,27 @@ def resolve_active_fdf(edk2: Path) -> Path:
 
 
 def patch_dsc(dsc: Path) -> None:
-    """Keep the prebuilt binary application out of source-module DSC components."""
+    """Register the prebuilt GRUB binary INF with the active platform DSC."""
     source = dsc.read_text(encoding="utf-8")
-    lines = source.splitlines(keepends=True)
-    updated = []
-    for line in lines:
-        if re.match(r"(?i)^\s*" + re.escape(GRUB_INF) + r"\s*(?:#.*)?(?:\r?\n)?$", line):
-            continue
-        updated.append(line)
-    dsc.write_text("".join(updated), encoding="utf-8")
-    if re.search(r"(?mi)^\s*" + re.escape(GRUB_INF) + r"\s*(?:#.*)?$", dsc.read_text(encoding="utf-8")):
-        raise SystemExit(f"binary GRUB INF must not be listed in DSC Components: {dsc}")
+    component = re.compile(r"(?mi)^\[Components(?:\.common)?\][ \t]*$")
+    match = component.search(source)
+    entry = f"  {GRUB_INF}"
+    if re.search(r"(?mi)^[ \t]*" + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?$", source):
+        return
+    if match is None:
+        source = source.rstrip() + "\n\n[Components.common]\n" + entry + "\n"
+    else:
+        next_section = re.search(r"(?m)^\s*\[[^\]]+\]", source[match.end():])
+        insert_at = match.end() + (next_section.start() if next_section else len(source[match.end():]))
+        source = source[:insert_at].rstrip() + "\n" + entry + "\n" + source[insert_at:]
+    dsc.write_text(source, encoding="utf-8")
+    verified = dsc.read_text(encoding="utf-8")
+    if not re.search(r"(?mi)^[ \t]*" + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?$", verified):
+        raise SystemExit(f"GRUB binary INF was not registered in DSC Components: {dsc}")
 
 
 def patch_fdf(fdf: Path) -> None:
-    """Insert GRUB as an explicit APPLICATION FFS containing its PE32 image."""
+    """Use the platform's standard UEFI_APPLICATION.BINARY rule for GRUB."""
     source = fdf.read_text(encoding="utf-8")
     section = re.compile(r"(?mis)^\[FV\.FVMAIN\][ \t]*\r?\n(.*?)(?=^\[FV\.|\Z)")
     match = section.search(source)
@@ -55,18 +61,15 @@ def patch_fdf(fdf: Path) -> None:
         raise SystemExit(f"could not locate [FV.FvMain] in active FDF {fdf}")
 
     body = match.group(1)
-    # A direct FDF FILE declaration avoids GenFds binary-INF rule ambiguity.
-    # The PE32 section is the actual EFI executable staged by build_dandelion_image.sh.
-    grub_inf_line = re.compile(
+    inf_entry = re.compile(
         r"(?mi)^[ \t]*INF(?:[ \t]+RULE_OVERRIDE[ \t]*=[ \t]*BINARY)?[ \t]+"
-        + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?$"
+        + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?(?:\r?\n)?"
     )
     direct_file = re.compile(
         r"(?mis)^[ \t]*FILE[ \t]+APPLICATION[ \t]*=[ \t]*"
-        + re.escape(GRUB_GUID)
-        + r"[ \t]*\{.*?^[ \t]*\}[ \t]*"
+        + re.escape(GRUB_GUID) + r"[ \t]*\{.*?^[ \t]*\}[ \t]*\r?\n?"
     )
-    body = grub_inf_line.sub("", body)
+    body = inf_entry.sub("", body)
     body = direct_file.sub("", body)
 
     shell_line = re.search(
@@ -76,12 +79,8 @@ def patch_fdf(fdf: Path) -> None:
     if shell_line is None:
         raise SystemExit(f"expected Shell INF in [FV.FvMain] of {fdf}")
 
-    grub_file = (
-        f"  FILE APPLICATION = {GRUB_GUID} {{\n"
-        "    SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi\n"
-        "  }\n"
-    )
-    body = body[:shell_line.start()] + grub_file + body[shell_line.start():]
+    grub_entry = f"  INF RuleOverride = BINARY {GRUB_INF}\n"
+    body = body[:shell_line.start()] + grub_entry + body[shell_line.start():]
     source = source[:match.start(1)] + body + source[match.end(1):]
     fdf.write_text(source, encoding="utf-8")
 
@@ -90,14 +89,15 @@ def patch_fdf(fdf: Path) -> None:
     if active is None:
         raise SystemExit(f"[FV.FvMain] disappeared while patching {fdf}")
     body = active.group(1)
-    entries = direct_file.findall(body)
-    if len(entries) != 1 or grub_inf_line.search(body):
+    entries = re.findall(
+        r"(?mi)^[ \t]*INF[ \t]+RULE_OVERRIDE[ \t]*=[ \t]*BINARY[ \t]+"
+        + re.escape(GRUB_INF) + r"[ \t]*$",
+        body,
+    )
+    if len(entries) != 1 or direct_file.search(body):
         raise SystemExit(
-            f"expected exactly one direct GRUB APPLICATION FFS entry and no GRUB INF entry in {fdf}"
+            f"expected exactly one BINARY GRUB INF entry and no direct GRUB FILE entry in {fdf}"
         )
-    entry = entries[0]
-    if not re.search(r"(?mi)^\s*SECTION\s+PE32\s*=\s*DandelionPkg/Grub2App/Grub2\.efi\s*$", entry):
-        raise SystemExit(f"GRUB APPLICATION FFS is missing its PE32 section in {fdf}")
 
 
 def patch_bds(platform_bm: Path) -> None:
