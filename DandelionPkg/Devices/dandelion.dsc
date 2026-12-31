@@ -44,6 +44,7 @@
   gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferStride|2944
   gMT6765PkgTokenSpaceGuid.PcdMsdc0Base|0x11230000
   gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress|0x10005000
+  gDandelionPkgTokenSpaceGuid.PcdMtkEintBaseAddress|0x1000B000
 
 
 #
@@ -54,6 +55,7 @@
 [Components.common]
   MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
   DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf
+  DandelionPkg/Drivers/MtkEintDxe/MtkEintDxe.inf
 
 [LibraryClasses.common.DXE_DRIVER]
   MtkPinctrlCoreLib|DandelionPkg/Library/MtkPinctrlCoreLib/MtkPinctrlCoreLib.inf
