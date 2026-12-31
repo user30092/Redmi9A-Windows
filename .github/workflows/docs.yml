@@ -48,6 +48,10 @@ jobs:
             DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCoreLib.inf
             DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCore.h
             DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCore.c
+            DandelionPkg/Include/Protocol/MtkGpio.h
+            DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf
+            DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.c
+            DandelionPkg/Tests/GpioDxeBuildTest.dsc
             DandelionPkg/Tests/GpioCoreBuildTest.dsc
             DandelionPkg/Tests/GpioCoreTest/GpioCoreTest.inf
             docs/drivers/MT6765_GPIO_CORE.md
