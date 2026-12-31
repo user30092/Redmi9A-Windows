@@ -72,3 +72,25 @@ class Msdc1RegisterContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Msdc1BoardContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        board_doc = pathlib.Path(__file__).resolve().parents[1] / "docs/drivers/MSDC1_BOARD_CONTRACT.md"
+        cls.text = board_doc.read_text(encoding="utf-8")
+
+    def test_removable_sd_host_identity_and_bus(self):
+        for token in ("4-bit data bus", "`no-mmc` and `no-sdio`", "removable SD host"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.text)
+
+    def test_independent_rails_and_clocks_are_preserved(self):
+        for token in ("mt_pmic_vmch_ldo_reg", "mt_pmic_vmc_ldo_reg",
+                      "msdc1-clock", "msdc1-hclock", "PWRAP"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.text)
+
+    def test_active_device_tree_is_not_assumed(self):
+        self.assertIn("not proof that the same properties are present", self.text)
+        self.assertIn("No matching binary DTB/DTBO is currently tracked", self.text)
