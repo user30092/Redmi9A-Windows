@@ -86,6 +86,9 @@ jobs:
           path: |
             ${{ runner.temp }}/dandelion-out/dandelion-uefi.img
             ${{ runner.temp }}/dandelion-out/dandelion-uefi.bootimg.json
+            ${{ runner.temp }}/dandelion-out/FVMAIN.fv
+            ${{ runner.temp }}/dandelion-out/Grub2.efi
+            ${{ runner.temp }}/dandelion-out/grub-fv-audit.json
           if-no-files-found: error
           retention-days: 14
 
