@@ -163,7 +163,7 @@ def main() -> int:
     if not grub_inf.is_file():
         raise SystemExit(f"GRUB metadata INF not found: {grub_inf}")
     inf_source = grub_inf.read_text(encoding="utf-8")
-    guid_match = re.search(r"(?mi)^\\s*FILE_GUID\\s*=\\s*([0-9A-F-]+)", inf_source)
+    guid_match = re.search(r"(?mi)^\s*FILE_GUID\s*=\s*([0-9A-F-]+)", inf_source)
     if guid_match is None or guid_match.group(1).upper() != GRUB_GUID:
         raise SystemExit(
             f"GRUB INF FILE_GUID must match {GRUB_GUID}: {grub_inf}"
