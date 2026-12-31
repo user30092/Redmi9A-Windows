@@ -16,6 +16,15 @@ from tools.integrate_grub_edk2 import (
 
 
 class GrubFirmwareIntegrationTests(unittest.TestCase):
+    def test_grub_binary_inf_declares_pe32_and_package_exports_include(self):
+        root = Path(__file__).resolve().parents[1]
+        inf = (root / GRUB_INF).read_text()
+        dec = (root / "DandelionPkg/DandelionPkg.dec").read_text()
+        self.assertIn("[Binaries.AARCH64]", inf)
+        self.assertIn("PE32|Grub2.efi", inf)
+        self.assertNotIn("UEFI_APP|Grub2.efi", inf)
+        self.assertRegex(dec, r"(?m)^\\[Includes\\]\\s*\\n\\s*Include\\s*$")
+
     def test_resolves_flash_definition_from_platform_dsc(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
