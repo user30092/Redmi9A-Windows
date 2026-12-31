@@ -134,8 +134,8 @@ DiscoveryDescribeCandidate (
   CONST CHAR16 *Scan;
 
   BaseName = Path;
-  for (Scan = Path; *Scan != L'\\0'; ++Scan) {
-    if (*Scan == L'\\\\') {
+  for (Scan = Path; *Scan != L'\0'; ++Scan) {
+    if (*Scan == L'\\') {
       BaseName = Scan + 1;
     }
   }
@@ -230,7 +230,7 @@ DiscoveryScanDirectory (
       break;
     }
 
-    if (ReadSize < SIZE_OF_EFI_FILE_INFO) {
+    if (ReadSize < (OFFSET_OF (EFI_FILE_INFO, FileName) + sizeof (CHAR16))) {
       continue;
     }
 
