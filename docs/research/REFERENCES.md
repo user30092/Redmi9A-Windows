@@ -4,6 +4,8 @@ This file is a source index, not an endorsement that any linked project supports
 
 ## Device-specific Linux research
 
+- [plmzaq2112/dandelion-4.19-purity](https://github.com/plmzaq2112/dandelion-4.19-purity/tree/4.19.325-purity) — maintained downstream Linux 4.19.325 source for Redmi 9A / dandelion (MT6765). Audited for MT6765 pinctrl/GPIO, EINT, MSDC0/MSDC1, GIC/sysirq, I2C and touchscreen DTS/driver candidates. It is a research reference, not the exact target stock kernel. See [Dandelion Linux driver porting audit](DANDELION_LINUX_DRIVER_PORT_AUDIT.md).
+
 - [SheatNoisette/postmarket_redmi_9a](https://github.com/SheatNoisette/postmarket_redmi_9a) — device-specific PostmarketOS research. Inspected HEAD: df4da966000c9459a9e4bd51546a75d308263c67 (2023-09-02). Its README reports that the custom kernel does not boot.
 - [SheatNoisette/linux-xiaomi-dandelion](https://github.com/SheatNoisette/linux-xiaomi-dandelion) — downstream kernel mirror. Kernel package revision: 8974b9164af90d94603900b229264ae879a83a83, branch dandelion-q-oss; Linux 4.9.190 package config. GitHub marks this mirror archived.
 - [dandelion-dev/android_device_xiaomi_dandelion-1](https://github.com/dandelion-dev/android_device_xiaomi_dandelion-1) — Android device tree for dandelion family; useful for Android board configuration, not Windows driver support.
