@@ -45,6 +45,13 @@ jobs:
             docs/research/ANDROID_RUNTIME_MEMORY_CAPTURE.md
             DandelionPkg/DandelionPkg.dec
             DandelionPkg/Library/MtkUartSerialPortLib/MtkUartSerialPortLib.inf
+            DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCoreLib.inf
+            DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCore.h
+            DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCore.c
+            DandelionPkg/Tests/GpioCoreBuildTest.dsc
+            DandelionPkg/Tests/GpioCoreTest/GpioCoreTest.inf
+            docs/drivers/MT6765_GPIO_CORE.md
+            tests/c/test_mtk_gpio_core.c
             DandelionPkg/Tests/UartLibraryBuildTest.dsc
             DandelionPkg/Tests/UartLibraryBuildTest/UartLibraryBuildTest.inf
             BootShim/BootShim.S
@@ -57,6 +64,16 @@ jobs:
           echo "Required documentation and source files are present."
       - name: Run host-side parser tests
         run: python3 -m unittest discover -s tests -v
+      - name: Build and run portable MT6765 GPIO core tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -IDandelionPkg/Library/MtkGpioCoreLib \
+            DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCore.c \
+            tests/c/test_mtk_gpio_core.c \
+            -o "$RUNNER_TEMP/test_mtk_gpio_core"
+          "$RUNNER_TEMP/test_mtk_gpio_core"
       - name: Build and run portable UART core tests
         shell: bash
         run: |
