@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Register the standalone SD-card GRUB EFI application in the platform BDS."""
+"""Patch the MT6765 platform BDS with bounded, architecture-aware EFI discovery."""
 from __future__ import annotations
 
 import argparse
@@ -7,36 +7,334 @@ from pathlib import Path
 import re
 import sys
 
-GRUB_PATH = r"\\EFI\\BOOT\\BOOTAA64.EFI"
+DISCOVERY_C = r'''
+#include <Guid/FileInfo.h>
+#include <Protocol/SimpleFileSystem.h>
 
+#define EFI_DISCOVERY_MAX_CANDIDATES  48
+#define EFI_DISCOVERY_MAX_DEPTH       8
+#define EFI_DISCOVERY_MAX_DIRECTORIES 512
+#define EFI_DISCOVERY_PATH_CHARS      512
+#define EFI_DISCOVERY_IO_SIZE         4096
 
-def patch_bds(platform_bm: Path) -> None:
-    source = platform_bm.read_text(encoding="utf-8")
-    include = "#include <Protocol/SimpleFileSystem.h>"
-    if include not in source:
-        anchor = "#include <Protocol/LoadedImage.h>"
-        if anchor not in source:
-            raise SystemExit(f"cannot find include insertion point in {platform_bm}")
-        source = source.replace(anchor, anchor + "\n" + include, 1)
+typedef struct {
+  EFI_HANDLE Handle;
+  CHAR16     Path[EFI_DISCOVERY_PATH_CHARS];
+  CHAR16     Description[128];
+  UINTN      Priority;
+} EFI_DISCOVERY_CANDIDATE;
 
-    helper = r'''
+STATIC EFI_DISCOVERY_CANDIDATE mEfiDiscoveryCandidates[EFI_DISCOVERY_MAX_CANDIDATES];
+STATIC UINTN mEfiDiscoveryCandidateCount;
+STATIC UINTN mEfiDiscoveryDirectoryCount;
+
+STATIC
+UINT16
+DiscoveryRead16 (
+  IN CONST UINT8 *Data
+  )
+{
+  return (UINT16)(Data[0] | ((UINT16)Data[1] << 8));
+}
+
+STATIC
+UINT32
+DiscoveryRead32 (
+  IN CONST UINT8 *Data
+  )
+{
+  return (UINT32)Data[0] |
+         ((UINT32)Data[1] << 8) |
+         ((UINT32)Data[2] << 16) |
+         ((UINT32)Data[3] << 24);
+}
+
 /*
- * Register GRUB from any UEFI-visible filesystem. The executable remains on
- * the SD card; it is deliberately not embedded in FVMAIN.
+ * Accept only PE32+ AArch64 EFI applications. A suffix of ".efi" alone is
+ * not enough: this prevents registering arbitrary data files or drivers as
+ * executable boot applications.
  */
 STATIC
+BOOLEAN
+DiscoveryIsArm64EfiApplication (
+  IN EFI_FILE_PROTOCOL *File
+  )
+{
+  EFI_STATUS Status;
+  UINT8      Header[EFI_DISCOVERY_IO_SIZE];
+  UINTN      ReadSize;
+  UINT32     PeOffset;
+  UINTN      OptionalOffset;
+  UINT16     OptionalSize;
+
+  Status = File->SetPosition (File, 0);
+  if (EFI_ERROR (Status)) {
+    return FALSE;
+  }
+
+  ReadSize = sizeof (Header);
+  Status = File->Read (File, &ReadSize, Header);
+  if (EFI_ERROR (Status) || ReadSize < 0x40) {
+    return FALSE;
+  }
+
+  if (DiscoveryRead16 (Header) != 0x5A4D) {
+    return FALSE;
+  }
+
+  PeOffset = DiscoveryRead32 (&Header[0x3C]);
+  if ((PeOffset > ReadSize) || (ReadSize - PeOffset < 24)) {
+    return FALSE;
+  }
+
+  if ((Header[PeOffset] != 'P') ||
+      (Header[PeOffset + 1] != 'E') ||
+      (Header[PeOffset + 2] != 0) ||
+      (Header[PeOffset + 3] != 0)) {
+    return FALSE;
+  }
+
+  if (DiscoveryRead16 (&Header[PeOffset + 4]) != 0xAA64) {
+    return FALSE;
+  }
+
+  OptionalSize = DiscoveryRead16 (&Header[PeOffset + 20]);
+  OptionalOffset = PeOffset + 24;
+  if ((OptionalSize < 70) ||
+      (OptionalOffset > ReadSize) ||
+      (ReadSize - OptionalOffset < 70) ||
+      (DiscoveryRead16 (&Header[OptionalOffset]) != 0x20B)) {
+    return FALSE;
+  }
+
+  /* IMAGE_OPTIONAL_HEADER64.Subsystem == EFI_APPLICATION (10). */
+  return (DiscoveryRead16 (&Header[OptionalOffset + 68]) == 10);
+}
+
+STATIC
+BOOLEAN
+DiscoveryHasEfiExtension (
+  IN CONST CHAR16 *Name
+  )
+{
+  UINTN Length;
+
+  Length = StrLen (Name);
+  return (Length >= 4) && (StriCmp (&Name[Length - 4], L".efi") == 0);
+}
+
+STATIC
 VOID
-PlatformRegisterGrubFromSimpleFileSystems (
+DiscoveryDescribeCandidate (
+  IN OUT EFI_DISCOVERY_CANDIDATE *Candidate,
+  IN CONST CHAR16               *Path
+  )
+{
+  CONST CHAR16 *BaseName;
+
+  BaseName = StrrChr (Path, L'\\');
+  BaseName = (BaseName == NULL) ? Path : BaseName + 1;
+  UnicodeSPrint (Candidate->Path, sizeof (Candidate->Path), L"%s", Path);
+
+  if (StriCmp (BaseName, L"grubaa64.efi") == 0 ||
+      StriCmp (BaseName, L"grub.efi") == 0) {
+    UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
+                   L"GRUB2");
+    Candidate->Priority = 0;
+  } else if (StriCmp (BaseName, L"BOOTAA64.EFI") == 0) {
+    UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
+                   L"UEFI removable-media loader");
+    Candidate->Priority = 1;
+  } else if (StriCmp (BaseName, L"bootmgfw.efi") == 0) {
+    UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
+                   L"Windows Boot Manager");
+    Candidate->Priority = 2;
+  } else {
+    UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
+                   L"UEFI application: %s", BaseName);
+    Candidate->Priority = 3;
+  }
+}
+
+STATIC
+VOID
+DiscoveryAddCandidate (
+  IN EFI_HANDLE     Handle,
+  IN CONST CHAR16   *Path,
+  IN EFI_FILE_PROTOCOL *File
+  )
+{
+  EFI_DISCOVERY_CANDIDATE *Candidate;
+
+  if (mEfiDiscoveryCandidateCount >= EFI_DISCOVERY_MAX_CANDIDATES) {
+    return;
+  }
+
+  if (!DiscoveryIsArm64EfiApplication (File)) {
+    return;
+  }
+
+  Candidate = &mEfiDiscoveryCandidates[mEfiDiscoveryCandidateCount++];
+  ZeroMem (Candidate, sizeof (*Candidate));
+  Candidate->Handle = Handle;
+  DiscoveryDescribeCandidate (Candidate, Path);
+  DEBUG ((DEBUG_INFO, "EFI discovery: %s (%s)\n",
+          Candidate->Description, Candidate->Path));
+}
+
+STATIC
+VOID
+DiscoveryScanDirectory (
+  IN EFI_HANDLE       Handle,
+  IN EFI_FILE_PROTOCOL *Directory,
+  IN CONST CHAR16     *DirectoryPath,
+  IN UINTN            Depth
+  )
+{
+  EFI_STATUS Status;
+  VOID       *InfoBuffer;
+  UINTN      InfoBufferSize;
+
+  if ((Depth > EFI_DISCOVERY_MAX_DEPTH) ||
+      (mEfiDiscoveryDirectoryCount++ >= EFI_DISCOVERY_MAX_DIRECTORIES)) {
+    return;
+  }
+
+  InfoBufferSize = EFI_DISCOVERY_IO_SIZE;
+  InfoBuffer = AllocateZeroPool (InfoBufferSize);
+  if (InfoBuffer == NULL) {
+    return;
+  }
+
+  Status = Directory->SetPosition (Directory, 0);
+  if (EFI_ERROR (Status)) {
+    FreePool (InfoBuffer);
+    return;
+  }
+
+  for (;;) {
+    EFI_FILE_INFO   *Info;
+    EFI_FILE_PROTOCOL *Child;
+    UINTN           ReadSize;
+    CHAR16          ChildPath[EFI_DISCOVERY_PATH_CHARS];
+    UINTN           PathLength;
+
+    ReadSize = InfoBufferSize;
+    Status = Directory->Read (Directory, &ReadSize, InfoBuffer);
+    if (EFI_ERROR (Status) || (ReadSize == 0)) {
+      break;
+    }
+
+    if (ReadSize < SIZE_OF_EFI_FILE_INFO) {
+      continue;
+    }
+
+    Info = (EFI_FILE_INFO *)InfoBuffer;
+    if ((Info->FileName[0] == L'.') &&
+        ((Info->FileName[1] == L'\0') ||
+         ((Info->FileName[1] == L'.') && (Info->FileName[2] == L'\0')))) {
+      continue;
+    }
+
+    if (DirectoryPath[0] == L'\0') {
+      UnicodeSPrint (ChildPath, sizeof (ChildPath), L"\\%s", Info->FileName);
+    } else {
+      UnicodeSPrint (ChildPath, sizeof (ChildPath), L"%s\\%s",
+                     DirectoryPath, Info->FileName);
+    }
+
+    PathLength = StrLen (ChildPath);
+    if (PathLength >= EFI_DISCOVERY_PATH_CHARS - 1) {
+      continue;
+    }
+
+    Child = NULL;
+    Status = Directory->Open (
+                          Directory,
+                          &Child,
+                          Info->FileName,
+                          EFI_FILE_MODE_READ,
+                          0
+                          );
+    if (EFI_ERROR (Status) || (Child == NULL)) {
+      continue;
+    }
+
+    if ((Info->Attribute & EFI_FILE_DIRECTORY) != 0) {
+      if (Depth < EFI_DISCOVERY_MAX_DEPTH) {
+        DiscoveryScanDirectory (Handle, Child, ChildPath, Depth + 1);
+      }
+    } else if (DiscoveryHasEfiExtension (Info->FileName)) {
+      DiscoveryAddCandidate (Handle, ChildPath, Child);
+    }
+
+    Child->Close (Child);
+  }
+
+  FreePool (InfoBuffer);
+}
+
+STATIC
+VOID
+DiscoveryRegisterCandidates (
   VOID
   )
 {
-  EFI_STATUS                       Status;
-  EFI_HANDLE                       *Handles;
-  UINTN                            HandleCount;
-  UINTN                            Index;
+  UINTN Index;
+  UINTN Other;
 
-  Handles = NULL;
-  HandleCount = 0;
+  /* Stable insertion ordering: GRUB first, removable fallback second,
+     Windows Boot Manager third, then other valid ARM64 EFI applications. */
+  for (Index = 1; Index < mEfiDiscoveryCandidateCount; ++Index) {
+    EFI_DISCOVERY_CANDIDATE Current;
+
+    CopyMem (&Current, &mEfiDiscoveryCandidates[Index], sizeof (Current));
+    Other = Index;
+    while ((Other > 0) &&
+           (mEfiDiscoveryCandidates[Other - 1].Priority > Current.Priority)) {
+      CopyMem (&mEfiDiscoveryCandidates[Other],
+               &mEfiDiscoveryCandidates[Other - 1],
+               sizeof (Current));
+      --Other;
+    }
+    CopyMem (&mEfiDiscoveryCandidates[Other], &Current, sizeof (Current));
+  }
+
+  for (Index = 0; Index < mEfiDiscoveryCandidateCount; ++Index) {
+    EFI_DEVICE_PATH_PROTOCOL *DevicePath;
+
+    DevicePath = FileDevicePath (
+                   mEfiDiscoveryCandidates[Index].Handle,
+                   mEfiDiscoveryCandidates[Index].Path
+                   );
+    if (DevicePath == NULL) {
+      continue;
+    }
+
+    PlatformRegisterBootOption (
+      DevicePath,
+      mEfiDiscoveryCandidates[Index].Description,
+      LOAD_OPTION_ACTIVE
+      );
+    FreePool (DevicePath);
+  }
+}
+
+STATIC
+VOID
+PlatformRegisterDiscoveredEfiApplications (
+  VOID
+  )
+{
+  EFI_STATUS Status;
+  EFI_HANDLE *Handles;
+  UINTN      HandleCount;
+  UINTN      Index;
+
+  mEfiDiscoveryCandidateCount = 0;
+  mEfiDiscoveryDirectoryCount = 0;
+  ZeroMem (mEfiDiscoveryCandidates, sizeof (mEfiDiscoveryCandidates));
+
   Status = gBS->LocateHandleBuffer (
                   ByProtocol,
                   &gEfiSimpleFileSystemProtocolGuid,
@@ -45,19 +343,15 @@ PlatformRegisterGrubFromSimpleFileSystems (
                   &Handles
                   );
   if (EFI_ERROR (Status)) {
-    DEBUG ((DEBUG_WARN, "GRUB: no UEFI filesystem handles: %r\\n", Status));
+    DEBUG ((DEBUG_WARN, "EFI discovery: no SimpleFileSystem handles: %r\n", Status));
     return;
   }
 
   for (Index = 0; Index < HandleCount; ++Index) {
     EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *FileSystem;
     EFI_FILE_PROTOCOL               *Root;
-    EFI_FILE_PROTOCOL               *GrubFile;
-    EFI_DEVICE_PATH_PROTOCOL        *DevicePath;
 
     Root = NULL;
-    GrubFile = NULL;
-    DevicePath = NULL;
     Status = gBS->HandleProtocol (
                     Handles[Index],
                     &gEfiSimpleFileSystemProtocolGuid,
@@ -68,92 +362,78 @@ PlatformRegisterGrubFromSimpleFileSystems (
     }
 
     Status = FileSystem->OpenVolume (FileSystem, &Root);
-    if (EFI_ERROR (Status) || Root == NULL) {
+    if (EFI_ERROR (Status) || (Root == NULL)) {
       continue;
     }
 
-    Status = Root->Open (
-                     Root,
-                     &GrubFile,
-                     L"\\EFI\\BOOT\\BOOTAA64.EFI",
-                     EFI_FILE_MODE_READ,
-                     0
-                     );
-    if (!EFI_ERROR (Status) && GrubFile != NULL) {
-      DevicePath = FileDevicePath (
-                     Handles[Index],
-                     L"\\EFI\\BOOT\\BOOTAA64.EFI"
-                     );
-      if (DevicePath != NULL) {
-        PlatformRegisterBootOption (
-          DevicePath,
-          L"GRUB2 (SD)",
-          LOAD_OPTION_ACTIVE
-          );
-        FreePool (DevicePath);
-        DEBUG ((DEBUG_INFO, "GRUB: registered SD-card EFI application\\n"));
-      }
-      GrubFile->Close (GrubFile);
-    }
+    DiscoveryScanDirectory (Handles[Index], Root, L"", 0);
     Root->Close (Root);
   }
 
-  if (Handles != NULL) {
-    FreePool (Handles);
-  }
+  FreePool (Handles);
+
+  DEBUG ((DEBUG_INFO, "EFI discovery: found %u ARM64 EFI applications\n",
+          (UINT32)mEfiDiscoveryCandidateCount));
+  DiscoveryRegisterCandidates ();
 }
 '''
-    if "PlatformRegisterGrubFromSimpleFileSystems" not in source:
+
+
+def patch_bds(platform_bm: Path) -> None:
+    source = platform_bm.read_text(encoding="utf-8")
+    includes = [
+        "#include <Guid/FileInfo.h>",
+        "#include <Protocol/SimpleFileSystem.h>",
+    ]
+    anchor = "#include <Protocol/LoadedImage.h>"
+    if anchor not in source:
+        raise SystemExit(f"cannot find include insertion point in {platform_bm}")
+    for include in includes:
+        if include not in source:
+            source = source.replace(anchor, anchor + "\n" + include, 1)
+
+    if "PlatformRegisterDiscoveredEfiApplications" not in source:
         marker = re.search(
-            r"(?m)^STATIC\s+VOID\s+PlatformRegisterOptionsAndKeys\s*\(\s*VOID\s*\)\s*\{.*?^\}",
+            r"(?m)^STATIC\s+VOID\s+PlatformRegisterOptionsAndKeys\s*"
+            r"\(\s*VOID\s*\)\s*\{.*?^\}",
             source,
             re.DOTALL,
         )
         if marker is None:
             raise SystemExit(f"cannot locate PlatformRegisterOptionsAndKeys in {platform_bm}")
-        replacement = helper + r'''
+        replacement = DISCOVERY_C + r'''
 STATIC
 VOID
 PlatformRegisterOptionsAndKeys (
   VOID
   )
 {
-  PlatformRegisterFvBootOption (
-    &gUefiShellFileGuid,
-    L"UEFI Shell (recovery)",
-    LOAD_OPTION_ACTIVE
-    );
-  PlatformRegisterGrubFromSimpleFileSystems ();
+  PlatformRegisterDiscoveredEfiApplications ();
 }'''
         source = source[:marker.start()] + replacement + source[marker.end():]
     else:
         source = re.sub(
-            r"(?m)^STATIC\s+VOID\s+PlatformRegisterOptionsAndKeys\s*\(\s*VOID\s*\)\s*\{.*?^\}",
+            r"(?m)^STATIC\s+VOID\s+PlatformRegisterOptionsAndKeys\s*"
+            r"\(\s*VOID\s*\)\s*\{.*?^\}",
             '''STATIC
 VOID
 PlatformRegisterOptionsAndKeys (
   VOID
   )
 {
-  PlatformRegisterFvBootOption (
-    &gUefiShellFileGuid,
-    L"UEFI Shell (recovery)",
-    LOAD_OPTION_ACTIVE
-    );
-  PlatformRegisterGrubFromSimpleFileSystems ();
+  PlatformRegisterDiscoveredEfiApplications ();
 }''',
             source,
             count=1,
             flags=re.DOTALL,
         )
+
     platform_bm.write_text(source, encoding="utf-8")
 
 
-
-def remove_grub_fv_registration(edk2: Path) -> None:
-    """GRUB is a removable-media EFI app, never an EDK2 FV module."""
-    dsc_candidates = list(edk2.glob("MT6765Pkg/**/*.dsc")) + list(edk2.glob("DandelionPkg/**/*.dsc"))
-    for dsc in dsc_candidates:
+def remove_legacy_grub_fv_registration(edk2: Path) -> None:
+    """GRUB is discovered as a standalone EFI app, never embedded in FVMAIN."""
+    for dsc in edk2.glob("MT6765Pkg/**/*.dsc"):
         lines = dsc.read_text(encoding="utf-8").splitlines(keepends=True)
         kept = [line for line in lines if "Grub2App.inf" not in line]
         if len(kept) != len(lines):
@@ -162,22 +442,59 @@ def remove_grub_fv_registration(edk2: Path) -> None:
     for fdf in edk2.glob("MT6765Pkg/**/*.fdf"):
         lines = fdf.read_text(encoding="utf-8").splitlines(keepends=True)
         kept = []
-        skipping_grub_file_block = False
+        skipping = False
         for line in lines:
             upper = line.strip().upper()
-            if not skipping_grub_file_block and upper.startswith("FILE APPLICATION") and "GRUB2APP" in upper:
-                skipping_grub_file_block = True
+            if not skipping and upper.startswith("FILE APPLICATION") and "GRUB2APP" in upper:
+                skipping = True
                 if "}" in line:
-                    skipping_grub_file_block = False
+                    skipping = False
                 continue
-            if skipping_grub_file_block:
+            if skipping:
                 if "}" in line:
-                    skipping_grub_file_block = False
+                    skipping = False
                 continue
-            if "Grub2App.inf" in line:
+            if "Grub2App.inf" not in line:
+                kept.append(line)
+        if len(kept) != len(lines):
+            fdf.write_text("".join(kept), encoding="utf-8")
+
+
+def remove_uefi_shell_component(edk2: Path) -> None:
+    """Do not put the UEFI Shell application in the firmware image."""
+    for dsc in edk2.glob("MT6765Pkg/**/*.dsc"):
+        lines = dsc.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept = []
+        index = 0
+        changed = False
+        while index < len(lines):
+            line = lines[index]
+            if "ShellPkg/Application/Shell/Shell.inf" in line:
+                changed = True
+                depth = line.count("{") - line.count("}")
+                index += 1
+                while depth > 0 and index < len(lines):
+                    depth += lines[index].count("{") - lines[index].count("}")
+                    index += 1
+                continue
+            if "ShellPkg/DynamicCommand/TftpDynamicCommand/TftpDynamicCommand.inf" in line:
+                changed = True
+                index += 1
                 continue
             kept.append(line)
-        fdf.write_text("".join(kept), encoding="utf-8")
+            index += 1
+        if changed:
+            dsc.write_text("".join(kept), encoding="utf-8")
+
+    for fdf in edk2.glob("MT6765Pkg/**/*.fdf"):
+        lines = fdf.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept = [
+            line for line in lines
+            if "ShellPkg/Application/Shell/Shell.inf" not in line
+            and "ShellPkg/DynamicCommand/TftpDynamicCommand/TftpDynamicCommand.inf" not in line
+        ]
+        if len(kept) != len(lines):
+            fdf.write_text("".join(kept), encoding="utf-8")
 
 
 def main() -> int:
@@ -191,11 +508,14 @@ def main() -> int:
     )
     if not platform_bm.is_file():
         raise SystemExit(f"platform boot manager source not found: {platform_bm}")
+
     patch_bds(platform_bm)
-    remove_grub_fv_registration(edk2)
+    remove_legacy_grub_fv_registration(edk2)
+    remove_uefi_shell_component(edk2)
     print(
-        "GRUB is configured as a standalone SD-card EFI application; "
-        "BDS registers \\EFI\\BOOT\\BOOTAA64.EFI on each UEFI filesystem."
+        "Installed bounded ARM64 EFI discovery: all connected SimpleFileSystem "
+        "volumes, recursive .efi scan, PE32+ AArch64 EFI_APPLICATION validation, "
+        "named Boot#### entries; UEFI Shell component excluded."
     )
     return 0
 
@@ -204,5 +524,5 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except Exception as exc:
-        print(f"GRUB integration failed: {exc}", file=sys.stderr)
+        print(f"EFI discovery integration failed: {exc}", file=sys.stderr)
         raise SystemExit(2)
