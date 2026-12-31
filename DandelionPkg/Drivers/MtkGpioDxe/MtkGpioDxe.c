@@ -26,8 +26,6 @@ STATIC EFI_HANDLE mGpioHandle = NULL;
 STATIC EFI_LOCK   mGpioLock;
 STATIC MTK_GPIO_PROTOCOL mGpioProtocol;
 
-EFI_GUID gMtkGpioProtocolGuid = MTK_GPIO_PROTOCOL_GUID;
-
 STATIC
 EFI_STATUS
 MtkGpioValidatePin (
