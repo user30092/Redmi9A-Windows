@@ -10,6 +10,7 @@ from tools.integrate_grub_edk2 import (
     GRUB_INF,
     patch_bds,
     patch_fdf,
+    remove_dsc_registration,
     resolve_active_fdf,
 )
 
@@ -49,9 +50,9 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
             patch_fdf(fdf)
             patch_fdf(fdf)
             text = fdf.read_text()
-            self.assertEqual(text.count(f"INF {GRUB_INF}"), 1)
+            self.assertEqual(text.count(f"INF RuleOverride = BINARY {GRUB_INF}"), 1)
             self.assertNotIn(f"FILE APPLICATION = {GRUB_GUID}", text)
-            self.assertNotIn("RuleOverride = BINARY", text)
+            self.assertIn("RuleOverride = BINARY", text)
             self.assertIn("[FV.FVMAIN_COMPACT]", text)
             self.assertEqual(
                 text.split("[FV.FVMAIN_COMPACT]")[1].count(GRUB_GUID),
@@ -59,6 +60,21 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
             )
 
 
+
+    def test_removes_binary_inf_from_dsc_components(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            dsc = Path(temporary) / "dandelion.dsc"
+            dsc.write_text(
+                "[Components.common]\n"
+                f"  {GRUB_INF}\n"
+                "  ShellPkg/Application/Shell/Shell.inf\n"
+            )
+            remove_dsc_registration(dsc)
+            result = dsc.read_text()
+            self.assertNotIn(GRUB_INF, result)
+            self.assertIn("ShellPkg/Application/Shell/Shell.inf", result)
+            remove_dsc_registration(dsc)
+            self.assertNotIn(GRUB_INF, dsc.read_text())
 
     def test_bds_sort_places_grub_before_shell_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as temporary:
