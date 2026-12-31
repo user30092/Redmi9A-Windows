@@ -52,3 +52,4 @@
 #
 [Components.common]
   MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
+  DandelionPkg/Grub2App/Grub2App.inf
