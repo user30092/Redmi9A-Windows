@@ -54,11 +54,16 @@ jobs:
 
       - name: Fetch pinned EDK2 baseline
         run: |
-          git clone https://github.com/tianocore/edk2.git "$RUNNER_TEMP/edk2"
-          git -C "$RUNNER_TEMP/edk2" checkout --detach f80f052277c88a67c55e107b550f504eeea947d3
-          git -C "$RUNNER_TEMP/edk2" submodule update --init --recursive
-          git clone https://github.com/tianocore/edk2-platforms.git "$RUNNER_TEMP/edk2-platforms"
-          git -C "$RUNNER_TEMP/edk2-platforms" checkout --detach 54306d023e7d610d326d103852bc6a45c803012e
+          git init "$RUNNER_TEMP/edk2"
+          git -C "$RUNNER_TEMP/edk2" remote add origin https://github.com/tianocore/edk2.git
+          git -C "$RUNNER_TEMP/edk2" fetch --depth 1 origin f80f052277c88a67c55e107b550f504eeea947d3
+          git -C "$RUNNER_TEMP/edk2" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/edk2" submodule update --init --recursive --depth 1
+
+          git init "$RUNNER_TEMP/edk2-platforms"
+          git -C "$RUNNER_TEMP/edk2-platforms" remote add origin https://github.com/tianocore/edk2-platforms.git
+          git -C "$RUNNER_TEMP/edk2-platforms" fetch --depth 1 origin 54306d023e7d610d326d103852bc6a45c803012e
+          git -C "$RUNNER_TEMP/edk2-platforms" checkout --detach FETCH_HEAD
 
       - name: Download ARM64 GRUB payload from build-grub2
         uses: actions/download-artifact@v4
