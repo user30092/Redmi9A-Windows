@@ -9,6 +9,7 @@ on:
       - "DandelionPkg/**"
       - "BootShim/**"
       - "tools/build_dandelion_image.sh"
+      - "tools/integrate_grub_edk2.py"
       - "tools/boot_kernel_payload_audit.py"
       - "tools/grub_config_audit.py"
       - "boot/grub/**"
