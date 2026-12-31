@@ -19,9 +19,22 @@ SHA256SUMS
 ```
 
 The standalone executable embeds the project GRUB configuration and required
-modules. It does not need a separate GRUB installation at runtime. The
-standard AArch64 removable-media fallback path is provided for UEFI firmware
-that scans FAT-formatted removable media.
+modules. It does not need a separate GRUB installation at runtime.
+
+## Firmware boot registration
+
+GRUB is intentionally **not embedded in FVMAIN**. The build pipeline stages
+`BOOTAA64.EFI` as a separate file on the SD-card payload. The EDK2 platform BDS
+code enumerates handles exposing `EFI_SIMPLE_FILE_SYSTEM_PROTOCOL`, opens each
+filesystem, checks for `\\EFI\\BOOT\\BOOTAA64.EFI`, and registers a normal
+UEFI Boot#### option using a device-path file node. The option is labelled
+`GRUB2 (SD)`. The UEFI Shell remains registered as `UEFI Shell (recovery)`.
+
+This avoids dependence on GenFds binary-INF handling and avoids placing the
+multi-megabyte GRUB image in the firmware volume. The boot option is created
+only when the file is visible to EDK2 during BDS registration. The code checks
+the file exists before adding the option; it does not claim that the SD card is
+present if the controller or filesystem driver has failed to enumerate it.
 
 ## Menu behavior
 
@@ -38,49 +51,32 @@ as EFI applications.
 ## Build and validation
 
 CI installs `grub-efi-arm64-bin`, checks config syntax with
-`grub-script-check`, builds the standalone executable, and validates its
-architecture with `grub-file`. The output is uploaded in the
-`dandelion-uefi-research-image` artifact under `grub-sd/`.
+`grub-script-check`, builds the standalone executable, validates its ARM64
+PE32+ machine type and EFI application subsystem, and builds the EDK2 Android
+boot image. The artifact includes the SD-card GRUB tree and the research boot
+image. This static validation does not prove that the phone's SD controller is
+initialized correctly or that the boot option executes on hardware.
 
-Local build:
+Local GRUB build:
 
 ```sh
 sudo apt-get install grub-common grub-efi-arm64-bin
 OUT_DIR="$PWD/out/dandelion" bash tools/build_grub_sd.sh
 ```
 
-## Firmware integration
+## Limitations and first-boot checks
 
-The EDK2 workflow builds the standalone ARM64 GRUB payload before the Dandelion
-firmware. The integration script reads `FLASH_DEFINITION` from the exact
-platform DSC and edits that active FDF's `FV.FvMain` section. It removes any stale registration of
-`DandelionPkg/Grub2App/Grub2App.inf` from the DSC's `[Components.common]`
-section and adds `INF RuleOverride = BINARY
-DandelionPkg/Grub2App/Grub2App.inf` to the active FV. The INF declares
-`Grub2.efi` as an AArch64 PE32 binary. This explicitly selects the platform's
-`UEFI_APPLICATION.BINARY` rule from `CommonFdf.fdf.inc`. A normal application
-rule expects a build-produced `$(INF_OUTPUT)/Grub2App.efi`; that is not our
-externally-built GRUB payload and must not be selected. The binary INF is
-included directly from the FDF rather than being treated as a source-built
-DSC component. The script also
-patches platform BDS registration so GRUB is sorted ahead of the recovery
-Shell.
-
-The Shell remains a separate firmware boot option. After GenFds completes,
-`tools/grub_fv_audit.py` checks that the GRUB FFS GUID exists in the generated
-inner `FVMAIN.Fv` and that the staged PE/COFF image targets AArch64. The build
-script archives the exact FDF selected by `FLASH_DEFINITION` (not a guessed
-path) so the artifact can be compared with the FV contents. CI uploads the
-inner FV, GRUB EFI binary, and machine-readable audit report with the research
-boot image. This FDF registration order is the
-intended first-boot order; existing persistent BootOrder variables may require
-additional handling and must be checked on the actual device.
-
-This is a build-time integration, not yet a hardware-verified boot result.
-The current fork's emulated variable store and BootOrder behavior must be
-checked on the handset. A stale pre-existing BootOrder can still affect which
-option runs first. The SD controller and filesystem must also be exposed to
-GRUB by EDK2 before external Windows EFI files can be discovered.
+- The platform's BDS registration executes after `EfiBootManagerConnectAll()`.
+  SD/MMC, partition and FAT drivers must have produced Simple File System
+  handles by then.
+- The file path is registered for every UEFI-visible filesystem containing the
+  fallback EFI file. If multiple filesystems contain it, multiple equivalent
+  options may be present.
+- Persistent BootOrder variables can affect selection order; the user may need
+  to select `GRUB2 (SD)` manually from the boot manager.
+- GRUB must itself be able to access the Windows partition and its filesystem.
+- Hardware boot of this new SD-file registration path remains unverified until
+  tested on the Redmi 9A.
 
 ## References
 
