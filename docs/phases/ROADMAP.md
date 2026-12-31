@@ -60,6 +60,19 @@ The exact stock Linux kernel is built with an ARM64 EFI stub and has a PE32+ EFI
 
 **Exit criteria:** repeatable, observable platform bring-up on hardware.
 
+## Phase 2.5 — UEFI boot menu and discovery
+
+- [x] Add an ARM64 GRUB2 menu configuration that searches UEFI-visible filesystems without hard-coded disk numbers or UUIDs.
+- [x] Add conditional entries for Windows Boot Manager, removable-media fallback EFI loader and common UEFI Shell paths.
+- [x] Add host-side configuration audits and tests; raw IMG/ISO files are not treated as EFI executables.
+- [ ] Pin/build a GRUB AArch64 EFI binary and required modules; package it into the research image.
+- [ ] Verify EDK2 Block I/O and filesystem protocols for eMMC and microSD on hardware.
+- [ ] Add true all-volume directory enumeration for arbitrary EFI applications (requires a dedicated UEFI discovery component or GRUB extension).
+- [ ] Add format-specific handling for supported Linux kernels/UKIs and installation media; do not assume arbitrary disk images are bootable.
+- [ ] Verify button input and connect Volume/Power controls only after the hardware key interface is identified.
+
+**Exit criteria:** GRUB launches from EDK2, detects known boot entries on every available storage class, and reliably hands off to a selected EFI application. The current static config does not meet this exit criterion yet.
+
 ## Phase 3 — Windows boot feasibility
 
 - [ ] Verify the required UEFI interfaces and Boot Services.

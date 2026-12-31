@@ -10,6 +10,8 @@ on:
       - "BootShim/**"
       - "tools/build_dandelion_image.sh"
       - "tools/boot_kernel_payload_audit.py"
+      - "tools/grub_config_audit.py"
+      - "boot/grub/**"
       - "tests/**"
       - "docs/boot/**"
       - "docs/research/EDK2_BLOSSOM_FORK_PORT.md"
