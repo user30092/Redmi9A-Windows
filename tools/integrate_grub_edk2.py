@@ -197,7 +197,7 @@ def main() -> int:
     patch_dsc(platform_dsc)
     patch_fdf(fdf)
     patch_bds(platform_bm)
-    print(f"GRUB APPLICATION FFS embedded directly in active FV ({fdf}) and registered ahead of recovery Shell.")
+    print(f"GRUB binary INF registered in active FV through the default UEFI_APPLICATION rule ({fdf}) and ordered ahead of recovery Shell.")
     return 0
 
 
