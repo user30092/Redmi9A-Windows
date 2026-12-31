@@ -40,33 +40,44 @@ def patch_fdf(fdf: Path) -> None:
         raise SystemExit(f"could not locate [FV.FvMain] in active FDF {fdf}")
 
     body = match.group(1)
-    entries = re.findall(r"(?m)^\s*INF\s+([^\s#]+)", body)
-    if GRUB_INF not in entries:
-        shell = "ShellPkg/Application/Shell/Shell.inf"
-        if entries.count(shell) != 1:
-            raise SystemExit(
-                f"expected exactly one Shell INF in [FV.FvMain] of {fdf}"
-            )
-        shell_line = re.search(
-            r"(?m)^[ \t]*INF[ \t]+ShellPkg/Application/Shell/Shell\.inf[^\r\n]*",
-            body,
+    explicit_entry = f"FILE APPLICATION = {GRUB_GUID}"
+    if explicit_entry not in body:
+        inf_line = re.compile(
+            r"(?m)^[ \t]*INF[ \t]+" + re.escape(GRUB_INF) + r"[ \t]*$"
         )
-        if shell_line is None:
-            raise SystemExit(f"could not locate Shell INF line in {fdf}")
-        insert_at = shell_line.end()
-        body = body[:insert_at] + "\n  INF " + GRUB_INF + body[insert_at:]
+        file_block = (
+            f"  FILE APPLICATION = {GRUB_GUID} {{\n"
+            "    SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi\n"
+            "  }"
+        )
+        if inf_line.search(body):
+            body, count = inf_line.subn(file_block, body, count=1)
+            if count != 1:
+                raise SystemExit(f"could not replace GRUB INF entry in {fdf}")
+        else:
+            shell_line = re.search(
+                r"(?m)^[ \t]*INF[ \t]+ShellPkg/Application/Shell/Shell\.inf[^\r\n]*",
+                body,
+            )
+            if shell_line is None:
+                raise SystemExit(
+                    f"expected Shell INF or existing GRUB entry in [FV.FvMain] of {fdf}"
+                )
+            insert_at = shell_line.end()
+            body = body[:insert_at] + "\n" + file_block + body[insert_at:]
         source = source[:match.start(1)] + body + source[match.end(1):]
         fdf.write_text(source, encoding="utf-8")
 
-    # Re-read and assert that the active FV, not a similarly named unused FDF,
-    # contains exactly one GRUB application entry.
     verified = fdf.read_text(encoding="utf-8")
     active = section.search(verified)
     if active is None:
         raise SystemExit(f"[FV.FvMain] disappeared while patching {fdf}")
-    count = re.findall(r"(?m)^\s*INF\s+([^\s#]+)", active.group(1)).count(GRUB_INF)
-    if count != 1:
-        raise SystemExit(f"expected one GRUB INF in active [FV.FvMain], found {count}")
+    body = active.group(1)
+    count = body.count(explicit_entry)
+    if count != 1 or "SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi" not in body:
+        raise SystemExit(
+            f"expected one direct GRUB APPLICATION FFS entry in active [FV.FvMain], found {count}"
+        )
 
 
 def patch_bds(platform_bm: Path) -> None:
