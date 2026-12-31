@@ -4,6 +4,9 @@
   PACKAGE_GUID                   = 7D84F2C1-2A6B-4E8D-A455-3F9C8B237E10
   PACKAGE_VERSION                = 0.1
 
+[Includes]
+  Include
+
 [Guids]
   gDandelionPkgTokenSpaceGuid = { 0x7d84f2c1, 0x2a6b, 0x4e8d, { 0xa4, 0x55, 0x3f, 0x9c, 0x8b, 0x23, 0x7e, 0x10 } }
 
