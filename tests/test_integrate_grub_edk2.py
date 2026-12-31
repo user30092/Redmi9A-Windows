@@ -63,6 +63,7 @@ STATIC VOID PlatformRegisterOptionsAndKeys (VOID) {
             patch_bds(source)
             result = source.read_text()
             self.assertIn("CompareDandelionBootOptions", result)
+            self.assertEqual(result.count("CompareDandelionBootOptions ("), 1)
             self.assertIn("EfiBootManagerSortLoadOptionVariable", result)
             self.assertIn('L"GRUB2 Boot Menu"', result)
             self.assertIn('L"UEFI Shell (recovery)"', result)
