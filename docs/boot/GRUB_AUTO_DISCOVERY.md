@@ -53,12 +53,16 @@ OUT_DIR="$PWD/out/dandelion" bash tools/build_grub_sd.sh
 
 The EDK2 workflow builds the standalone ARM64 GRUB payload before the Dandelion
 firmware. The integration script reads `FLASH_DEFINITION` from the exact
-platform DSC and edits that active FDF's `FV.FvMain` section. It registers
-`DandelionPkg/Grub2App/Grub2App.inf` in the DSC's `[Components.common]`
-section and adds a plain `INF` entry to the active FV. The INF declares
-`Grub2.efi` as an AArch64 PE32 binary, allowing GenFds to apply the platform's
-standard `UEFI_APPLICATION` rule. This deliberately avoids the previously
-ineffective `BINARY` override and hand-authored FDF FILE entry. The script also
+platform DSC and edits that active FDF's `FV.FvMain` section. It removes any stale registration of
+`DandelionPkg/Grub2App/Grub2App.inf` from the DSC's `[Components.common]`
+section and adds `INF RuleOverride = BINARY
+DandelionPkg/Grub2App/Grub2App.inf` to the active FV. The INF declares
+`Grub2.efi` as an AArch64 PE32 binary. This explicitly selects the platform's
+`UEFI_APPLICATION.BINARY` rule from `CommonFdf.fdf.inc`. A normal application
+rule expects a build-produced `$(INF_OUTPUT)/Grub2App.efi`; that is not our
+externally-built GRUB payload and must not be selected. The binary INF is
+included directly from the FDF rather than being treated as a source-built
+DSC component. The script also
 patches platform BDS registration so GRUB is sorted ahead of the recovery
 Shell.
 
@@ -68,7 +72,7 @@ inner `FVMAIN.Fv` and that the staged PE/COFF image targets AArch64. The build
 script archives the exact FDF selected by `FLASH_DEFINITION` (not a guessed
 path) so the artifact can be compared with the FV contents. CI uploads the
 inner FV, GRUB EFI binary, and machine-readable audit report with the research
-boot image. This registration order is the
+boot image. This FDF registration order is the
 intended first-boot order; existing persistent BootOrder variables may require
 additional handling and must be checked on the actual device.
 
