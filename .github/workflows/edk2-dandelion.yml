@@ -1,0 +1,68 @@
+name: Dandelion EDK2 image build
+
+on:
+  push:
+    branches: [main, "port/**"]
+    paths:
+      - ".gitmodules"
+      - "vendor/edk2-blossom"
+      - "DandelionPkg/**"
+      - "BootShim/**"
+      - "tools/build_dandelion_image.sh"
+      - ".github/workflows/edk2-dandelion.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-dandelion:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out project and pinned fork
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential uuid-dev nasm acpica-tools \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu device-tree-compiler \
+            python3 python3-pip git gzip
+
+      - name: Fetch pinned EDK2 baseline
+        run: |
+          git clone https://github.com/tianocore/edk2.git "$RUNNER_TEMP/edk2"
+          git -C "$RUNNER_TEMP/edk2" checkout --detach f80f052277c88a67c55e107b550f504eeea947d3
+          git -C "$RUNNER_TEMP/edk2" submodule update --init --recursive
+          git clone https://github.com/tianocore/edk2-platforms.git "$RUNNER_TEMP/edk2-platforms"
+          git -C "$RUNNER_TEMP/edk2-platforms" checkout --detach 54306d023e7d610d326d103852bc6a45c803012e
+
+      - name: Fetch Android mkbootimg tool
+        run: |
+          git clone --depth 1 --branch android-13.0.0_r1 \
+            https://android.googlesource.com/platform/system/tools/mkbootimg \
+            "$RUNNER_TEMP/mkbootimg"
+
+      - name: Build Dandelion EDK2 and Android boot image
+        env:
+          EDK2_DIR: ${{ runner.temp }}/edk2
+          EDK2_PLATFORMS_DIR: ${{ runner.temp }}/edk2-platforms
+          MKBOOTIMG_PY: ${{ runner.temp }}/mkbootimg/mkbootimg.py
+          OUT_DIR: ${{ runner.temp }}/dandelion-out
+        run: |
+          make -C "$EDK2_DIR/BaseTools"
+          bash tools/build_dandelion_image.sh
+
+      - name: Upload research image and build reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: dandelion-uefi-research-image
+          path: |
+            ${{ runner.temp }}/dandelion-out/dandelion-uefi.img
+            ${{ runner.temp }}/dandelion-out/dandelion-uefi.bootimg.json
+          if-no-files-found: error
+          retention-days: 14

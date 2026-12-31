@@ -1,0 +1,45 @@
+[Defines]
+  PLATFORM_NAME                  = DandelionPkg
+  PLATFORM_GUID                  = 7a8a9d11-6765-4d4e-9a9a-9a9a6765d001
+  PLATFORM_VERSION               = 0.1
+  DSC_SPECIFICATION              = 0x00010019
+  OUTPUT_DIRECTORY               = Build/$(PLATFORM_NAME)
+  SUPPORTED_ARCHITECTURES        = AARCH64
+  BUILD_TARGETS                  = DEBUG|RELEASE
+  SKUID_IDENTIFIER               = DEFAULT
+  FLASH_DEFINITION               = MT6765Pkg/MT6765Pkg.fdf
+
+!include MT6765Pkg/MT6765Pkg.dsc
+
+#
+# Redmi 9A / dandelion profile.
+# Values are carried over from ajejdsn/edk2-blossom's 2 GiB dandelion profile.
+# Keep the initial port single-core: the upstream fork documents broken
+# interrupt/SMP support. Do not enable more cores until GIC/PSCI is validated.
+#
+[PcdsFixedAtBuild.common]
+  gArmTokenSpaceGuid.PcdSystemMemoryBase|0x40000000
+  gArmTokenSpaceGuid.PcdSystemMemorySize|0x80000000
+
+  gEmbeddedTokenSpaceGuid.PcdPrePiStackBase|0x40C00000
+  gEmbeddedTokenSpaceGuid.PcdPrePiStackSize|0x00040000
+  gMT6765PkgTokenSpaceGuid.PcdUefiMemPoolBase|0x40D00000
+  gMT6765PkgTokenSpaceGuid.PcdUefiMemPoolSize|0x03300000
+  gArmTokenSpaceGuid.PcdCpuVectorBaseAddress|0x40C40000
+
+  gArmPlatformTokenSpaceGuid.PcdCoreCount|1
+  gArmPlatformTokenSpaceGuid.PcdClusterCount|1
+
+  gArmTokenSpaceGuid.PcdArmArchTimerSecIntrNum|0x1D
+  gArmTokenSpaceGuid.PcdArmArchTimerIntrNum|0x1E
+  gArmTokenSpaceGuid.PcdArmArchTimerVirtIntrNum|0x1B
+  gArmTokenSpaceGuid.PcdArmArchTimerHypIntrNum|0x1A
+
+  gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferAddress|0x7EC50000
+  gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferWidth|720
+  gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferHeight|1600
+  gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferVisibleWidth|720
+  gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferVisibleHeight|1600
+  gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferPixelBpp|32
+  gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferStride|2944
+  gMT6765PkgTokenSpaceGuid.PcdMsdc0Base|0x11230000
