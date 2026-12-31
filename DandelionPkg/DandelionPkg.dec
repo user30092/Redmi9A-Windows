@@ -7,6 +7,9 @@
 [Guids]
   gDandelionPkgTokenSpaceGuid = { 0x7d84f2c1, 0x2a6b, 0x4e8d, { 0xa4, 0x55, 0x3f, 0x9c, 0x8b, 0x23, 0x7e, 0x10 } }
 
+[LibraryClasses]
+  MtkGpioCoreLib|Library/MtkGpioCoreLib/MtkGpioCore.h
+
 [PcdsFixedAtBuild]
   # Candidate from the uploaded static base DTB; runtime confirmation is pending.
   gDandelionPkgTokenSpaceGuid.PcdMtkUartBaseAddress|0x11002000|UINT64|0x00000001
