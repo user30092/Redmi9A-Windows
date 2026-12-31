@@ -8,7 +8,6 @@
 #include <Uefi.h>
 
 #include <Library/DebugLib.h>
-#include <Library/EfiLib.h>
 #include <Library/IoLib.h>
 #include <Library/PcdLib.h>
 #include <Library/UefiBootServicesTableLib.h>
