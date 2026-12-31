@@ -9,6 +9,8 @@ import sys
 
 DISCOVERY_C = r'''
 #include <Guid/FileInfo.h>
+#include <Library/BaseMemoryLib.h>
+#include <Library/MemoryAllocationLib.h>
 #include <Protocol/SimpleFileSystem.h>
 
 #define EFI_DISCOVERY_MAX_CANDIDATES  48
@@ -141,18 +143,18 @@ DiscoveryDescribeCandidate (
   }
   UnicodeSPrint (Candidate->Path, sizeof (Candidate->Path), L"%s", Path);
 
-  if (StriCmp (BaseName, L"grubaa64.efi") == 0 ||
-      StriCmp (BaseName, L"grub.efi") == 0) {
+  if (StriCmp (BaseName, L"bootmgfw.efi") == 0) {
+    UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
+                   L"Windows Boot Manager");
+    Candidate->Priority = 0;
+  } else if (StriCmp (BaseName, L"grubaa64.efi") == 0 ||
+             StriCmp (BaseName, L"grub.efi") == 0) {
     UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
                    L"GRUB2");
-    Candidate->Priority = 0;
+    Candidate->Priority = 2;
   } else if (StriCmp (BaseName, L"BOOTAA64.EFI") == 0) {
     UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
                    L"UEFI removable-media loader");
-    Candidate->Priority = 1;
-  } else if (StriCmp (BaseName, L"bootmgfw.efi") == 0) {
-    UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
-                   L"Windows Boot Manager");
     Candidate->Priority = 2;
   } else {
     UnicodeSPrint (Candidate->Description, sizeof (Candidate->Description),
@@ -288,8 +290,8 @@ DiscoveryRegisterCandidates (
   UINTN Index;
   UINTN Other;
 
-  /* Stable insertion ordering: GRUB first, removable fallback second,
-     Windows Boot Manager third, then other valid ARM64 EFI applications. */
+  /* Windows first, then named alternate loaders, then other ARM64 EFI apps.
+     Insert from the end at BootOrder index zero to preserve this ordering. */
   for (Index = 1; Index < mEfiDiscoveryCandidateCount; ++Index) {
     EFI_DISCOVERY_CANDIDATE Current;
 
@@ -305,12 +307,14 @@ DiscoveryRegisterCandidates (
     CopyMem (&mEfiDiscoveryCandidates[Other], &Current, sizeof (Current));
   }
 
-  for (Index = 0; Index < mEfiDiscoveryCandidateCount; ++Index) {
+  for (Index = mEfiDiscoveryCandidateCount; Index > 0; --Index) {
     EFI_DEVICE_PATH_PROTOCOL *DevicePath;
+    UINTN CandidateIndex;
 
+    CandidateIndex = Index - 1;
     DevicePath = FileDevicePath (
-                   mEfiDiscoveryCandidates[Index].Handle,
-                   mEfiDiscoveryCandidates[Index].Path
+                   mEfiDiscoveryCandidates[CandidateIndex].Handle,
+                   mEfiDiscoveryCandidates[CandidateIndex].Path
                    );
     if (DevicePath == NULL) {
       continue;
@@ -318,7 +322,7 @@ DiscoveryRegisterCandidates (
 
     PlatformRegisterBootOption (
       DevicePath,
-      mEfiDiscoveryCandidates[Index].Description,
+      mEfiDiscoveryCandidates[CandidateIndex].Description,
       LOAD_OPTION_ACTIVE
       );
     FreePool (DevicePath);
@@ -434,6 +438,20 @@ PlatformRegisterOptionsAndKeys (
         )
 
     platform_bm.write_text(source, encoding="utf-8")
+
+    # The injected code uses explicit memory and allocation library classes.
+    inf = platform_bm.with_name("PlatformBootManagerLib.inf")
+    inf_source = inf.read_text(encoding="utf-8")
+    if "[LibraryClasses]" not in inf_source:
+        raise SystemExit(f"missing [LibraryClasses] in {inf}")
+    for library in ("BaseMemoryLib", "MemoryAllocationLib"):
+        if re.search(rf"(?m)^\\s*{library}\\s*$", inf_source) is None:
+            inf_source = inf_source.replace(
+                "[LibraryClasses]",
+                "[LibraryClasses]\\n  " + library,
+                1,
+            )
+    inf.write_text(inf_source, encoding="utf-8")
 
 
 def remove_legacy_grub_fv_registration(edk2: Path) -> None:
