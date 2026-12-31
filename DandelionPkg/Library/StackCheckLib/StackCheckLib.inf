@@ -1,0 +1,17 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = DandelionStackCheckLib
+  FILE_GUID                      = 9B9B0E0A-2E7B-4A3C-9C51-676500000021
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = StackCheckLib
+
+[Sources]
+  StackCheckLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[LibraryClasses]
+  BaseLib
