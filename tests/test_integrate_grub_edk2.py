@@ -7,6 +7,7 @@ from pathlib import Path
 from tools.grub_fv_audit import audit as audit_grub_fv
 from tools.integrate_grub_edk2 import (
     GRUB_GUID,
+    GRUB_INF,
     patch_bds,
     patch_fdf,
     resolve_active_fdf,
