@@ -96,7 +96,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          make -C BootShim clean all UEFI_BASE=0x10000000 UEFI_SIZE=0x1000
+          # Synthetic addresses are used only for the host-side structural audit; this is not a device build.
+          make -C BootShim clean all UEFI_BASE=0x10000000 UEFI_SIZE=0x1000 FB_BASE=0x20000000
           shim_size="$(cat BootShim/build/payload-offset.txt)"
           combined="$RUNNER_TEMP/bootshim-test.bin"
           cp BootShim/build/BootShim.bin "$combined"
