@@ -9,6 +9,7 @@
 
 [LibraryClasses]
   MtkGpioCoreLib|Library/MtkGpioCoreLib/MtkGpioCore.h
+  StackCheckLib|Include/Library/StackCheckLib.h
 
 [Protocols]
   gMtkGpioProtocolGuid = { 0x8e4f2b61, 0x8c5a, 0x4e6d, { 0x9a, 0x67, 0x65, 0x00, 0x00, 0x00, 0x01, 0x01 } }
