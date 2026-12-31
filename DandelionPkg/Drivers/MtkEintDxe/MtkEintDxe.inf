@@ -18,6 +18,7 @@
   DebugLib
   IoLib
   PcdLib
+  TimerLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
   UefiLib
