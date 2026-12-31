@@ -15,7 +15,6 @@ UEFI_BASE=0x50000000
 UEFI_COPY_SIZE=0x00200000
 UEFI_FD_SIZE=0x01000000
 FB_BASE=0x7EC50000
-GRUB_EFI_PATH="${GRUB_EFI_PATH:-}"
 
 FORK_DIR="$ROOT/vendor/edk2-blossom"
 for path in "$EDK2_DIR/edksetup.sh" "$EDK2_PLATFORMS_DIR/Platform/ARM" "$MKBOOTIMG_PY" \
@@ -29,13 +28,7 @@ cp -a "$FORK_DIR/MT6765Pkg" "$EDK2_DIR/MT6765Pkg"
 cp -a "$FORK_DIR/DandelionPkg" "$EDK2_DIR/DandelionPkg"
 cp "$FORK_DIR/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc"
 
-if [[ -z "$GRUB_EFI_PATH" || ! -s "$GRUB_EFI_PATH" ]]; then
-  echo "GRUB_EFI_PATH must point to the CI-built ARM64 BOOTAA64.EFI" >&2
-  exit 2
-fi
-mkdir -p "$OUT_DIR/grub-sd/EFI/BOOT"
-install -m 0644 "$GRUB_EFI_PATH" "$OUT_DIR/grub-sd/EFI/BOOT/BOOTAA64.EFI"
-python3 "$ROOT/tools/integrate_grub_edk2.py" --edk2 "$EDK2_DIR"
+python3 "$ROOT/tools/integrate_efi_discovery.py" --edk2 "$EDK2_DIR"
 
 (
   cd "$EDK2_DIR"
@@ -53,12 +46,9 @@ make -C "$ROOT/BootShim" clean all UEFI_BASE="$UEFI_BASE" UEFI_SIZE="$UEFI_COPY_
 FV_DIR="$EDK2_DIR/Build/MT6765Pkg/DEBUG_GCC5/FV"
 FV="$FV_DIR/MT6765PKG_UEFI.fd"
 FVMAIN="$FV_DIR/FVMAIN.Fv"
-GRUB_BINARY="$OUT_DIR/grub-sd/EFI/BOOT/BOOTAA64.EFI"
 [[ -s "$FV" ]] || { echo "firmware volume not found: $FV" >&2; exit 3; }
 [[ -s "$FVMAIN" ]] || { echo "inner firmware volume not found: $FVMAIN" >&2; exit 3; }
-[[ -s "$GRUB_BINARY" ]] || { echo "staged GRUB binary not found: $GRUB_BINARY" >&2; exit 3; }
 cp "$FVMAIN" "$OUT_DIR/FVMAIN.fv"
-cp "$GRUB_BINARY" "$OUT_DIR/Grub2.efi"
 find "$FV_DIR" -maxdepth 2 -type f -printf '%P %s bytes\\n' | sort
 for diagnostic in FVMAIN.Fv.txt FVMAIN.Fv.map FVMAIN.inf; do
   [[ -s "$FV_DIR/$diagnostic" ]] && cp "$FV_DIR/$diagnostic" "$OUT_DIR/$diagnostic"
@@ -85,9 +75,6 @@ PY
 )"
 cp "$ACTIVE_FDF" "$OUT_DIR/dandelion.fdf"
 cp "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc" "$OUT_DIR/dandelion.dsc"
-python3 "$ROOT/tools/grub_fv_audit.py" \
-  --efi "$GRUB_BINARY" \
-  --report "$OUT_DIR/grub-efi-audit.json"
 fv_size="$(stat -c '%s' "$FV")"
 expected_fd_size=$((UEFI_FD_SIZE))
 [[ "$fv_size" -eq "$expected_fd_size" ]] || {
