@@ -54,17 +54,22 @@ OUT_DIR="$PWD/out/dandelion" bash tools/build_grub_sd.sh
 The EDK2 workflow makes the GRUB build a prerequisite of the Dandelion firmware
 build and downloads the ARM64 EFI payload. The integration script reads
 `FLASH_DEFINITION` from the exact Dandelion platform DSC and edits that active
-FDF's `FV.FvMain` section (not the similarly named generic package FDF). It
-replaces the binary-INF entry with an explicit `FILE APPLICATION` FFS entry
-whose `SECTION PE32` points directly to `DandelionPkg/Grub2App/Grub2.efi`. This
-avoids relying on the binary-INF rule for this prebuilt EFI payload. The script
+FDF's `FV.FvMain` section (not a similarly named device-overlay or generic
+package FDF). It registers `DandelionPkg/Grub2App/Grub2App.inf` in the active
+DSC's `[Components.common]` section and adds the FDF entry
+`INF RuleOverride = BINARY DandelionPkg/Grub2App/Grub2App.inf`. The INF's
+`[Binaries.AARCH64]` entry supplies the staged `Grub2.efi`; GenFds then applies
+the fork's existing `UEFI_APPLICATION.BINARY` rule. This keeps the PE/COFF
+payload and its FFS metadata on the normal EDK2 binary-module path. The script
 also patches the fork's platform BDS registration so GRUB is sorted ahead of
 the recovery Shell.
 The Shell remains a separate firmware boot option. After GenFds completes,
 `tools/grub_fv_audit.py` checks that the GRUB FFS GUID exists in the generated
-inner `FVMAIN.Fv` and that the staged PE/COFF image targets AArch64. CI uploads
-the inner FV, GRUB EFI binary, and machine-readable audit report with the
-research boot image. This registration order is the
+inner `FVMAIN.Fv` and that the staged PE/COFF image targets AArch64. The build
+script archives the exact FDF selected by `FLASH_DEFINITION` (not a guessed
+path) so the artifact can be compared with the FV contents. CI uploads the
+inner FV, GRUB EFI binary, and machine-readable audit report with the research
+boot image. This registration order is the
 intended first-boot order; existing persistent BootOrder variables may require
 additional handling and must be checked on the actual device.
 
