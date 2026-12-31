@@ -32,28 +32,21 @@ def resolve_active_fdf(edk2: Path) -> Path:
     return fdf
 
 
-def patch_dsc(dsc: Path) -> None:
-    """Register the prebuilt GRUB binary INF with the active platform DSC."""
+def remove_dsc_registration(dsc: Path) -> None:
+    """Keep the prebuilt binary INF out of DSC Components; FDF owns FV inclusion."""
     source = dsc.read_text(encoding="utf-8")
-    component = re.compile(r"(?mi)^\[Components(?:\.common)?\][ \t]*$")
-    match = component.search(source)
-    entry = f"  {GRUB_INF}"
-    if re.search(r"(?mi)^[ \t]*" + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?$", source):
-        return
-    if match is None:
-        source = source.rstrip() + "\n\n[Components.common]\n" + entry + "\n"
-    else:
-        next_section = re.search(r"(?m)^\s*\[[^\]]+\]", source[match.end():])
-        insert_at = match.end() + (next_section.start() if next_section else len(source[match.end():]))
-        source = source[:insert_at].rstrip() + "\n" + entry + "\n" + source[insert_at:]
-    dsc.write_text(source, encoding="utf-8")
-    verified = dsc.read_text(encoding="utf-8")
-    if not re.search(r"(?mi)^[ \t]*" + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?$", verified):
-        raise SystemExit(f"GRUB binary INF was not registered in DSC Components: {dsc}")
+    entry = re.compile(
+        r"(?mi)^[ \t]*" + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?(?:\r?\n)?"
+    )
+    updated, count = entry.subn("", source)
+    if count:
+        dsc.write_text(updated, encoding="utf-8")
+    if entry.search(dsc.read_text(encoding="utf-8")):
+        raise SystemExit(f"GRUB binary INF must not be registered as a DSC component: {dsc}")
 
 
 def patch_fdf(fdf: Path) -> None:
-    """Register GRUB's binary INF in the active FV using the default application rule."""
+    """Register the prebuilt GRUB INF with the explicit EDK2 BINARY rule."""
     source = fdf.read_text(encoding="utf-8")
     section = re.compile(r"(?mis)^\[FV\.FVMAIN\][ \t]*\r?\n(.*?)(?=^\[FV\.|\Z)")
     match = section.search(source)
@@ -79,7 +72,7 @@ def patch_fdf(fdf: Path) -> None:
     if shell_line is None:
         raise SystemExit(f"expected Shell INF in [FV.FvMain] of {fdf}")
 
-    grub_entry = f"  INF {GRUB_INF}\n"
+    grub_entry = f"  INF RuleOverride = BINARY {GRUB_INF}\n"
     body = body[:shell_line.start()] + grub_entry + body[shell_line.start():]
     source = source[:match.start(1)] + body + source[match.end(1):]
     fdf.write_text(source, encoding="utf-8")
@@ -90,12 +83,12 @@ def patch_fdf(fdf: Path) -> None:
         raise SystemExit(f"[FV.FvMain] disappeared while patching {fdf}")
     body = active.group(1)
     entries = re.findall(
-        r"(?mi)^[ \t]*INF[ \t]+" + re.escape(GRUB_INF) + r"[ \t]*$",
+        r"(?mi)^[ \t]*INF[ \t]+RuleOverride[ \t]*=[ \t]*BINARY[ \t]+" + re.escape(GRUB_INF) + r"[ \t]*$",
         body,
     )
-    if len(entries) != 1 or direct_file.search(body) or "RuleOverride = BINARY" in body:
+    if len(entries) != 1 or direct_file.search(body):
         raise SystemExit(
-            f"expected exactly one default-rule GRUB INF entry in {fdf}"
+            f"expected exactly one BINARY-rule GRUB INF entry in {fdf}"
         )
 
 def patch_bds(platform_bm: Path) -> None:
@@ -194,10 +187,10 @@ def main() -> int:
     if not platform_bm.is_file():
         raise SystemExit(f"platform boot manager source not found: {platform_bm}")
 
-    patch_dsc(platform_dsc)
+    remove_dsc_registration(platform_dsc)
     patch_fdf(fdf)
     patch_bds(platform_bm)
-    print(f"GRUB binary INF registered in active FV through the default UEFI_APPLICATION rule ({fdf}) and ordered ahead of recovery Shell.")
+    print(f"GRUB binary INF registered in active FV through the explicit UEFI_APPLICATION.BINARY rule ({fdf}) and ordered ahead of recovery Shell.")
     return 0
 
 
