@@ -9,7 +9,6 @@ from tools.integrate_grub_edk2 import (
     GRUB_GUID,
     GRUB_INF,
     patch_bds,
-    patch_dsc,
     patch_fdf,
     resolve_active_fdf,
 )
@@ -38,20 +37,6 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(resolve_active_fdf(root), active_fdf)
 
-    def test_registers_binary_grub_in_dsc_components(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            dsc = Path(temporary) / "dandelion.dsc"
-            dsc.write_text(
-                "[Components.common]\n"
-                "  DandelionPkg/Grub2App/Grub2App.inf\n"
-                "  ShellPkg/Application/Shell/Shell.inf\n"
-            )
-            patch_dsc(dsc)
-            patch_dsc(dsc)
-            result = dsc.read_text()
-            self.assertEqual(result.count(GRUB_INF), 1)
-            self.assertIn("ShellPkg/Application/Shell/Shell.inf", result)
-
     def test_patches_only_active_fv_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as temporary:
             fdf = Path(temporary) / "dandelion.fdf"
@@ -64,9 +49,10 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
             patch_fdf(fdf)
             patch_fdf(fdf)
             text = fdf.read_text()
-            self.assertEqual(text.count(f"INF RuleOverride = BINARY {GRUB_INF}"), 1)
-            self.assertNotIn(f"FILE APPLICATION = {GRUB_GUID}", text)
-            self.assertNotIn(f"INF {GRUB_INF}", text.replace(f"INF RuleOverride = BINARY {GRUB_INF}", ""))
+            self.assertEqual(text.count(f"FILE APPLICATION = {GRUB_GUID}"), 1)
+            self.assertIn("SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi", text)
+            self.assertIn('SECTION UI = "GRUB2 Boot Menu"', text)
+            self.assertNotIn("RuleOverride = BINARY", text)
             self.assertIn("[FV.FVMAIN_COMPACT]", text)
             self.assertEqual(
                 text.split("[FV.FVMAIN_COMPACT]")[1].count(GRUB_GUID),
