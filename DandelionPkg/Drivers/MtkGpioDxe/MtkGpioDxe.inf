@@ -27,3 +27,6 @@
 
 [Pcd]
   gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress
+
+[Depex]
+  TRUE
