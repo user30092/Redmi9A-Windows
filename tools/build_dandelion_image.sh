@@ -33,7 +33,8 @@ if [[ -z "$GRUB_EFI_PATH" || ! -s "$GRUB_EFI_PATH" ]]; then
   echo "GRUB_EFI_PATH must point to the CI-built ARM64 BOOTAA64.EFI" >&2
   exit 2
 fi
-install -m 0644 "$GRUB_EFI_PATH" "$EDK2_DIR/DandelionPkg/Grub2App/Grub2.efi"
+mkdir -p "$OUT_DIR/grub-sd/EFI/BOOT"
+install -m 0644 "$GRUB_EFI_PATH" "$OUT_DIR/grub-sd/EFI/BOOT/BOOTAA64.EFI"
 python3 "$ROOT/tools/integrate_grub_edk2.py" --edk2 "$EDK2_DIR"
 
 (
@@ -52,7 +53,7 @@ make -C "$ROOT/BootShim" clean all UEFI_BASE="$UEFI_BASE" UEFI_SIZE="$UEFI_COPY_
 FV_DIR="$EDK2_DIR/Build/MT6765Pkg/DEBUG_GCC5/FV"
 FV="$FV_DIR/MT6765PKG_UEFI.fd"
 FVMAIN="$FV_DIR/FVMAIN.Fv"
-GRUB_BINARY="$EDK2_DIR/DandelionPkg/Grub2App/Grub2.efi"
+GRUB_BINARY="$OUT_DIR/grub-sd/EFI/BOOT/BOOTAA64.EFI"
 [[ -s "$FV" ]] || { echo "firmware volume not found: $FV" >&2; exit 3; }
 [[ -s "$FVMAIN" ]] || { echo "inner firmware volume not found: $FVMAIN" >&2; exit 3; }
 [[ -s "$GRUB_BINARY" ]] || { echo "staged GRUB binary not found: $GRUB_BINARY" >&2; exit 3; }
@@ -85,9 +86,8 @@ PY
 cp "$ACTIVE_FDF" "$OUT_DIR/dandelion.fdf"
 cp "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc" "$OUT_DIR/dandelion.dsc"
 python3 "$ROOT/tools/grub_fv_audit.py" \
-  --fv "$FVMAIN" \
   --efi "$GRUB_BINARY" \
-  --report "$OUT_DIR/grub-fv-audit.json"
+  --report "$OUT_DIR/grub-efi-audit.json"
 fv_size="$(stat -c '%s' "$FV")"
 expected_fd_size=$((UEFI_FD_SIZE))
 [[ "$fv_size" -eq "$expected_fd_size" ]] || {
