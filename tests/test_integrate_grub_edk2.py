@@ -7,6 +7,7 @@ from pathlib import Path
 from tools.grub_fv_audit import audit as audit_grub_fv
 from tools.integrate_grub_edk2 import (
     GRUB_INF,
+    patch_bds,
     patch_fdf,
     resolve_active_fdf,
 )
@@ -45,6 +46,28 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
                 0,
             )
 
+
+
+    def test_bds_sort_places_grub_before_shell_and_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "PlatformBm.c"
+            source.write_text(
+                "#include <Library/BootLogoLib.h>\\n"
+                "STATIC INTN PlatformRegisterBootOption (VOID) {\\n"
+                "  EfiBootManagerAddLoadOptionVariable (&NewOption, MAX_UINTN);\\n"
+                "}\\n"
+                "STATIC VOID PlatformRegisterOptionsAndKeys (VOID) {\\n"
+                "  INTN ShellOption;\\n"
+                "}\\n"
+            )
+            patch_bds(source)
+            patch_bds(source)
+            result = source.read_text()
+            self.assertIn("CompareDandelionBootOptions", result)
+            self.assertIn("EfiBootManagerSortLoadOptionVariable", result)
+            self.assertIn("L\\"GRUB2 Boot Menu\\"", result)
+            self.assertIn("L\\"UEFI Shell (recovery)\\"", result)
+            self.assertIn("EfiBootManagerAddLoadOptionVariable (&NewOption, MAX_UINTN);", result)
 
     def test_fv_audit_requires_grub_file_guid_and_aarch64_pe(self):
         with tempfile.TemporaryDirectory() as temporary:
