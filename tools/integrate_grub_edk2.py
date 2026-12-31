@@ -77,38 +77,62 @@ def patch_bds(platform_bm: Path) -> None:
         re.DOTALL,
     )
     new = (
+        "STATIC\nINTN\nEFIAPI\nCompareDandelionBootOptions (\n"
+        "  IN CONST VOID *Buffer1,\n"
+        "  IN CONST VOID *Buffer2\n"
+        "  )\n"
+        "{\n"
+        "  CONST EFI_BOOT_MANAGER_LOAD_OPTION *Option1 = Buffer1;\n"
+        "  CONST EFI_BOOT_MANAGER_LOAD_OPTION *Option2 = Buffer2;\n"
+        "  INTN Rank1 = 2;\n"
+        "  INTN Rank2 = 2;\n"
+        "  if (Option1->Description != NULL) {\n"
+        "    if (StrCmp (Option1->Description, L\\"GRUB2 Boot Menu\\") == 0) Rank1 = 0;\n"
+        "    else if (StrCmp (Option1->Description, L\\"UEFI Shell (recovery)\\") == 0) Rank1 = 1;\n"
+        "  }\n"
+        "  if (Option2->Description != NULL) {\n"
+        "    if (StrCmp (Option2->Description, L\\"GRUB2 Boot Menu\\") == 0) Rank2 = 0;\n"
+        "    else if (StrCmp (Option2->Description, L\\"UEFI Shell (recovery)\\") == 0) Rank2 = 1;\n"
+        "  }\n"
+        "  if (Rank1 != Rank2) return Rank1 - Rank2;\n"
+        "  if (Option1->OptionNumber < Option2->OptionNumber) return -1;\n"
+        "  if (Option1->OptionNumber > Option2->OptionNumber) return 1;\n"
+        "  return 0;\n"
+        "}\n\n"
         "STATIC\nVOID\nPlatformRegisterOptionsAndKeys (\n  VOID\n  )\n"
         "{\n"
         "  EFI_GUID Grub2FileGuid = {\n"
         "    0x6B4E2D9A, 0x6D41, 0x4F8E,\n"
         "    { 0x9B, 0x72, 0x4C, 0x8D, 0x2A, 0x9F, 0x61, 0x01 }\n"
         "  };\n"
-        "  // Register recovery first; GRUB is inserted at BootOrder index zero.\n"
         "  PlatformRegisterFvBootOption (\n"
         "    &gUefiShellFileGuid,\n"
-        "    L\"UEFI Shell (recovery)\",\n"
+        "    L\\"UEFI Shell (recovery)\\",\n"
         "    LOAD_OPTION_ACTIVE\n"
         "    );\n"
         "  PlatformRegisterFvBootOption (\n"
         "    &Grub2FileGuid,\n"
-        "    L\"GRUB2 Boot Menu\",\n"
+        "    L\\"GRUB2 Boot Menu\\",\n"
         "    LOAD_OPTION_ACTIVE\n"
+        "    );\n"
+        "  // Rebuild BootOrder so GRUB is first even if a stale variable existed.\n"
+        "  EfiBootManagerSortLoadOptionVariable (\n"
+        "    LoadOptionTypeBoot,\n"
+        "    CompareDandelionBootOptions\n"
         "    );\n"
         "}"
     )
     updated, count = old.subn(new, source, count=1)
     if count != 1:
-        # A previous invocation may already have patched the function.
-        if "GRUB2 Boot Menu" not in source or "UEFI Shell (recovery)" not in source:
-            raise SystemExit(f"could not locate PlatformRegisterOptionsAndKeys in {platform_bm}")
+        if (
+            "CompareDandelionBootOptions" not in source
+            or "GRUB2 Boot Menu" not in source
+            or "EfiBootManagerSortLoadOptionVariable" not in source
+        ):
+            raise SystemExit(
+                f"could not locate PlatformRegisterOptionsAndKeys in {platform_bm}"
+            )
         updated = source
-
-    append_call = "EfiBootManagerAddLoadOptionVariable (&NewOption, MAX_UINTN);"
-    prepend_call = "EfiBootManagerAddLoadOptionVariable (&NewOption, 0);"
-    if append_call in updated:
-        updated = updated.replace(append_call, prepend_call, 1)
-    elif prepend_call not in updated:
-        raise SystemExit(f"could not locate boot-option insertion point in {platform_bm}")
 
     platform_bm.write_text(updated, encoding="utf-8")
 
