@@ -51,8 +51,8 @@ def audit_source(source: str) -> dict:
 
     add(
         "MSDC0_BASE",
-        r"^\s*#define\s+MSDC0_BASE\s+0x[0-9A-Fa-f]+",
-        bool(re.search(r"^\s*#define\s+MSDC0_BASE\s+0x[0-9A-Fa-f]+", source, re.MULTILINE)),
+        r"^[ \t]*#define\s+MSDC0_BASE\s+0x[0-9A-Fa-f]+",
+        bool(re.search(r"^[ \t]*#define\s+MSDC0_BASE\s+0x[0-9A-Fa-f]+", source, re.MULTILINE)),
         "MSDC0_BASE is a numeric macro",
     )
     add(
