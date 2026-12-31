@@ -34,7 +34,7 @@ def resolve_active_fdf(edk2: Path) -> Path:
 
 def patch_fdf(fdf: Path) -> None:
     source = fdf.read_text(encoding="utf-8")
-    section = re.compile(r"(?mi)^\[FV\.FVMAIN\]\s*$(.*?)(?=^\[FV\.|\Z)")
+    section = re.compile(r"(?mi)^\[FV\.FVMAIN\][ \t]*\r?\n(.*?)(?=^\[FV\.|\Z)")
     match = section.search(source)
     if match is None:
         raise SystemExit(f"could not locate [FV.FvMain] in active FDF {fdf}")
