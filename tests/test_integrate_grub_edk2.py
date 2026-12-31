@@ -1,7 +1,10 @@
+import struct
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 
+from tools.grub_fv_audit import audit as audit_grub_fv
 from tools.integrate_grub_edk2 import (
     GRUB_INF,
     patch_fdf,
@@ -41,6 +44,24 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
                 text.split("[FV.FVMAIN_COMPACT]")[1].count(GRUB_INF),
                 0,
             )
+
+
+    def test_fv_audit_requires_grub_file_guid_and_aarch64_pe(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fv = root / "FVMAIN.Fv"
+            efi = root / "Grub2.efi"
+            guid = uuid.UUID("6B4E2D9A-6D41-4F8E-9B72-4C8D2A9F6101").bytes_le
+            fv.write_bytes(b"FVHDR_FVH" + guid)
+            pe = bytearray(0x80)
+            pe[:2] = b"MZ"
+            struct.pack_into("<I", pe, 0x3C, 0x40)
+            pe[0x40:0x44] = b"PE\\0\\0"
+            struct.pack_into("<H", pe, 0x44, 0xAA64)
+            efi.write_bytes(pe)
+            result = audit_grub_fv(fv, efi)
+            self.assertEqual(result["result"], "pass")
+            self.assertEqual(result["grub_pe_machine"], "0xaa64")
 
     def test_refuses_missing_active_fv(self):
         with tempfile.TemporaryDirectory() as temporary:
