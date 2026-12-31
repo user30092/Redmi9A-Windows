@@ -31,7 +31,7 @@ class EintContractTests(unittest.TestCase):
     def test_no_unvalidated_interrupt_dispatch_is_claimed(self):
         source = DRIVER.read_text(encoding="utf-8")
         self.assertIn("dispatch disabled", source)
-        self.assertIn("does not install CPU", source)
+        self.assertIn("Interrupt delivery is deliberately not enabled", source)
 
     def test_driver_is_packagable(self):
         self.assertTrue(INF.is_file())
