@@ -9,6 +9,7 @@ from tools.integrate_grub_edk2 import (
     GRUB_GUID,
     GRUB_INF,
     patch_bds,
+    patch_dsc,
     patch_fdf,
     resolve_active_fdf,
 )
@@ -27,6 +28,20 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
                 "  FLASH_DEFINITION = MT6765Pkg/Devices/dandelion.fdf\n"
             )
             self.assertEqual(resolve_active_fdf(root), active_fdf)
+
+    def test_removes_binary_grub_from_dsc_components(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            dsc = Path(temporary) / "dandelion.dsc"
+            dsc.write_text(
+                "[Components.common]\\n"
+                "  DandelionPkg/Grub2App/Grub2App.inf\\n"
+                "  ShellPkg/Application/Shell/Shell.inf\\n"
+            )
+            patch_dsc(dsc)
+            patch_dsc(dsc)
+            result = dsc.read_text()
+            self.assertNotIn(GRUB_INF, result)
+            self.assertIn("ShellPkg/Application/Shell/Shell.inf", result)
 
     def test_patches_only_active_fv_and_is_idempotent(self):
         with tempfile.TemporaryDirectory() as temporary:
