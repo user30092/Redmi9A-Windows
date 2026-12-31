@@ -51,16 +51,17 @@ OUT_DIR="$PWD/out/dandelion" bash tools/build_grub_sd.sh
 
 ## Firmware integration
 
-The EDK2 workflow makes the GRUB build a prerequisite of the Dandelion firmware
-build and downloads the ARM64 EFI payload. The integration script reads
-`FLASH_DEFINITION` from the exact Dandelion platform DSC and edits that active
-FDF's `FV.FvMain` section (not a similarly named device-overlay or generic
-package FDF). It inserts an explicit FDF `FILE APPLICATION` entry using the
-stable GRUB file GUID and a `SECTION PE32` that points directly at the staged
-`DandelionPkg/Grub2App/Grub2.efi`. This avoids depending on a binary INF rule
-that the pinned fork did not actually emit into `FVMAIN.inf`. The script also
-patches the fork's platform BDS registration so GRUB is sorted ahead of the
-recovery Shell.
+The EDK2 workflow builds the standalone ARM64 GRUB payload before the Dandelion
+firmware. The integration script reads `FLASH_DEFINITION` from the exact
+platform DSC and edits that active FDF's `FV.FvMain` section. It registers
+`DandelionPkg/Grub2App/Grub2App.inf` in the DSC's `[Components.common]`
+section and adds a plain `INF` entry to the active FV. The INF declares
+`Grub2.efi` as an AArch64 PE32 binary, allowing GenFds to apply the platform's
+standard `UEFI_APPLICATION` rule. This deliberately avoids the previously
+ineffective `BINARY` override and hand-authored FDF FILE entry. The script also
+patches platform BDS registration so GRUB is sorted ahead of the recovery
+Shell.
+
 The Shell remains a separate firmware boot option. After GenFds completes,
 `tools/grub_fv_audit.py` checks that the GRUB FFS GUID exists in the generated
 inner `FVMAIN.Fv` and that the staged PE/COFF image targets AArch64. The build
