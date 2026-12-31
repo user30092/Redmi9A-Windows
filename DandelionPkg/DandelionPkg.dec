@@ -39,3 +39,5 @@
 
   # AP EINT register window from MT6765 DT source; target runtime access remains unverified.
   gDandelionPkgTokenSpaceGuid.PcdMtkEintBaseAddress|0x1000B000|UINT64|0x00000017
+  # GIC SPI 171 from the uploaded dandelion base DTB: pinctrl@1000b000 interrupts = <0 0xab 4>.
+  gDandelionPkgTokenSpaceGuid.PcdMtkEintInterruptId|171|UINT32|0x00000018
