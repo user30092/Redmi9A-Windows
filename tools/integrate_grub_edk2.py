@@ -43,24 +43,28 @@ def main() -> int:
     platform_bm = args.edk2 / "MT6765Pkg" / "Library" / "PlatformBootManagerLib" / "PlatformBm.c"
     source = platform_bm.read_text(encoding="utf-8")
     old = re.compile(
-        r"STATIC\s+VOID\s+PlatformRegisterOptionsAndKeys\s*\(\s*VOID\s*\)\s*"
-        r"\{.*?\n\}",
+        r"STATIC\\s+VOID\\s+PlatformRegisterOptionsAndKeys\\s*\\(\\s*VOID\\s*\\)\\s*"
+        r"\\{.*?\\n\\}",
         re.DOTALL,
     )
     new = (
-        "STATIC\nVOID\nPlatformRegisterOptionsAndKeys (\n  VOID\n  )\n"
-        "{\n"
-        "  // Register GRUB first so a clean BootOrder prefers it.\n"
-        "  PlatformRegisterFvBootOption (\n"
-        f"    &((EFI_GUID){{ 0x6B4E2D9A, 0x6D41, 0x4F8E, {{ 0x9B, 0x72, 0x4C, 0x8D, 0x2A, 0x9F, 0x61, 0x01 }} }}),\n"
-        "    L\\"GRUB2 Boot Menu\\",\n"
-        "    LOAD_OPTION_ACTIVE\n"
-        "    );\n"
-        "  PlatformRegisterFvBootOption (\n"
-        "    &gUefiShellFileGuid,\n"
-        "    L\\"UEFI Shell (recovery)\\",\n"
-        "    LOAD_OPTION_ACTIVE\n"
-        "    );\n"
+        "STATIC\\nVOID\\nPlatformRegisterOptionsAndKeys (\\n  VOID\\n  )\\n"
+        "{\\n"
+        "  EFI_GUID Grub2FileGuid = {\\n"
+        "    0x6B4E2D9A, 0x6D41, 0x4F8E,\\n"
+        "    { 0x9B, 0x72, 0x4C, 0x8D, 0x2A, 0x9F, 0x61, 0x01 }\\n"
+        "  };\\n"
+        "  // GRUB is registered first; Shell remains the recovery option.\\n"
+        "  PlatformRegisterFvBootOption (\\n"
+        "    &Grub2FileGuid,\\n"
+        "    L\\\"GRUB2 Boot Menu\\\",\\n"
+        "    LOAD_OPTION_ACTIVE\\n"
+        "    );\\n"
+        "  PlatformRegisterFvBootOption (\\n"
+        "    &gUefiShellFileGuid,\\n"
+        "    L\\\"UEFI Shell (recovery)\\\",\\n"
+        "    LOAD_OPTION_ACTIVE\\n"
+        "    );\\n"
         "}"
     )
     updated, count = old.subn(new, source, count=1)
