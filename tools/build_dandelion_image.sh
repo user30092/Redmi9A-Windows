@@ -19,7 +19,7 @@ GRUB_EFI_PATH="${GRUB_EFI_PATH:-}"
 
 FORK_DIR="$ROOT/vendor/edk2-blossom"
 for path in "$EDK2_DIR/edksetup.sh" "$EDK2_PLATFORMS_DIR/Platform/ARM" "$MKBOOTIMG_PY" \
-            "$FORK_DIR/MT6765Pkg" "$FORK_DIR/blobs/dtb" "$FORK_DIR/blobs/initramfs"; do
+            "$FORK_DIR/MT6765Pkg" "$FORK_DIR/DandelionPkg" "$FORK_DIR/blobs/dtb" "$FORK_DIR/blobs/initramfs"; do
   [[ -e "$path" ]] || { echo "missing build input: $path" >&2; exit 2; }
 done
 
@@ -32,10 +32,7 @@ if [[ -z "$GRUB_EFI_PATH" || ! -s "$GRUB_EFI_PATH" ]]; then
   echo "GRUB_EFI_PATH must point to the CI-built ARM64 BOOTAA64.EFI" >&2
   exit 2
 fi
-python3 "$ROOT/tools/integrate_grub_edk2.py" \
-  --edk2 "$EDK2_DIR" \
-  --grub "$GRUB_EFI_PATH" \
-  --package-inf "$ROOT/DandelionPkg/Grub2App/Grub2App.inf"
+install -m 0644 "$GRUB_EFI_PATH" "$EDK2_DIR/DandelionPkg/Grub2App/Grub2.efi"
 
 (
   cd "$EDK2_DIR"
