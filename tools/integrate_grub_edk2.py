@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage GRUB in the platform's active FV and register it with platform BDS."""
+"""Register the standalone SD-card GRUB EFI application in the platform BDS."""
 from __future__ import annotations
 
 import argparse
@@ -7,159 +7,146 @@ from pathlib import Path
 import re
 import sys
 
-GRUB_INF = "DandelionPkg/Grub2App/Grub2App.inf"
-GRUB_GUID = "6B4E2D9A-6D41-4F8E-9B72-4C8D2A9F6101"
+GRUB_PATH = r"\\EFI\\BOOT\\BOOTAA64.EFI"
 
-
-def resolve_active_fdf(edk2: Path) -> Path:
-    """Resolve FLASH_DEFINITION from the actual platform DSC used by the build."""
-    dsc = edk2 / "MT6765Pkg" / "Devices" / "dandelion.dsc"
-    if not dsc.is_file():
-        raise SystemExit(f"platform DSC not found: {dsc}")
-    source = dsc.read_text(encoding="utf-8")
-    match = re.search(
-        r"(?mi)^\s*FLASH_DEFINITION\s*=\s*([^#\r\n]+)",
-        source,
-    )
-    if match is None:
-        raise SystemExit(f"FLASH_DEFINITION not found in {dsc}")
-    relative = Path(match.group(1).strip().replace(chr(92), "/"))
-    if relative.is_absolute() or ".." in relative.parts:
-        raise SystemExit(f"unsafe FLASH_DEFINITION path in {dsc}: {relative}")
-    fdf = edk2 / relative
-    if not fdf.is_file():
-        raise SystemExit(f"active FDF not found: {fdf}")
-    return fdf
-
-
-def remove_dsc_registration(dsc: Path) -> None:
-    """Keep the prebuilt binary INF out of DSC Components; FDF owns FV inclusion."""
-    source = dsc.read_text(encoding="utf-8")
-    entry = re.compile(
-        r"(?mi)^[ \t]*" + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?(?:\r?\n)?"
-    )
-    updated, count = entry.subn("", source)
-    if count:
-        dsc.write_text(updated, encoding="utf-8")
-    if entry.search(dsc.read_text(encoding="utf-8")):
-        raise SystemExit(f"GRUB binary INF must not be registered as a DSC component: {dsc}")
-
-
-def patch_fdf(fdf: Path) -> None:
-    """Register the prebuilt GRUB INF with the explicit EDK2 BINARY rule."""
-    source = fdf.read_text(encoding="utf-8")
-    section = re.compile(r"(?mis)^\[FV\.FVMAIN\][ \t]*\r?\n(.*?)(?=^\[FV\.|\Z)")
-    match = section.search(source)
-    if match is None:
-        raise SystemExit(f"could not locate [FV.FvMain] in active FDF {fdf}")
-
-    body = match.group(1)
-    inf_entry = re.compile(
-        r"(?mi)^[ \t]*INF(?:[ \t]+RULEOVERRIDE[ \t]*=[ \t]*BINARY)?[ \t]+"
-        + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?(?:\r?\n)?"
-    )
-    direct_file = re.compile(
-        r"(?mis)^[ \t]*FILE[ \t]+APPLICATION[ \t]*=[ \t]*"
-        + re.escape(GRUB_GUID) + r"[ \t]*\{.*?^[ \t]*\}[ \t]*\r?\n?"
-    )
-    body = inf_entry.sub("", body)
-    body = direct_file.sub("", body)
-
-    shell_line = re.search(
-        r"(?mi)^[ \t]*INF[ \t]+ShellPkg/Application/Shell/Shell\.inf[^\r\n]*",
-        body,
-    )
-    if shell_line is None:
-        raise SystemExit(f"expected Shell INF in [FV.FvMain] of {fdf}")
-
-    grub_entry = f"  INF RuleOverride = BINARY {GRUB_INF}\n"
-    body = body[:shell_line.start()] + grub_entry + body[shell_line.start():]
-    source = source[:match.start(1)] + body + source[match.end(1):]
-    fdf.write_text(source, encoding="utf-8")
-
-    verified = fdf.read_text(encoding="utf-8")
-    active = section.search(verified)
-    if active is None:
-        raise SystemExit(f"[FV.FvMain] disappeared while patching {fdf}")
-    body = active.group(1)
-    entries = re.findall(
-        r"(?mi)^[ \t]*INF[ \t]+RuleOverride[ \t]*=[ \t]*BINARY[ \t]+" + re.escape(GRUB_INF) + r"[ \t]*$",
-        body,
-    )
-    if len(entries) != 1 or direct_file.search(body):
-        raise SystemExit(
-            f"expected exactly one BINARY-rule GRUB INF entry in {fdf}"
-        )
 
 def patch_bds(platform_bm: Path) -> None:
     source = platform_bm.read_text(encoding="utf-8")
-    if "#include <Library/BaseLib.h>" not in source:
-        source = source.replace("#include <Library/BootLogoLib.h>", "#include <Library/BaseLib.h>\n#include <Library/BootLogoLib.h>", 1)
-    old = re.compile(
-        r"STATIC\s+VOID\s+PlatformRegisterOptionsAndKeys\s*\(\s*VOID\s*\)\s*"
-        r"\{.*?\n\}",
-        re.DOTALL,
-    )
-    new = (
-        "STATIC\nINTN\nEFIAPI\nCompareDandelionBootOptions (\n"
-        "  IN CONST VOID *Buffer1,\n"
-        "  IN CONST VOID *Buffer2\n"
-        "  )\n"
-        "{\n"
-        "  CONST EFI_BOOT_MANAGER_LOAD_OPTION *Option1 = Buffer1;\n"
-        "  CONST EFI_BOOT_MANAGER_LOAD_OPTION *Option2 = Buffer2;\n"
-        "  INTN Rank1 = 2;\n"
-        "  INTN Rank2 = 2;\n"
-        "  if (Option1->Description != NULL) {\n"
-        "    if (StrCmp (Option1->Description, L\"GRUB2 Boot Menu\") == 0) Rank1 = 0;\n"
-        "    else if (StrCmp (Option1->Description, L\"UEFI Shell (recovery)\") == 0) Rank1 = 1;\n"
-        "  }\n"
-        "  if (Option2->Description != NULL) {\n"
-        "    if (StrCmp (Option2->Description, L\"GRUB2 Boot Menu\") == 0) Rank2 = 0;\n"
-        "    else if (StrCmp (Option2->Description, L\"UEFI Shell (recovery)\") == 0) Rank2 = 1;\n"
-        "  }\n"
-        "  if (Rank1 != Rank2) return Rank1 - Rank2;\n"
-        "  if (Option1->OptionNumber < Option2->OptionNumber) return -1;\n"
-        "  if (Option1->OptionNumber > Option2->OptionNumber) return 1;\n"
-        "  return 0;\n"
-        "}\n\n"
-        "STATIC\nVOID\nPlatformRegisterOptionsAndKeys (\n  VOID\n  )\n"
-        "{\n"
-        "  EFI_GUID Grub2FileGuid = {\n"
-        "    0x6B4E2D9A, 0x6D41, 0x4F8E,\n"
-        "    { 0x9B, 0x72, 0x4C, 0x8D, 0x2A, 0x9F, 0x61, 0x01 }\n"
-        "  };\n"
-        "  PlatformRegisterFvBootOption (\n"
-        "    &gUefiShellFileGuid,\n"
-        "    L\"UEFI Shell (recovery)\",\n"
-        "    LOAD_OPTION_ACTIVE\n"
-        "    );\n"
-        "  PlatformRegisterFvBootOption (\n"
-        "    &Grub2FileGuid,\n"
-        "    L\"GRUB2 Boot Menu\",\n"
-        "    LOAD_OPTION_ACTIVE\n"
-        "    );\n"
-        "  // Rebuild BootOrder so GRUB is first even if a stale variable existed.\n"
-        "  EfiBootManagerSortLoadOptionVariable (\n"
-        "    LoadOptionTypeBoot,\n"
-        "    CompareDandelionBootOptions\n"
-        "    );\n"
-        "}"
-    )
-    if (
-        "CompareDandelionBootOptions" in source
-        and "EfiBootManagerSortLoadOptionVariable" in source
-        and "GRUB2 Boot Menu" in source
-    ):
-        updated = source
-    else:
-        updated, count = old.subn(new, source, count=1)
-        if count != 1:
-            raise SystemExit(
-                f"could not locate PlatformRegisterOptionsAndKeys in {platform_bm}"
-            )
+    include = "#include <Protocol/SimpleFileSystem.h>"
+    if include not in source:
+        anchor = "#include <Protocol/LoadedImage.h>"
+        if anchor not in source:
+            raise SystemExit(f"cannot find include insertion point in {platform_bm}")
+        source = source.replace(anchor, anchor + "\n" + include, 1)
 
-    platform_bm.write_text(updated, encoding="utf-8")
+    helper = r'''
+/*
+ * Register GRUB from any UEFI-visible filesystem. The executable remains on
+ * the SD card; it is deliberately not embedded in FVMAIN.
+ */
+STATIC
+VOID
+PlatformRegisterGrubFromSimpleFileSystems (
+  VOID
+  )
+{
+  EFI_STATUS                       Status;
+  EFI_HANDLE                       *Handles;
+  UINTN                            HandleCount;
+  UINTN                            Index;
+
+  Handles = NULL;
+  HandleCount = 0;
+  Status = gBS->LocateHandleBuffer (
+                  ByProtocol,
+                  &gEfiSimpleFileSystemProtocolGuid,
+                  NULL,
+                  &HandleCount,
+                  &Handles
+                  );
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_WARN, "GRUB: no UEFI filesystem handles: %r\\n", Status));
+    return;
+  }
+
+  for (Index = 0; Index < HandleCount; ++Index) {
+    EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *FileSystem;
+    EFI_FILE_PROTOCOL               *Root;
+    EFI_FILE_PROTOCOL               *GrubFile;
+    EFI_DEVICE_PATH_PROTOCOL        *DevicePath;
+
+    Root = NULL;
+    GrubFile = NULL;
+    DevicePath = NULL;
+    Status = gBS->HandleProtocol (
+                    Handles[Index],
+                    &gEfiSimpleFileSystemProtocolGuid,
+                    (VOID **)&FileSystem
+                    );
+    if (EFI_ERROR (Status)) {
+      continue;
+    }
+
+    Status = FileSystem->OpenVolume (FileSystem, &Root);
+    if (EFI_ERROR (Status) || Root == NULL) {
+      continue;
+    }
+
+    Status = Root->Open (
+                     Root,
+                     &GrubFile,
+                     L"\\EFI\\BOOT\\BOOTAA64.EFI",
+                     EFI_FILE_MODE_READ,
+                     0
+                     );
+    if (!EFI_ERROR (Status) && GrubFile != NULL) {
+      DevicePath = FileDevicePath (
+                     Handles[Index],
+                     L"\\EFI\\BOOT\\BOOTAA64.EFI"
+                     );
+      if (DevicePath != NULL) {
+        PlatformRegisterBootOption (
+          DevicePath,
+          L"GRUB2 (SD)",
+          LOAD_OPTION_ACTIVE
+          );
+        FreePool (DevicePath);
+        DEBUG ((DEBUG_INFO, "GRUB: registered SD-card EFI application\\n"));
+      }
+      GrubFile->Close (GrubFile);
+    }
+    Root->Close (Root);
+  }
+
+  if (Handles != NULL) {
+    FreePool (Handles);
+  }
+}
+'''
+    if "PlatformRegisterGrubFromSimpleFileSystems" not in source:
+        marker = re.search(
+            r"(?m)^STATIC\\s+VOID\\s+PlatformRegisterOptionsAndKeys\\s*\\(\\s*VOID\\s*\\)\\s*\\{.*?^\\}",
+            source,
+            re.DOTALL,
+        )
+        if marker is None:
+            raise SystemExit(f"cannot locate PlatformRegisterOptionsAndKeys in {platform_bm}")
+        replacement = helper + r'''
+STATIC
+VOID
+PlatformRegisterOptionsAndKeys (
+  VOID
+  )
+{
+  PlatformRegisterFvBootOption (
+    &gUefiShellFileGuid,
+    L"UEFI Shell (recovery)",
+    LOAD_OPTION_ACTIVE
+    );
+  PlatformRegisterGrubFromSimpleFileSystems ();
+}'''
+        source = source[:marker.start()] + replacement + source[marker.end():]
+    else:
+        source = re.sub(
+            r"(?m)^STATIC\\s+VOID\\s+PlatformRegisterOptionsAndKeys\\s*\\(\\s*VOID\\s*\\)\\s*\\{.*?^\\}",
+            '''STATIC
+VOID
+PlatformRegisterOptionsAndKeys (
+  VOID
+  )
+{
+  PlatformRegisterFvBootOption (
+    &gUefiShellFileGuid,
+    L"UEFI Shell (recovery)",
+    LOAD_OPTION_ACTIVE
+    );
+  PlatformRegisterGrubFromSimpleFileSystems ();
+}''',
+            source,
+            count=1,
+            flags=re.DOTALL,
+        )
+    platform_bm.write_text(source, encoding="utf-8")
 
 
 def main() -> int:
@@ -167,30 +154,17 @@ def main() -> int:
     parser.add_argument("--edk2", type=Path, required=True)
     args = parser.parse_args()
     edk2 = args.edk2.resolve()
-
-    fdf = resolve_active_fdf(edk2)
-    platform_dsc = edk2 / "MT6765Pkg" / "Devices" / "dandelion.dsc"
-    grub_inf = edk2 / GRUB_INF
-    grub_binary = edk2 / "DandelionPkg" / "Grub2App" / "Grub2.efi"
-    if not grub_inf.is_file():
-        raise SystemExit(f"GRUB binary INF not found: {grub_inf}")
-    inf_source = grub_inf.read_text(encoding="utf-8")
-    guid_match = re.search(r"(?mi)^\s*FILE_GUID\s*=\s*([0-9A-F-]+)", inf_source)
-    if guid_match is None or guid_match.group(1).upper() != GRUB_GUID:
-        raise SystemExit(f"GRUB INF FILE_GUID must match {GRUB_GUID}: {grub_inf}")
-    if not grub_binary.is_file() or grub_binary.stat().st_size == 0:
-        raise SystemExit(f"staged GRUB PE/COFF binary not found: {grub_binary}")
     platform_bm = (
         edk2 / "MT6765Pkg" / "Library" /
         "PlatformBootManagerLib" / "PlatformBm.c"
     )
     if not platform_bm.is_file():
         raise SystemExit(f"platform boot manager source not found: {platform_bm}")
-
-    remove_dsc_registration(platform_dsc)
-    patch_fdf(fdf)
     patch_bds(platform_bm)
-    print(f"GRUB binary INF registered in active FV through the explicit UEFI_APPLICATION.BINARY rule ({fdf}) and ordered ahead of recovery Shell.")
+    print(
+        "GRUB is configured as a standalone SD-card EFI application; "
+        "BDS registers \\EFI\\BOOT\\BOOTAA64.EFI on each UEFI filesystem."
+    )
     return 0
 
 
