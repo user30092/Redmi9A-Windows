@@ -1,0 +1,28 @@
+[Defines]
+  DSC_SPECIFICATION              = 0x0001001B
+  PLATFORM_NAME                  = DandelionGpioDxeBuild
+  PLATFORM_GUID                  = 9E5E0F6D-0A14-4C27-9F1A-6765A0000011
+  PLATFORM_VERSION               = 0.1
+  OUTPUT_DIRECTORY               = Build/DandelionGpioDxeBuild
+  SUPPORTED_ARCHITECTURES        = AARCH64
+  BUILD_TARGETS                  = DEBUG
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[PcdsFixedAtBuild]
+  gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress|0x10005000
+
+[LibraryClasses]
+  UefiDriverEntryPoint|MdePkg/Library/UefiDriverEntryPoint/UefiDriverEntryPoint.inf
+  UefiBootServicesTableLib|MdePkg/Library/UefiBootServicesTableLib/UefiBootServicesTableLib.inf
+  UefiLib|MdePkg/Library/UefiLib/UefiLib.inf
+  IoLib|MdePkg/Library/BaseIoLibIntrinsic/BaseIoLibIntrinsic.inf
+  PcdLib|MdePkg/Library/PeiDxeSmmPcdLib/PeiDxeSmmPcdLib.inf
+  DebugLib|MdePkg/Library/BaseDebugLibNull/BaseDebugLibNull.inf
+  BaseLib|MdePkg/Library/BaseLib/BaseLib.inf
+
+[Components]
+  DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf
