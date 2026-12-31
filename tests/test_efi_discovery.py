@@ -60,7 +60,7 @@ class EfiDiscoveryIntegrationTests(unittest.TestCase):
             self.assertIn("gEfiDiskIoProtocolGuid", result)
             self.assertIn("gEmbeddedMmcHostProtocolGuid", result)
             self.assertIn("EmbeddedPkg/EmbeddedPkg.dec", metadata)
-            self.assertIn("EFI devices: BlockIO=", result)
+            self.assertIn("EFI devices: MmcHost=", result)
             self.assertIn("LocateHandleBuffer", result)
             self.assertIn("DiscoveryScanDirectory", result)
             self.assertIn("EFI_DISCOVERY_MAX_DEPTH", result)
