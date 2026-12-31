@@ -59,6 +59,11 @@ GRUB_BINARY="$EDK2_DIR/DandelionPkg/Grub2App/Grub2.efi"
 cp "$FVMAIN" "$OUT_DIR/FVMAIN.fv"
 cp "$GRUB_BINARY" "$OUT_DIR/Grub2.efi"
 find "$FV_DIR" -maxdepth 2 -type f -printf '%P %s bytes\\n' | sort
+for diagnostic in FVMAIN.Fv.txt FVMAIN.Fv.map FVMAIN.inf; do
+  [[ -s "$FV_DIR/$diagnostic" ]] && cp "$FV_DIR/$diagnostic" "$OUT_DIR/$diagnostic"
+done
+cp "$EDK2_DIR/MT6765Pkg/Devices/dandelion.fdf" "$OUT_DIR/dandelion.fdf"
+cp "$EDK2_DIR/MT6765Pkg/Devices/dandelion.dsc" "$OUT_DIR/dandelion.dsc"
 python3 "$ROOT/tools/grub_fv_audit.py" \
   --fv "$FVMAIN" \
   --efi "$GRUB_BINARY" \
