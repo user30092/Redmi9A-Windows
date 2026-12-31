@@ -1,6 +1,6 @@
 #include <Uefi.h>
 #include <Library/UefiLib.h>
-#include "../..//Library/MtkGpioCoreLib/MtkGpioCore.h"
+#include "../../Library/MtkGpioCoreLib/MtkGpioCore.h"
 
 EFI_STATUS
 EFIAPI
@@ -25,7 +25,7 @@ UefiMain (
   }
 
   if (MtkGpioResolveField (174U, MtkGpioFieldMode, &Field) != 0 ||
-      Field.Offset != 0x0450U || Field.Bit != 0U || Field.Width != 4U) {
+      Field.Offset != 0x0450U || Field.Bit != 24U || Field.Width != 4U) {
     return EFI_COMPROMISED_DATA;
   }
 
