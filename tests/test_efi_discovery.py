@@ -16,6 +16,7 @@ class EfiDiscoveryIntegrationTests(unittest.TestCase):
         source = library / "PlatformBm.c"
         source.write_text(
             "#include <Protocol/LoadedImage.h>\n"
+            "#include <Protocol/DevicePath.h>\n"
             "STATIC\nINTN\nPlatformRegisterBootOption (\n"
             "  EFI_DEVICE_PATH_PROTOCOL *DevicePath,\n"
             "  CHAR16 *Description,\n"
