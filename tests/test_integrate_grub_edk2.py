@@ -63,7 +63,7 @@ PlatformRegisterOptionsAndKeys (
             self.assertIn('L"GRUB2 (SD)"', result)
             self.assertIn("PlatformRegisterFvBootOption", result)
             self.assertIn("PlatformRegisterGrubFromSimpleFileSystems ();", result)
-            self.assertEqual(result.count("PlatformRegisterGrubFromSimpleFileSystems (\\n  VOID"), 1)
+            self.assertEqual(len(re.findall(r"(?m)^PlatformRegisterGrubFromSimpleFileSystems\\s*\\(\\s*VOID\\s*\\)", result)), 1)
 
 
 if __name__ == "__main__":
