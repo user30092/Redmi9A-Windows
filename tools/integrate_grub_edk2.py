@@ -34,8 +34,7 @@ def main() -> int:
     fdf = args.edk2 / "MT6765Pkg" / "MT6765Pkg.fdf"
     replace_once(
         fdf,
-        r"(  # UEFI applications\s+INF ShellPkg/Application/Shell/Shell\.inf)",
-        r"  # GRUB2 is the primary boot UI; Shell remains available as recovery.\n"
+        r"(  INF ShellPkg/Application/Shell/Shell\.inf)",
         r"  INF DandelionPkg/Grub2App/Grub2App.inf\n\1",
         "FDF GRUB application insertion",
     )
@@ -54,20 +53,27 @@ def main() -> int:
         "    0x6B4E2D9A, 0x6D41, 0x4F8E,\n"
         "    { 0x9B, 0x72, 0x4C, 0x8D, 0x2A, 0x9F, 0x61, 0x01 }\n"
         "  };\n"
-        "  // GRUB is registered first; Shell remains the recovery option.\n"
-        "  PlatformRegisterFvBootOption (\n"
-        "    &Grub2FileGuid,\n"
-        "    L\"GRUB2 Boot Menu\",\n"
-        "    LOAD_OPTION_ACTIVE\n"
-        "    );\n"
+        "  // Insert Shell first, then GRUB at BootOrder position zero.\n"
         "  PlatformRegisterFvBootOption (\n"
         "    &gUefiShellFileGuid,\n"
         "    L\"UEFI Shell (recovery)\",\n"
         "    LOAD_OPTION_ACTIVE\n"
         "    );\n"
+        "  PlatformRegisterFvBootOption (\n"
+        "    &Grub2FileGuid,\n"
+        "    L\"GRUB2 Boot Menu\",\n"
+        "    LOAD_OPTION_ACTIVE\n"
+        "    );\n"
         "}"
     )
     updated, count = old.subn(new, source, count=1)
+    # Position zero prepends new FV entries. Register Shell first, then GRUB,
+    # so GRUB becomes the first BootOrder entry without deleting recovery.
+    updated = updated.replace(
+        "EfiBootManagerAddLoadOptionVariable (&NewOption, MAX_UINTN);",
+        "EfiBootManagerAddLoadOptionVariable (&NewOption, 0);",
+        1,
+    )
     if count != 1:
         raise SystemExit(f"could not locate PlatformRegisterOptionsAndKeys in {platform_bm}")
     platform_bm.write_text(updated, encoding="utf-8")
