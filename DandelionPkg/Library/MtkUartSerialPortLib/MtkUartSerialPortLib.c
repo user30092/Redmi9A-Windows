@@ -10,23 +10,23 @@ STATIC
 UINT32
 MtkUartMmioRead32(
     VOID *Context,
-    UINTN Address
+    uintptr_t Address
     )
 {
     (VOID)Context;
-    return MmioRead32(Address);
+    return MmioRead32((UINTN)Address);
 }
 
 STATIC
 VOID
 MtkUartMmioWrite32(
     VOID *Context,
-    UINTN Address,
+    uintptr_t Address,
     UINT32 Value
     )
 {
     (VOID)Context;
-    MmioWrite32(Address, Value);
+    MmioWrite32((UINTN)Address, Value);
 }
 
 STATIC
