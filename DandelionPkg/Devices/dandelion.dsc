@@ -43,3 +43,12 @@
   gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferPixelBpp|32
   gMT6765PkgTokenSpaceGuid.PcdMipiFrameBufferStride|2944
   gMT6765PkgTokenSpaceGuid.PcdMsdc0Base|0x11230000
+
+
+#
+# The fork's FDF includes this module in FVMAIN_COMPACT. EDK2 requires every
+# FDF-listed module to also be declared by the active DSC. Keep this explicit
+# in the Dandelion platform overlay rather than modifying the pinned upstream.
+#
+[Components.common]
+  MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
