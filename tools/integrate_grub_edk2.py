@@ -124,17 +124,18 @@ def patch_bds(platform_bm: Path) -> None:
         "    );\n"
         "}"
     )
-    updated, count = old.subn(new, source, count=1)
-    if count != 1:
-        if (
-            "CompareDandelionBootOptions" not in source
-            or "GRUB2 Boot Menu" not in source
-            or "EfiBootManagerSortLoadOptionVariable" not in source
-        ):
+    if (
+        "CompareDandelionBootOptions" in source
+        and "EfiBootManagerSortLoadOptionVariable" in source
+        and "GRUB2 Boot Menu" in source
+    ):
+        updated = source
+    else:
+        updated, count = old.subn(new, source, count=1)
+        if count != 1:
             raise SystemExit(
                 f"could not locate PlatformRegisterOptionsAndKeys in {platform_bm}"
             )
-        updated = source
 
     platform_bm.write_text(updated, encoding="utf-8")
 
