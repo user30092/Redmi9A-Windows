@@ -54,3 +54,6 @@
 [Components.common]
   MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
   DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf
+
+[LibraryClasses.common.DXE_DRIVER]
+  MtkPinctrlCoreLib|DandelionPkg/Library/MtkPinctrlCoreLib/MtkPinctrlCoreLib.inf
