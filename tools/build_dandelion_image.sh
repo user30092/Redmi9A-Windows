@@ -30,7 +30,7 @@ cp "$ROOT/DandelionPkg/Devices/dandelion.dsc" "$EDK2_DIR/MT6765Pkg/Devices/dande
 
 # The upstream FDF leaves its GPIO section empty. A DSC component alone is not
 # enough: the DXE image must explicitly package the GPIO and EINT drivers.
-python3 "$ROOT/tools/integrate_dandelion_drivers.py" \\
+python3 "$ROOT/tools/integrate_dandelion_drivers.py" \
   --fdf "$EDK2_DIR/MT6765Pkg/MT6765Pkg.fdf"
 
 python3 "$ROOT/tools/integrate_efi_discovery.py" --edk2 "$EDK2_DIR"
