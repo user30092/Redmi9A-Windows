@@ -40,9 +40,9 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
             patch_fdf(fdf)
             patch_fdf(fdf)
             text = fdf.read_text()
-            self.assertEqual(text.count(f"FILE APPLICATION = {GRUB_GUID}"), 1)
-            self.assertIn("SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi", text)
-            self.assertNotIn(GRUB_INF, text)
+            self.assertEqual(text.count(f"INF {GRUB_INF}"), 1)
+            self.assertNotIn(f"FILE APPLICATION = {GRUB_GUID}", text)
+            self.assertNotIn("SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi", text)
             self.assertIn("[FV.FVMAIN_COMPACT]", text)
             self.assertEqual(
                 text.split("[FV.FVMAIN_COMPACT]")[1].count(GRUB_GUID),
