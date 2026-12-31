@@ -480,7 +480,9 @@ def remove_legacy_grub_fv_registration(edk2: Path) -> None:
         skipping = False
         for line in lines:
             upper = line.strip().upper()
-            if not skipping and upper.startswith("FILE APPLICATION") and "GRUB2APP" in upper:
+            if (not skipping and upper.startswith("FILE APPLICATION") and
+                    ("GRUB2APP" in upper or
+                     "6B4E2D9A-6D41-4F8E-9B72-4C8D2A9F6101" in upper)):
                 skipping = True
                 if "}" in line:
                     skipping = False
