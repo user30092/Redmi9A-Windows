@@ -89,3 +89,8 @@ This is an independent experimental project and is not affiliated with Xiaomi, M
 ## Contributing
 
 Research claims should include links to primary sources, exact device/board identifiers and a clear distinction between confirmed facts, assumptions and unresolved questions. Do not submit fabricated hardware responses, placeholder drivers presented as functional, or untested flashing procedures.
+
+
+### MSDC1 register groundwork
+
+The first source-pinned EDK2 register contract and host-side tests are documented in [MSDC1_REGISTER_CONTRACT.md](docs/drivers/MSDC1_REGISTER_CONTRACT.md). This is register-definition groundwork only; no MSDC1 DXE host driver or hardware validation is claimed.
