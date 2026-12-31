@@ -7,11 +7,19 @@ HEADER = pathlib.Path(__file__).resolve().parents[1] / "DandelionPkg/Include/Lib
 
 
 def definitions():
-    text = HEADER.read_text(encoding="utf-8")
-    return {
-        name: int(value.rstrip("Uu"), 0)
-        for name, value in re.findall(r"^#define\\s+(MSDC1_[A-Z0-9_]+)\\s+\\(?((?:0x[0-9A-Fa-f]+|[0-9]+))U?\\)?", text, re.M)
-    }
+    result = {}
+    for line in HEADER.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^#define\s+(MSDC1_[A-Z0-9_]+)\s+(.+?)\s*$", line)
+        if not match:
+            continue
+        name, expression = match.groups()
+        expression = expression.split("/*", 1)[0].strip()
+        value = re.fullmatch(r"\(?\s*(0x[0-9A-Fa-f]+|[0-9]+)U?\s*(?:<<\s*([0-9]+))?\s*\)?", expression)
+        if value:
+            number = int(value.group(1), 0)
+            shift = int(value.group(2) or 0)
+            result[name] = number << shift
+    return result
 
 
 class Msdc1RegisterContractTests(unittest.TestCase):
@@ -57,6 +65,9 @@ class Msdc1RegisterContractTests(unittest.TestCase):
         self.assertEqual(self.regs["MSDC1_TOP_EMMC_CONTROL"], 0x00)
         self.assertEqual(self.regs["MSDC1_TOP_EMMC_CMD"], 0x04)
         self.assertEqual(self.regs["MSDC1_TOP_PAD_CTL0"], 0x08)
+
+    def test_every_expected_register_definition_was_parsed(self):
+        self.assertGreaterEqual(len(self.regs), 60)
 
 
 if __name__ == "__main__":
