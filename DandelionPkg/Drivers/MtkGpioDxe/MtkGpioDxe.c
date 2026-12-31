@@ -15,6 +15,7 @@
 #include <Library/UefiLib.h>
 
 #include <Protocol/MtkGpio.h>
+#include <Library/MtkPinctrlCoreLib.h>
 
 #define GPIO_DIR_OFFSET       0x0000U
 #define GPIO_DOUT_OFFSET      0x0100U
@@ -34,6 +35,212 @@ MtkGpioValidatePin (
 {
   return (Pin < MTK_GPIO_PIN_COUNT) ? EFI_SUCCESS : EFI_INVALID_PARAMETER;
 }
+
+
+STATIC
+UINTN
+MtkIocfgBaseAddress (
+  IN UINT8 Base
+  )
+{
+  switch (Base) {
+    case 1: return (UINTN)PcdGet64 (PcdMtkIocfgLtBaseAddress);
+    case 2: return (UINTN)PcdGet64 (PcdMtkIocfgLmBaseAddress);
+    case 3: return (UINTN)PcdGet64 (PcdMtkIocfgLbBaseAddress);
+    case 4: return (UINTN)PcdGet64 (PcdMtkIocfgBlBaseAddress);
+    case 5: return (UINTN)PcdGet64 (PcdMtkIocfgRrBaseAddress);
+    case 6: return (UINTN)PcdGet64 (PcdMtkIocfgRbBaseAddress);
+    case 7: return (UINTN)PcdGet64 (PcdMtkIocfgRtBaseAddress);
+    default: return 0;
+  }
+}
+
+STATIC
+EFI_STATUS
+MtkPinctrlReadField (
+  IN UINTN Pin,
+  IN MTK_PINCTRL_FIELD Field,
+  OUT UINT32 *Value
+  )
+{
+  MTK_PINCTRL_REGISTER_FIELD RegisterField;
+  UINTN Base;
+  UINT32 Mask;
+
+  if (Value == NULL) return EFI_INVALID_PARAMETER;
+  if (MtkPinctrlResolveField ((UINT32)Pin, Field, &RegisterField) != 0) return EFI_UNSUPPORTED;
+  Base = MtkIocfgBaseAddress (RegisterField.Base);
+  if (Base == 0) return EFI_UNSUPPORTED;
+  Mask = ((1U << RegisterField.Width) - 1U) << RegisterField.Bit;
+  EfiAcquireLock (&mGpioLock);
+  *Value = (MmioRead32 (Base + RegisterField.Offset) & Mask) >> RegisterField.Bit;
+  EfiReleaseLock (&mGpioLock);
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
+MtkPinctrlWriteField (
+  IN UINTN Pin,
+  IN MTK_PINCTRL_FIELD Field,
+  IN UINT32 Value
+  )
+{
+  MTK_PINCTRL_REGISTER_FIELD RegisterField;
+  UINTN Base;
+  UINT32 Mask;
+  UINT32 Register;
+
+  if (MtkPinctrlResolveField ((UINT32)Pin, Field, &RegisterField) != 0) return EFI_UNSUPPORTED;
+  if (Value >= (1U << RegisterField.Width)) return EFI_INVALID_PARAMETER;
+  Base = MtkIocfgBaseAddress (RegisterField.Base);
+  if (Base == 0) return EFI_UNSUPPORTED;
+  Mask = ((1U << RegisterField.Width) - 1U) << RegisterField.Bit;
+  EfiAcquireLock (&mGpioLock);
+  Register = MmioRead32 (Base + RegisterField.Offset);
+  Register = (Register & ~Mask) | ((Value << RegisterField.Bit) & Mask);
+  MmioWrite32 (Base + RegisterField.Offset, Register);
+  EfiReleaseLock (&mGpioLock);
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkGpioGetInputEnable (
+  IN MTK_GPIO_PROTOCOL *This, IN UINTN Pin, OUT BOOLEAN *Enabled
+  )
+{
+  UINT32 Value;
+  EFI_STATUS Status;
+  if (This != &mGpioProtocol || Enabled == NULL || EFI_ERROR (MtkGpioValidatePin (Pin))) return EFI_INVALID_PARAMETER;
+  Status = MtkPinctrlReadField (Pin, MtkPinFieldIes, &Value);
+  if (!EFI_ERROR (Status)) *Enabled = (Value != 0);
+  return Status;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkGpioSetInputEnable (
+  IN MTK_GPIO_PROTOCOL *This, IN UINTN Pin, IN BOOLEAN Enabled
+  )
+{
+  if (This != &mGpioProtocol || EFI_ERROR (MtkGpioValidatePin (Pin))) return EFI_INVALID_PARAMETER;
+  return MtkPinctrlWriteField (Pin, MtkPinFieldIes, Enabled ? 1U : 0U);
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkGpioGetSchmitt (
+  IN MTK_GPIO_PROTOCOL *This, IN UINTN Pin, OUT BOOLEAN *Enabled
+  )
+{
+  UINT32 Value;
+  EFI_STATUS Status;
+  if (This != &mGpioProtocol || Enabled == NULL || EFI_ERROR (MtkGpioValidatePin (Pin))) return EFI_INVALID_PARAMETER;
+  Status = MtkPinctrlReadField (Pin, MtkPinFieldSmt, &Value);
+  if (!EFI_ERROR (Status)) *Enabled = (Value != 0);
+  return Status;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkGpioSetSchmitt (
+  IN MTK_GPIO_PROTOCOL *This, IN UINTN Pin, IN BOOLEAN Enabled
+  )
+{
+  if (This != &mGpioProtocol || EFI_ERROR (MtkGpioValidatePin (Pin))) return EFI_INVALID_PARAMETER;
+  return MtkPinctrlWriteField (Pin, MtkPinFieldSmt, Enabled ? 1U : 0U);
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkGpioGetDriveStrengthRaw (
+  IN MTK_GPIO_PROTOCOL *This, IN UINTN Pin, OUT UINT8 *Value
+  )
+{
+  UINT32 FieldValue;
+  EFI_STATUS Status;
+  if (This != &mGpioProtocol || Value == NULL || EFI_ERROR (MtkGpioValidatePin (Pin))) return EFI_INVALID_PARAMETER;
+  Status = MtkPinctrlReadField (Pin, MtkPinFieldDrive, &FieldValue);
+  if (!EFI_ERROR (Status)) *Value = (UINT8)FieldValue;
+  return Status;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkGpioSetDriveStrengthRaw (
+  IN MTK_GPIO_PROTOCOL *This, IN UINTN Pin, IN UINT8 Value
+  )
+{
+  if (This != &mGpioProtocol || EFI_ERROR (MtkGpioValidatePin (Pin))) return EFI_INVALID_PARAMETER;
+  return MtkPinctrlWriteField (Pin, MtkPinFieldDrive, Value);
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkGpioGetBias (
+  IN MTK_GPIO_PROTOCOL *This, IN UINTN Pin,
+  OUT MTK_GPIO_BIAS *Bias, OUT UINT8 *Resistance
+  )
+{
+  UINT32 Pu, Pd, Pupd, R0, R1;
+  EFI_STATUS Status;
+  if (This != &mGpioProtocol || Bias == NULL || Resistance == NULL || EFI_ERROR (MtkGpioValidatePin (Pin))) return EFI_INVALID_PARAMETER;
+  Status = MtkPinctrlReadField (Pin, MtkPinFieldPu, &Pu);
+  if (!EFI_ERROR (Status)) {
+    Status = MtkPinctrlReadField (Pin, MtkPinFieldPd, &Pd);
+    if (EFI_ERROR (Status)) return Status;
+    if (Pu && Pd) return EFI_COMPROMISED_DATA;
+    *Bias = Pu ? MtkGpioBiasPullUp : (Pd ? MtkGpioBiasPullDown : MtkGpioBiasDisabled);
+    *Resistance = 0;
+    return EFI_SUCCESS;
+  }
+  Status = MtkPinctrlReadField (Pin, MtkPinFieldPupd, &Pupd);
+  if (EFI_ERROR (Status)) return Status;
+  Status = MtkPinctrlReadField (Pin, MtkPinFieldR0, &R0);
+  if (EFI_ERROR (Status)) return Status;
+  Status = MtkPinctrlReadField (Pin, MtkPinFieldR1, &R1);
+  if (EFI_ERROR (Status)) return Status;
+  *Bias = ((R0 | R1) == 0) ? MtkGpioBiasDisabled : (Pupd ? MtkGpioBiasPullDown : MtkGpioBiasPullUp);
+  *Resistance = (UINT8)(R0 | (R1 << 1));
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
+EFIAPI
+MtkGpioSetBias (
+  IN MTK_GPIO_PROTOCOL *This, IN UINTN Pin,
+  IN MTK_GPIO_BIAS Bias, IN UINT8 Resistance
+  )
+{
+  EFI_STATUS Status;
+  MTK_PINCTRL_REGISTER_FIELD Field;
+  if (This != &mGpioProtocol || EFI_ERROR (MtkGpioValidatePin (Pin)) ||
+      Bias > MtkGpioBiasPullDown || Resistance > 3U) return EFI_INVALID_PARAMETER;
+  if (MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldPu, &Field) == 0 &&
+      MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldPd, &Field) == 0) {
+    Status = MtkPinctrlWriteField (Pin, MtkPinFieldPu, Bias == MtkGpioBiasPullUp);
+    if (EFI_ERROR (Status)) return Status;
+    return MtkPinctrlWriteField (Pin, MtkPinFieldPd, Bias == MtkGpioBiasPullDown);
+  }
+  if (MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldPupd, &Field) != 0 ||
+      MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldR0, &Field) != 0 ||
+      MtkPinctrlResolveField ((UINT32)Pin, MtkPinFieldR1, &Field) != 0) return EFI_UNSUPPORTED;
+  Status = MtkPinctrlWriteField (Pin, MtkPinFieldPupd, Bias == MtkGpioBiasPullDown ? 1U : 0U);
+  if (EFI_ERROR (Status)) return Status;
+  Status = MtkPinctrlWriteField (Pin, MtkPinFieldR0, Bias == MtkGpioBiasDisabled ? 0U : (Resistance & 1U));
+  if (EFI_ERROR (Status)) return Status;
+  return MtkPinctrlWriteField (Pin, MtkPinFieldR1, Bias == MtkGpioBiasDisabled ? 0U : ((Resistance >> 1) & 1U));
+}
+
 
 STATIC
 UINTN
@@ -263,6 +470,14 @@ MtkGpioDxeEntryPoint (
   mGpioProtocol.SetDirection = MtkGpioSetDirection;
   mGpioProtocol.GetMode = MtkGpioGetMode;
   mGpioProtocol.SetMode = MtkGpioSetMode;
+  mGpioProtocol.GetInputEnable = MtkGpioGetInputEnable;
+  mGpioProtocol.SetInputEnable = MtkGpioSetInputEnable;
+  mGpioProtocol.GetSchmitt = MtkGpioGetSchmitt;
+  mGpioProtocol.SetSchmitt = MtkGpioSetSchmitt;
+  mGpioProtocol.GetDriveStrengthRaw = MtkGpioGetDriveStrengthRaw;
+  mGpioProtocol.SetDriveStrengthRaw = MtkGpioSetDriveStrengthRaw;
+  mGpioProtocol.GetBias = MtkGpioGetBias;
+  mGpioProtocol.SetBias = MtkGpioSetBias;
 
   Status = gBS->InstallProtocolInterface (
                   &mGpioHandle,
