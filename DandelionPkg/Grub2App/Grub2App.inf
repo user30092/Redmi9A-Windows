@@ -5,8 +5,6 @@
   MODULE_TYPE                    = UEFI_APPLICATION
   VERSION_STRING                 = 1.0
 
-[Sources]
-
 [Binaries.AARCH64]
   UEFI_APP|Grub2.efi
 
