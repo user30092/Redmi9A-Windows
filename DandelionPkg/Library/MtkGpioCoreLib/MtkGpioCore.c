@@ -23,7 +23,7 @@ MtkGpioResolveField (
   switch (Field) {
     case MtkGpioFieldMode:
       Result->Offset = 0x0300U + (Pin / 8U) * MTK_GPIO_BANK_STRIDE;
-      Result->Bit    = 0U;
+      Result->Bit    = (uint8_t)((Pin % 8U) * 4U);
       Result->Width  = 4U;
       return 0;
 
