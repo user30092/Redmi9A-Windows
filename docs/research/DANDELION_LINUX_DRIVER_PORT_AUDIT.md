@@ -19,8 +19,8 @@ The source is a maintained downstream Linux 4.19.325 tree for dandelion/MT6765. 
 
 | Subsystem | Linux reference | Board evidence | EDK2 direction | Confidence |
 |---|---|---|---|---|
-| GPIO / pinctrl | `pinctrl-mt6765.c`, `pinctrl-mtk-mt6765.h` | MT6765 pin descriptors, 179 GPIO indices (0–178) | Dandelion GPIO/pinmux DXE or library | SoC-level source confirmed; board wiring partial |
-| EINT | `mtk-eint.c` | `cust.dtsi` maps touch to PIO 0 and MSDC1 card detect to PIO 1 | GPIO interrupt/event support after GIC | Source and DT configuration found |
+| GPIO / pinctrl | `pinctrl-mt6765.c`, `pinctrl-mtk-mt6765.h` | MT6765 pin descriptors, 179 GPIO indices (0–178) | `MtkGpioDxe` + `MtkPinctrlCoreLib` implemented; hardware-unverified | SoC-level source confirmed; board wiring partial |
+| EINT | `mtk-eint.c` | `cust.dtsi` maps touch to PIO 0 and MSDC1 card detect to PIO 1 | `MtkEintDxe` controller-control protocol implemented; no GIC dispatch / EFI events | Source and DT configuration found |
 | GIC | `irq-gic.c`, `irq-mtk-sysirq.c` | MT6765 DT uses ARM GIC binding and MediaTek sysirq hierarchy | Reuse/enable compatible EDK2 ARM GIC support; audit MTK polarity layer | Architecture known; runtime UEFI IRQ state unverified |
 | Touch | `touchscreen.dtsi`, multiple vendor driver trees | SPI3 node; reset GPIO 174; IRQ GPIO 0; 720x1600 coordinate range in FocalTech block | SPI DXE + identified controller protocol + Absolute Pointer | Controller identity unresolved |
 | microSD | `mtk-sd.c` | MSDC1 is 4-bit SD; MSDC0 is non-removable 8-bit eMMC | MediaTek MSDC1 DXE + Block I/O | Strong DT evidence; hardware operation unverified |
@@ -42,7 +42,7 @@ The pin descriptor table covers GPIO indices 0 through 178. The source maps pin 
 
 ### EDK2 design
 
-Create a small hardware abstraction with explicit operations for:
+The repository now has a DXE GPIO protocol and a per-pin IOCFG field resolver. It exposes explicit operations for:
 - read input level;
 - set output level;
 - set direction;
@@ -67,7 +67,7 @@ Board DT configuration in `arch/arm64/boot/dts/mediatek/dandelion/cust.dtsi` inc
 - MSDC1 card detect: PIO 1, falling-edge interrupt;
 - additional EINT assignments for charger status, display TE, SIM hot-plug and PMIC.
 
-These are Linux Device Tree interrupt declarations, not proof that the same IRQ configuration is already active in UEFI. The EDK2 design needs an interrupt abstraction and a safe event/polling fallback where interrupt delivery is not available.
+These are Linux Device Tree interrupt declarations, not proof that the same IRQ configuration is already active in UEFI. The repository now has an EINT DXE controller-control protocol for trigger configuration, masking, acknowledgement, pending-state inspection and supported debounce. It deliberately does not claim CPU interrupt dispatch or EFI event delivery until GICv3 ownership and the MediaTek sysirq path are validated.
 
 ## 3. GIC and interrupt hierarchy
 
@@ -172,10 +172,10 @@ Implement only the transport actually required by the identified board devices. 
 
 1. **Read-only platform inventory:** extract exact GIC, GPIO, EINT, SPI, I2C and MSDC nodes from the final target DTB/DTBO. Record compatible strings, register ranges, interrupts, clocks, resets, regulators and pinctrl groups.
 2. **Interrupt foundation:** verify the EDK2 ARM GIC implementation against the target GIC node; keep device IRQs disabled until the handler path is understood.
-3. **GPIO/pinctrl:** build a register map from the MT6765 Linux pinctrl source and validate every base against the target FDT.
+3. **GPIO/pinctrl:** the DXE implementation and per-pin IOCFG field maps now exist; verify the register windows against the exact final target DTB before enabling board-specific pin changes.
 4. **MSDC1:** map controller resources and dependencies; only then implement a host-controller DXE driver and connect it to the generic SD/MMC stack.
 5. **SPI3 and touch identification:** determine the active touch IC, then implement the minimum SPI and controller protocol needed for absolute pointer input.
-6. **Board integration and CI:** add INF/DSC/FDF entries only for implemented drivers; add host-side tests for register-field calculations and static DT parsing. CI success must not be described as hardware validation.
+6. **Board integration and CI:** GPIO and EINT INF entries are declared in the DSC and injected into the active FV by `tools/integrate_dandelion_drivers.py`; CI success must not be described as hardware validation. See [driver status](../drivers/MT6765_GPIO_EINT_MSDC1_STATUS.md).
 
 ## 8. Open questions / blockers
 
