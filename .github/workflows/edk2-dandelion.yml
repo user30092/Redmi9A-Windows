@@ -90,6 +90,11 @@ jobs:
             ${{ runner.temp }}/dandelion-out/FVMAIN.fv
             ${{ runner.temp }}/dandelion-out/Grub2.efi
             ${{ runner.temp }}/dandelion-out/grub-fv-audit.json
+            ${{ runner.temp }}/dandelion-out/FVMAIN.Fv.txt
+            ${{ runner.temp }}/dandelion-out/FVMAIN.Fv.map
+            ${{ runner.temp }}/dandelion-out/FVMAIN.inf
+            ${{ runner.temp }}/dandelion-out/dandelion.fdf
+            ${{ runner.temp }}/dandelion-out/dandelion.dsc
           if-no-files-found: warn
           retention-days: 14
 
