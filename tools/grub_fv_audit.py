@@ -18,7 +18,7 @@ def audit(efi_path: Path) -> dict[str, object]:
     if len(efi) < 0x40 or efi[:2] != b"MZ":
         raise ValueError(f"{efi_path} is not a valid DOS/PE image")
     pe_offset = struct.unpack_from("<I", efi, 0x3C)[0]
-    if pe_offset + 24 > len(efi) or efi[pe_offset:pe_offset + 4] != b"PE\\0\\0":
+    if pe_offset + 24 > len(efi) or efi[pe_offset:pe_offset + 4] != b"PE\0\0":
         raise ValueError(f"{efi_path} has no valid PE signature")
     machine, sections, _, _, _, optional_size, characteristics = struct.unpack_from(
         "<HHIIIHH", efi, pe_offset + 4
@@ -61,7 +61,7 @@ def main() -> int:
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     result = audit(args.efi)
-    rendered = json.dumps(result, indent=2) + "\\n"
+    rendered = json.dumps(result, indent=2) + "\n"
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(rendered, encoding="utf-8")
