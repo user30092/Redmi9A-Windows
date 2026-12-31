@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tools.grub_fv_audit import audit as audit_grub_fv
 from tools.integrate_grub_edk2 import (
-    GRUB_INF,
+    GRUB_GUID,
     patch_bds,
     patch_fdf,
     resolve_active_fdf,
@@ -39,10 +39,12 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
             patch_fdf(fdf)
             patch_fdf(fdf)
             text = fdf.read_text()
-            self.assertEqual(text.count(GRUB_INF), 1)
+            self.assertEqual(text.count(f"FILE APPLICATION = {GRUB_GUID}"), 1)
+            self.assertIn("SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi", text)
+            self.assertNotIn(GRUB_INF, text)
             self.assertIn("[FV.FVMAIN_COMPACT]", text)
             self.assertEqual(
-                text.split("[FV.FVMAIN_COMPACT]")[1].count(GRUB_INF),
+                text.split("[FV.FVMAIN_COMPACT]")[1].count(GRUB_GUID),
                 0,
             )
 
