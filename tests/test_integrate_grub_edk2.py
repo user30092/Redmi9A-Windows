@@ -49,8 +49,8 @@ class GrubStandaloneIntegrationTests(unittest.TestCase):
             platform.mkdir(parents=True)
             dsc = platform / "dandelion.dsc"
             fdf = root / "MT6765Pkg" / "MT6765Pkg.fdf"
-            dsc.write_text("""[Components.common]\n  DandelionPkg/Grub2App/Grub2App.inf\n  Other/Keep.inf\n""")
-            fdf.write_text("""[FV.FVMAIN]\n  INF RuleOverride = BINARY DandelionPkg/Grub2App/Grub2App.inf\n  INF Other/Keep.inf\n""")
+            dsc.write_text("\n".join(["[Components.common]", "  DandelionPkg/Grub2App/Grub2App.inf", "  Other/Keep.inf", ""]))
+            fdf.write_text("\n".join(["[FV.FVMAIN]", "  INF RuleOverride = BINARY DandelionPkg/Grub2App/Grub2App.inf", "  INF Other/Keep.inf", ""]))
             remove_grub_fv_registration(root)
             self.assertNotIn("Grub2App.inf", dsc.read_text())
             self.assertNotIn("Grub2App.inf", fdf.read_text())
