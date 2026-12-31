@@ -1,0 +1,29 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MtkGpioDxe
+  FILE_GUID                      = 9E5E0F6D-0A14-4C27-9F1A-6765A0000010
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = MtkGpioDxeEntryPoint
+
+[Sources]
+  MtkGpioDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[LibraryClasses]
+  DebugLib
+  IoLib
+  PcdLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gMtkGpioProtocolGuid
+
+[Pcd]
+  gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress
