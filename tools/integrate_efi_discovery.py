@@ -431,9 +431,11 @@ PlatformRegisterDiscoveredEfiApplications (
                   );
   if (EFI_ERROR (Status)) {
     DEBUG ((DEBUG_WARN, "EFI discovery: no SimpleFileSystem handles: %r\n", Status));
+    Print (L"EFI scan: no filesystem handles (%r)\n", Status);
     return;
   }
 
+  mEfiDiscoveryVolumeCount = HandleCount;
   for (Index = 0; Index < HandleCount; ++Index) {
     EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *FileSystem;
     EFI_FILE_PROTOCOL               *Root;
@@ -465,8 +467,20 @@ PlatformRegisterDiscoveredEfiApplications (
 
   FreePool (Handles);
 
-  DEBUG ((DEBUG_INFO, "EFI discovery: found %u ARM64 EFI applications\n",
-          (UINT32)mEfiDiscoveryCandidateCount));
+  DEBUG ((DEBUG_INFO,
+    "EFI discovery: volumes=%u opened=%u entries=%u efi=%u valid=%u registered=%u\n",
+    (UINT32)mEfiDiscoveryVolumeCount,
+    (UINT32)mEfiDiscoveryOpenedVolumeCount,
+    (UINT32)mEfiDiscoveryFileEntryCount,
+    (UINT32)mEfiDiscoveryEfiFileCount,
+    (UINT32)mEfiDiscoveryValidApplicationCount,
+    (UINT32)mEfiDiscoveryCandidateCount));
+  Print (L"EFI scan: FS=%u opened=%u entries=%u .efi=%u ARM64-apps=%u\n",
+    (UINT32)mEfiDiscoveryVolumeCount,
+    (UINT32)mEfiDiscoveryOpenedVolumeCount,
+    (UINT32)mEfiDiscoveryFileEntryCount,
+    (UINT32)mEfiDiscoveryEfiFileCount,
+    (UINT32)mEfiDiscoveryValidApplicationCount);
   DiscoveryRegisterCandidates ();
 }
 '''
