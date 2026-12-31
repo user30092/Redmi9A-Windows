@@ -55,35 +55,35 @@ def patch_dsc(dsc: Path) -> None:
 def patch_fdf(fdf: Path) -> None:
     """Embed the prebuilt GRUB PE32 image using an explicit FDF FILE statement."""
     source = fdf.read_text(encoding="utf-8")
-    section = re.compile(r"(?mis)^\\[FV\\.FVMAIN\\][ \\t]*\\r?\\n(.*?)(?=^\\[FV\\.|\\Z)")
+    section = re.compile(r"(?mis)^\[FV\.FVMAIN\][ \t]*\r?\n(.*?)(?=^\[FV\.|\Z)")
     match = section.search(source)
     if match is None:
         raise SystemExit(f"could not locate [FV.FvMain] in active FDF {fdf}")
 
     body = match.group(1)
     inf_entry = re.compile(
-        r"(?mi)^[ \\t]*INF(?:[ \\t]+RULEOVERRIDE[ \\t]*=[ \\t]*BINARY)?[ \\t]+"
-        + re.escape(GRUB_INF) + r"[ \\t]*(?:#.*)?(?:\\r?\\n)?"
+        r"(?mi)^[ \t]*INF(?:[ \t]+RULEOVERRIDE[ \t]*=[ \t]*BINARY)?[ \t]+"
+        + re.escape(GRUB_INF) + r"[ \t]*(?:#.*)?(?:\r?\n)?"
     )
     direct_file = re.compile(
-        r"(?mis)^[ \\t]*FILE[ \\t]+APPLICATION[ \\t]*=[ \\t]*"
-        + re.escape(GRUB_GUID) + r"[ \\t]*\\{.*?^[ \\t]*\\}[ \\t]*\\r?\\n?"
+        r"(?mis)^[ \t]*FILE[ \t]+APPLICATION[ \t]*=[ \t]*"
+        + re.escape(GRUB_GUID) + r"[ \t]*\{.*?^[ \t]*\}[ \t]*\r?\n?"
     )
     body = inf_entry.sub("", body)
     body = direct_file.sub("", body)
 
     shell_line = re.search(
-        r"(?mi)^[ \\t]*INF[ \\t]+ShellPkg/Application/Shell/Shell\\.inf[^\\r\\n]*",
+        r"(?mi)^[ \t]*INF[ \t]+ShellPkg/Application/Shell/Shell\.inf[^\r\n]*",
         body,
     )
     if shell_line is None:
         raise SystemExit(f"expected Shell INF in [FV.FvMain] of {fdf}")
 
     grub_entry = (
-        f"  FILE APPLICATION = {GRUB_GUID} {{\\n"
-        "    SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi\\n"
-        "    SECTION UI = \\"GRUB2 Boot Menu\\"\\n"
-        "  }\\n"
+        f"  FILE APPLICATION = {GRUB_GUID} {{\n"
+        "    SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi\n"
+        "    SECTION UI = \"GRUB2 Boot Menu\"\n"
+        "  }\n"
     )
     body = body[:shell_line.start()] + grub_entry + body[shell_line.start():]
     source = source[:match.start(1)] + body + source[match.end(1):]
@@ -95,9 +95,9 @@ def patch_fdf(fdf: Path) -> None:
         raise SystemExit(f"[FV.FvMain] disappeared while patching {fdf}")
     body = active.group(1)
     entries = re.findall(
-        r"(?mis)^[ \\t]*FILE[ \\t]+APPLICATION[ \\t]*=[ \\t]*"
+        r"(?mis)^[ \t]*FILE[ \t]+APPLICATION[ \t]*=[ \t]*"
         + re.escape(GRUB_GUID)
-        + r"[ \\t]*\\{.*?SECTION[ \\t]+PE32[ \\t]*=[ \\t]*DandelionPkg/Grub2App/Grub2\\.efi.*?^[ \\t]*\\}",
+        + r"[ \t]*\{.*?SECTION[ \t]+PE32[ \t]*=[ \t]*DandelionPkg/Grub2App/Grub2\.efi.*?^[ \t]*\}",
         body,
     )
     if len(entries) != 1 or GRUB_INF in body:
@@ -183,17 +183,7 @@ def main() -> int:
     edk2 = args.edk2.resolve()
 
     fdf = resolve_active_fdf(edk2)
-    platform_dsc = edk2 / "MT6765Pkg" / "Devices" / "dandelion.dsc"
-    grub_inf = edk2 / GRUB_INF
     grub_binary = edk2 / "DandelionPkg" / "Grub2App" / "Grub2.efi"
-    if not grub_inf.is_file():
-        raise SystemExit(f"GRUB metadata INF not found: {grub_inf}")
-    inf_source = grub_inf.read_text(encoding="utf-8")
-    guid_match = re.search(r"(?mi)^\s*FILE_GUID\s*=\s*([0-9A-F-]+)", inf_source)
-    if guid_match is None or guid_match.group(1).upper() != GRUB_GUID:
-        raise SystemExit(
-            f"GRUB INF FILE_GUID must match {GRUB_GUID}: {grub_inf}"
-        )
     if not grub_binary.is_file() or grub_binary.stat().st_size == 0:
         raise SystemExit(f"staged GRUB PE/COFF binary not found: {grub_binary}")
     platform_bm = (
