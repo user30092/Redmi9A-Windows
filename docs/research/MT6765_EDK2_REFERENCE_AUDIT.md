@@ -188,3 +188,35 @@ The uploaded dandelion DTB's third reg tuple under /interrupt-controller@0c00000
 The generic upstream arm,gic-v3 binding describes the reg tuple order as GICD, GICR region(s), then optional GICC/GICH/GICV. This vendor DT therefore places an intpol/sysirq block in the third position where a generic reader might assume GICC. DandelionPkg must not copy that third tuple into an ACPI GICC entry. Treat the sysirq/polarity block as a separate MediaTek-specific controller resource, and only program it after register behavior is validated.
 
 The platform audit tool now reports whether the third tuple duplicates the standalone sysirq node, and a synthetic test covers this exact interpretation.
+
+## 9. Upstream snapshot pin and build-path verification
+
+The reference repository's current `master` was inspected at commit
+`debee5b0ff6f504ff2264cee980f95c5293b4fa6` (2023-09-26,
+"Add README"). This is an old, small reference tree rather than an actively
+maintained complete MTK firmware stack. The commit is useful as a reproducible
+source snapshot; the moving `master` branch should not be used as a build
+dependency.
+
+Its README specifies EDK2 branch `edk2-stable202302` with recursive
+submodules, plus `edk2-platforms`. Its build script selects
+`MT6765Pkg/Devices/roo.dsc`, creates the BootShim + firmware-volume payload,
+compresses it, and passes it to `mkbootimg` with Android boot header v2 and
+the bundled DTB/initramfs. The README reports UEFI Shell boot, while also
+explicitly noting that SimpleFbDxe is broken on the reference MediaTek
+framebuffer and that the framebuffer-backed serial console must be disabled
+to use the hardware UART path.
+
+**Integration decision:** keep this repository as a pinned, read-only
+reference for source comparison. Do not add its entire platform package as a
+submodule or copy its generated/bundled blobs into the dandelion firmware.
+Instead, port individual components into DandelionPkg only after checking
+their EDK2 API baseline, register assumptions, memory ownership, board
+identity, and licensing. The first implementation targets should be the
+BootShim packaging mechanics and generic platform scaffolding; target memory,
+CPU topology, GICv3, UART, framebuffer and ACPI must remain dandelion-specific.
+
+Pinned reference:
+- Repository: https://github.com/xiaomi-blossom-dev/edk2-mt6765
+- Commit: https://github.com/xiaomi-blossom-dev/edk2-mt6765/commit/debee5b0ff6f504ff2264cee980f95c5293b4fa6
+- README build baseline: EDK2 `edk2-stable202302`
