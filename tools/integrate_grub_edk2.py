@@ -154,29 +154,30 @@ def remove_grub_fv_registration(edk2: Path) -> None:
     """GRUB is a removable-media EFI app, never an EDK2 FV module."""
     dsc_candidates = list(edk2.glob("MT6765Pkg/**/*.dsc")) + list(edk2.glob("DandelionPkg/**/*.dsc"))
     for dsc in dsc_candidates:
-        source = dsc.read_text(encoding="utf-8")
-        updated, count = re.subn(
-            r"(?mi)^[ \\t]*[^#\\r\\n]*Grub2App\\.inf[^#\\r\\n]*(?:\\r?\\n|$)",
-            "",
-            source,
-        )
-        if count:
-            dsc.write_text(updated, encoding="utf-8")
+        lines = dsc.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept = [line for line in lines if "Grub2App.inf" not in line]
+        if len(kept) != len(lines):
+            dsc.write_text("".join(kept), encoding="utf-8")
 
-    # Remove legacy direct FFS entries too, including a complete FILE block.
     for fdf in edk2.glob("MT6765Pkg/**/*.fdf"):
-        source = fdf.read_text(encoding="utf-8")
-        source = re.sub(
-            r"(?mis)^[ \\t]*FILE[ \\t]+APPLICATION[ \\t]*=[^\\n]*\\{[^}]*Grub2App[^}]*\\}[ \\t]*\\r?\\n?",
-            "",
-            source,
-        )
-        source = re.sub(
-            r"(?mi)^[ \\t]*INF(?:[ \\t]+RuleOverride[ \\t]*=[^ \\t]+)?[ \\t]+[^\\r\\n]*Grub2App\\.inf[^\\r\\n]*(?:\\r?\\n|$)",
-            "",
-            source,
-        )
-        fdf.write_text(source, encoding="utf-8")
+        lines = fdf.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept = []
+        skipping_grub_file_block = False
+        for line in lines:
+            upper = line.strip().upper()
+            if not skipping_grub_file_block and upper.startswith("FILE APPLICATION") and "GRUB2APP" in upper:
+                skipping_grub_file_block = True
+                if "}" in line:
+                    skipping_grub_file_block = False
+                continue
+            if skipping_grub_file_block:
+                if "}" in line:
+                    skipping_grub_file_block = False
+                continue
+            if "Grub2App.inf" in line:
+                continue
+            kept.append(line)
+        fdf.write_text("".join(kept), encoding="utf-8")
 
 
 def main() -> int:
