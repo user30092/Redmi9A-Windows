@@ -1,29 +1,33 @@
 # Android boot kernel payload validation
 
-The Dandelion image builder concatenates the ARM64 BootShim and the 16 MiB
-EDK2 firmware volume. That combined file is supplied directly as the Android
-boot-image `kernel` component.
+The Dandelion image builder now follows the packaging used by the known-working
+`ajejdsn/edk2-blossom` v07 release:
 
-## Why the payload must remain uncompressed
+1. Build the BootShim with destination `0x50000000` and a 2 MiB copy
+   window, matching the upstream `build_bootshim.sh` arguments.
+2. Append the generated EDK2 firmware device image (FD), whose FDF container is
+   16 MiB.
+3. GZIP the concatenated BootShim + FD into the Android boot-image `kernel`
+   component.
+4. Include the fork's `blobs/initramfs` as the Android ramdisk and its
+   `blobs/dtb` as the DTB.
 
-The BootShim places the ARM64 Image-compatible header at the beginning of the
-combined payload. The Linux ARM64 Image magic (`ARM\\x64`) is expected at
-offset `0x38). Wrapping the payload in GZIP moves that header behind a GZIP
-stream header and means the bootloader does not receive the expected image
-header at byte zero.
+The v07 release notes explicitly say that the image did not start without the
+proper ramdisk and identify the ramdisk as coming from `alpican`. The
+user has since confirmed that the upstream v07 `boot-uefi.img` starts
+on their Redmi 9A. This is the first device-confirmed reference for this project.
 
-The build therefore does **not** gzip the BootShim/FV payload. The build-time
-audit checks that the file is large enough, does not begin with GZIP magic,
-and has the ARM64 Image magic at offset `0x38`.
+## Audit behavior
 
-## Important limitation
+`tools/boot_kernel_payload_audit.py` accepts either the uncompressed
+staging payload or its GZIP-wrapped kernel form. For GZIP input it decompresses
+the stream and verifies that the ARM64 Image magic `ARM\\x64` is at
+offset `0x38` in the decompressed data.
 
-This structural check does not prove that the target MediaTek LK accepts the
-image, uses the expected load address, or jumps to the BootShim. It also does
-not validate the custom use of the ARM64 Image header fields as BootShim
-parameters. Those details require source-level confirmation against the
-matching LK implementation or a safe, observable boot test. A successful CI
-build is not evidence of handset boot success.
+This is a structural check only. It does not prove that a newly built image is
+identical to upstream v07, that LK accepts it, or that UEFI/Windows runs. The
+upstream release is the working hardware baseline; this repository's rebuilt
+image still requires independent validation.
 
 ## Validation
 
@@ -31,5 +35,6 @@ Run:
 
 ```sh
 python3 tools/boot_kernel_payload_audit.py path/to/dandelion-uefi-payload.bin
+python3 tools/boot_kernel_payload_audit.py path/to/dandelion-uefi-kernel.gz
 python3 -m unittest tests.test_boot_kernel_payload_audit
 ```

@@ -6,7 +6,7 @@
 
 **ChatGPT-assembled experimental research project** exploring whether Windows 10 ARM64 can be booted and brought up on the Xiaomi Redmi 9A (codename dandelion, MediaTek Helio G25 / MT6762G).
 
-> **Status: research only — no working Windows port is currently claimed.** A bootloader-unlocked Android device is not automatically UEFI-capable, and Windows support requires platform firmware and drivers that are not known to exist for this device.
+> **Status: experimental UEFI baseline confirmed.** The user has successfully booted the upstream `ajejdsn/edk2-blossom` v07 image on a physical Redmi 9A. This confirms that the upstream UEFI baseline starts on this handset; it does not mean this repository's rebuilt image or Windows 10 ARM64 is working.
 
 ## Target device
 
@@ -69,7 +69,7 @@ No device flashing instructions will be considered validated until they are spec
 
 ## Current limitations
 
-- No confirmed UEFI port for this exact Redmi 9A configuration.
+- Upstream `ajejdsn/edk2-blossom` v07 has been reported booting on the user's Redmi 9A; this repository's rebuilt image is not yet device-verified.
 - No confirmed Windows-compatible display, touch, storage, power, audio, Wi-Fi, Bluetooth or GPU drivers.
 - Windows 10 ARM64 compatibility with the device's firmware and hardware is unproven.
 - 2 GB RAM and 32 GB eMMC impose significant practical constraints.
