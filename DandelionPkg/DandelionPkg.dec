@@ -12,7 +12,7 @@
 
 [LibraryClasses]
   MtkGpioCoreLib|Library/MtkGpioCoreLib/MtkGpioCore.h
-  MtkPinctrlCoreLib|Library/MtkPinctrlCoreLib/MtkPinctrlCore.h
+  MtkPinctrlCoreLib|Include/Library/MtkPinctrlCoreLib.h
   StackCheckLib|Include/Library/StackCheckLib.h
 
 [Protocols]
