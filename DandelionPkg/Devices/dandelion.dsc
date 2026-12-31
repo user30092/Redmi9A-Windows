@@ -14,8 +14,9 @@
 #
 # Redmi 9A / dandelion profile.
 # Values are carried over from ajejdsn/edk2-blossom's 2 GiB dandelion profile.
-# Keep the initial port single-core: the upstream fork documents broken
-# interrupt/SMP support. Do not enable more cores until GIC/PSCI is validated.
+# Keep the initial port single-core until SMP/PSCI are validated. The selected
+# ArmGicDxe includes GICv3 support; EINT parent routing is sourced from the
+# uploaded target DTB and uses the standard HardwareInterrupt protocol.
 #
 [PcdsFixedAtBuild.common]
   gArmTokenSpaceGuid.PcdSystemMemoryBase|0x40000000
@@ -45,6 +46,7 @@
   gMT6765PkgTokenSpaceGuid.PcdMsdc0Base|0x11230000
   gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress|0x10005000
   gDandelionPkgTokenSpaceGuid.PcdMtkEintBaseAddress|0x1000B000
+  gDandelionPkgTokenSpaceGuid.PcdMtkEintInterruptId|171
 
 
 #
