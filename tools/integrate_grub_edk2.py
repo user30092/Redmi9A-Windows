@@ -53,7 +53,7 @@ def patch_dsc(dsc: Path) -> None:
 
 
 def patch_fdf(fdf: Path) -> None:
-    """Embed the prebuilt GRUB PE32 image using an explicit FDF FILE statement."""
+    """Register GRUB's binary INF in the active FV using the default application rule."""
     source = fdf.read_text(encoding="utf-8")
     section = re.compile(r"(?mis)^\[FV\.FVMAIN\][ \t]*\r?\n(.*?)(?=^\[FV\.|\Z)")
     match = section.search(source)
@@ -79,12 +79,7 @@ def patch_fdf(fdf: Path) -> None:
     if shell_line is None:
         raise SystemExit(f"expected Shell INF in [FV.FvMain] of {fdf}")
 
-    grub_entry = (
-        f"  FILE APPLICATION = {GRUB_GUID} {{\n"
-        "    SECTION PE32 = DandelionPkg/Grub2App/Grub2.efi\n"
-        "    SECTION UI = \"GRUB2 Boot Menu\"\n"
-        "  }\n"
-    )
+    grub_entry = f"  INF {GRUB_INF}\n"
     body = body[:shell_line.start()] + grub_entry + body[shell_line.start():]
     source = source[:match.start(1)] + body + source[match.end(1):]
     fdf.write_text(source, encoding="utf-8")
@@ -95,14 +90,12 @@ def patch_fdf(fdf: Path) -> None:
         raise SystemExit(f"[FV.FvMain] disappeared while patching {fdf}")
     body = active.group(1)
     entries = re.findall(
-        r"(?mis)^[ \t]*FILE[ \t]+APPLICATION[ \t]*=[ \t]*"
-        + re.escape(GRUB_GUID)
-        + r"[ \t]*\{.*?SECTION[ \t]+PE32[ \t]*=[ \t]*DandelionPkg/Grub2App/Grub2\.efi.*?^[ \t]*\}",
+        r"(?mi)^[ \t]*INF[ \t]+" + re.escape(GRUB_INF) + r"[ \t]*$",
         body,
     )
-    if len(entries) != 1 or GRUB_INF in body:
+    if len(entries) != 1 or direct_file.search(body) or "RuleOverride = BINARY" in body:
         raise SystemExit(
-            f"expected exactly one direct GRUB APPLICATION FILE with PE32 section in {fdf}"
+            f"expected exactly one default-rule GRUB INF entry in {fdf}"
         )
 
 def patch_bds(platform_bm: Path) -> None:
@@ -183,7 +176,15 @@ def main() -> int:
     edk2 = args.edk2.resolve()
 
     fdf = resolve_active_fdf(edk2)
+    platform_dsc = edk2 / "MT6765Pkg" / "Devices" / "dandelion.dsc"
+    grub_inf = edk2 / GRUB_INF
     grub_binary = edk2 / "DandelionPkg" / "Grub2App" / "Grub2.efi"
+    if not grub_inf.is_file():
+        raise SystemExit(f"GRUB binary INF not found: {grub_inf}")
+    inf_source = grub_inf.read_text(encoding="utf-8")
+    guid_match = re.search(r"(?mi)^\s*FILE_GUID\s*=\s*([0-9A-F-]+)", inf_source)
+    if guid_match is None or guid_match.group(1).upper() != GRUB_GUID:
+        raise SystemExit(f"GRUB INF FILE_GUID must match {GRUB_GUID}: {grub_inf}")
     if not grub_binary.is_file() or grub_binary.stat().st_size == 0:
         raise SystemExit(f"staged GRUB PE/COFF binary not found: {grub_binary}")
     platform_bm = (
@@ -193,6 +194,7 @@ def main() -> int:
     if not platform_bm.is_file():
         raise SystemExit(f"platform boot manager source not found: {platform_bm}")
 
+    patch_dsc(platform_dsc)
     patch_fdf(fdf)
     patch_bds(platform_bm)
     print(f"GRUB APPLICATION FFS embedded directly in active FV ({fdf}) and registered ahead of recovery Shell.")
