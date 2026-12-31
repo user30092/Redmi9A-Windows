@@ -1,9 +1,9 @@
 /** @file
   MT6765 GPIO DXE driver.
 
-  Implements GPIO input/output, direction and pin mux using the MT6765
-  GPIO register windows described by the dandelion Linux pinctrl source.
-  It intentionally does not touch IOCFG pull/drive registers or EINT.
+  Implements GPIO input/output, direction, pin mux and MT6765 IOCFG
+  input-enable, Schmitt, bias and raw drive-strength configuration.
+  EINT remains a separate controller and is not published by this driver.
 **/
 #include <Uefi.h>
 
@@ -463,7 +463,7 @@ MtkGpioDxeEntryPoint (
   }
 
   EfiInitializeLock (&mGpioLock, TPL_NOTIFY);
-  mGpioProtocol.Revision = 0x00010000U;
+  mGpioProtocol.Revision = 0x00020000U;
   mGpioProtocol.Get = MtkGpioGet;
   mGpioProtocol.Set = MtkGpioSet;
   mGpioProtocol.GetDirection = MtkGpioGetDirection;
