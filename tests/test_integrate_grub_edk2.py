@@ -29,18 +29,17 @@ class GrubFirmwareIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(resolve_active_fdf(root), active_fdf)
 
-    def test_removes_binary_grub_from_dsc_components(self):
+    def test_keeps_binary_grub_declared_in_dsc_components(self):
         with tempfile.TemporaryDirectory() as temporary:
             dsc = Path(temporary) / "dandelion.dsc"
             dsc.write_text(
                 "[Components.common]\n"
-                "  DandelionPkg/Grub2App/Grub2App.inf\n"
                 "  ShellPkg/Application/Shell/Shell.inf\n"
             )
             patch_dsc(dsc)
             patch_dsc(dsc)
             result = dsc.read_text()
-            self.assertNotIn(GRUB_INF, result)
+            self.assertEqual(result.count(GRUB_INF), 1)
             self.assertIn("ShellPkg/Application/Shell/Shell.inf", result)
 
     def test_patches_only_active_fv_and_is_idempotent(self):
