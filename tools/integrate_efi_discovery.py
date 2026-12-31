@@ -133,7 +133,7 @@ DiscoveryStringEqualInsensitive (
   IN CONST CHAR16 *Right
   )
 {
-  while ((*Left != L'\\0') && (*Right != L'\\0')) {
+  while ((*Left != L'\0') && (*Right != L'\0')) {
     if (DiscoveryToLower (*Left) != DiscoveryToLower (*Right)) {
       return FALSE;
     }
@@ -142,7 +142,7 @@ DiscoveryStringEqualInsensitive (
     ++Right;
   }
 
-  return (*Left == L'\\0') && (*Right == L'\\0');
+  return (*Left == L'\0') && (*Right == L'\0');
 }
 
 STATIC
