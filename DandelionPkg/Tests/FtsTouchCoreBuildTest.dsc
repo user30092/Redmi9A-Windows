@@ -18,6 +18,7 @@
   PcdLib|MdePkg/Library/BasePcdLibNull/BasePcdLibNull.inf
   UefiBootServicesTableLib|MdePkg/Library/UefiBootServicesTableLib/UefiBootServicesTableLib.inf
   UefiDriverEntryPoint|MdePkg/Library/UefiDriverEntryPoint/UefiDriverEntryPoint.inf
+  StackCheckLib|DandelionPkg/Library/StackCheckLib/StackCheckLib.inf
   FtsTouchCoreLib|DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCoreLib.inf
 
 [Components]
