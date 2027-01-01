@@ -70,10 +70,6 @@ class Msdc1RegisterContractTests(unittest.TestCase):
         self.assertGreaterEqual(len(self.regs), 60)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Msdc1BoardContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -94,3 +90,40 @@ class Msdc1BoardContractTests(unittest.TestCase):
     def test_active_device_tree_is_not_assumed(self):
         self.assertIn("not proof that the same properties are present", self.text)
         self.assertIn("No matching binary DTB/DTBO is currently tracked", self.text)
+
+
+class Msdc1ClockPowerContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        doc = pathlib.Path(__file__).resolve().parents[1] / "docs/drivers/MSDC1_CLOCK_POWER_CONTRACT.md"
+        cls.text = doc.read_text(encoding="utf-8")
+
+    def test_clock_provider_ids_are_not_register_offsets(self):
+        for token in ("CLK_IFR_MSDC1_SRC = 77 (0x4d)", "CLK_IFR_MSDC1 = 29 (0x1d)",
+                      "MSDC1_CLKSRC_200MHZ = 2", "not the numeric parent index"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.text)
+
+    def test_topckgen_mux_layout_and_parent_list_are_documented(self):
+        for token in ("CLK_CFG_3", "`0x70`", "shift 16, width 3", "bit 23",
+                      "CLK_CFG_UPDATE", "update bit", "`univpll2_d2`"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.text)
+
+    def test_linux_msdс1_does_not_reprogram_parent(self):
+        self.assertIn("does **not** call `clk_set_parent()` or `clk_set_rate()`", self.text)
+        self.assertIn("refuses PLL-source switching", self.text)
+
+    def test_vmch_and_vmc_are_separate_and_voltage_switch_is_explicit(self):
+        for token in ("VMCH", "VMC", "2.9 V, 3.0 V, and 3.3 V",
+                      "VQMMC/VMC", "1.8 V", "not interchangeable"):
+            with self.subTest(token=token):
+                self.assertIn(token, self.text)
+
+    def test_pmic_registers_are_not_cpu_mmio(self):
+        self.assertIn("not CPU physical MMIO addresses", self.text)
+        self.assertIn("PWRAP transport", self.text)
+
+
+if __name__ == "__main__":
+    unittest.main()
