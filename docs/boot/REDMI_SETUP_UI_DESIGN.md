@@ -170,3 +170,8 @@ The first code milestone should be a read-only Main page and a real category she
 6. host-side checks for form identifiers, string references, and the absence of unsupported writable questions.
 
 Boot, Security, Advanced and Save & Exit pages can be added incrementally once their underlying services and action semantics are implemented. The HII package being present in FV is not sufficient evidence that the page is reachable; CI must verify both module inclusion and the intended invocation path.
+
+
+## Implementation evidence reference
+
+The pinned platform's existing HII Database, DisplayEngine, SetupBrowser and UiApp modules, plus the Boot Manager Menu key path, are documented in [REDMI_SETUP_STACK_AUDIT.md](REDMI_SETUP_STACK_AUDIT.md). That audit distinguishes generic EDK2 UI components from a Dandelion-owned formset, which remains unimplemented.
