@@ -38,8 +38,8 @@ class RedmiSetupStackAuditTest(unittest.TestCase):
 
     def test_redmi_formset_status_is_evidence_bounded(self):
         self.assertIn("Dandelion-owned HII formset | Implemented; FV/runtime validation pending", self.audit)
-        self.assertIn("Custom Redmi Main page | Not implemented", self.audit)
-        self.assertIn("Touchscreen Setup navigation | Not implemented", self.audit)
+        self.assertIn("Custom Redmi Main page | Read-only HII page implemented; runtime display pending", self.audit)
+        self.assertIn("UiApp external REF navigation | Integrated by build-time patcher; runtime resolution pending", self.audit)
 
     def test_design_doc_and_readme_link_to_stack_audit(self):
         self.assertIn("REDMI_SETUP_STACK_AUDIT.md", self.design)
