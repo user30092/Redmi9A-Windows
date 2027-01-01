@@ -130,3 +130,19 @@ The pinned Linux FIFO function has a nontrivial discrepancy: it sets `mdata->xfe
 Do not silently “correct” this in the UEFI port or assume the Linux code is safe for an unaligned 67-byte FIFO transfer. Before selecting a FIFO preload policy, establish the actual hardware TX FIFO capacity/overflow behavior from the MT6765 controller documentation or a trustworthy register-level implementation, and inspect the target kernel's runtime DMA alignment/path. The portable core currently models only the intended 32-byte packet bookkeeping; it does not validate this Linux preload behavior.
 
 This finding also means the earlier statement that a 67-byte transfer is safely supported by three FIFO packets is only a packet-sequencing observation, not proof that the Linux initial preload or a future UEFI implementation is correct.
+
+
+## EDK2 SPI stack call-path details (pinned upstream revision)
+
+A direct source read of the pinned EDK2 revision refines the integration contract:
+
+- `MdeModulePkg/Bus/Spi/SpiHc/SpiHcDxe.c` allocates `EFI_SPI_HC_PROTOCOL`, obtains controller attributes/frame mask/maximum transfer size from `GetPlatformSpiHcDetails()`, and installs the host protocol plus the controller device path.
+- `MdeModulePkg/Bus/Spi/SpiHc/SpiHc.c` is a platform shim: `ChipSelect()`, `Clock()` and `Transaction()` forward to `PlatformSpiHcChipSelect()`, `PlatformSpiHcClock()` and `PlatformSpiHcTransaction()`. The generic module does not implement MediaTek MMIO/FIFO behavior.
+- `MdeModulePkg/Bus/Spi/SpiBus/SpiBusDxe.c` locates both protocols and creates each SPI-I/O child only when the controller path exactly matches a configured `EFI_SPI_BUS.ControllerPath`.
+- `SpiBus.c` performs clock setup, asserts CS, calls the HC transaction callback, and deasserts CS only after the callback returns success.
+
+Important error-path consequence: the generic bus code returns immediately when `EFI_SPI_HC_PROTOCOL.Transaction()` reports an error. It does not execute its normal CS-deassert call on that path. The future MTK SPI3 transaction implementation must therefore guarantee controller/CS cleanup on every failure path before returning an error; otherwise a timeout or FIFO fault can leave the NVT peripheral selected.
+
+The SPI HC protocol header explicitly documents `ChipSelect`, `Clock` and `Transaction` as TPL_NOTIFY callbacks. The transaction callback is synchronous from the caller's perspective, even though its documentation describes waiting for hardware completion. Do not call `WaitForEvent()` from this callback: that service requires TPL_APPLICATION. A bounded polling implementation is a candidate only after selecting and validating a monotonic timer source usable at TPL_NOTIFY. This is a design constraint, not yet an implemented completion mechanism.
+
+These findings are based on the exact pinned EDK2 source paths above, not on assumptions about how a generic host controller should behave.
