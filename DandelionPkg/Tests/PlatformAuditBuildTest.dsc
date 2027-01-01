@@ -18,7 +18,6 @@
   gArmTokenSpaceGuid.PcdGicDistributorBase|0x0C000000
   gArmTokenSpaceGuid.PcdGicRedistributorsBase|0x0C100000
   gArmTokenSpaceGuid.PcdGicInterruptInterfaceBase|0x00000000
-  gArmTokenSpaceGuid.PcdArmGicV3WithV2Legacy|FALSE
 
 [LibraryClasses]
   ArmLib|ArmPkg/Library/ArmLib/ArmBaseLib.inf
