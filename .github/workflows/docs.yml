@@ -75,7 +75,6 @@ jobs:
             tests/test_redmi_setup_active_profile.py
             tests/test_redmi_setup_rendering_audit.py
             tests/test_dandelion_setup_integration.py
-            tests/test_dandelion_setup_integration.py
             DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.c
             DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf
             DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupVfr.vfr
