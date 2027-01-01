@@ -59,6 +59,14 @@ jobs:
             docs/drivers/TOUCH_DRIVER_ARCHITECTURE.md
             docs/drivers/MT6765_SPI3_HOST_AUDIT.md
             docs/drivers/MT6765_SPI3_CLOCK.md
+            docs/drivers/DANDELION_MEMORY_MAP.md
+            DandelionPkg/Include/Library/DandelionMemoryMapCore.h
+            DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCore.c
+            DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCoreLib.inf
+            DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.c
+            DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.inf
+            tests/c/test_dandelion_memory_map_core.c
+            tests/test_dandelion_memory_map_integration.py
             DandelionPkg/Include/Library/MtkSpi3ClockCore.h
             DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCore.c
             DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCoreLib.inf
@@ -159,6 +167,16 @@ jobs:
             tests/c/test_mtk_spi3_clock_core.c \
             -o "$RUNNER_TEMP/test_mtk_spi3_clock_core"
           "$RUNNER_TEMP/test_mtk_spi3_clock_core"
+      - name: Build and run portable Dandelion memory map core tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -IDandelionPkg/Include \
+            DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCore.c \
+            tests/c/test_dandelion_memory_map_core.c \
+            -o "$RUNNER_TEMP/test_dandelion_memory_map_core"
+          "$RUNNER_TEMP/test_dandelion_memory_map_core"
       - name: Build and run portable FocalTech touch core tests
         shell: bash
         run: |
