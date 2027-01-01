@@ -31,6 +31,17 @@
   gArmPlatformTokenSpaceGuid.PcdCoreCount|1
   gArmPlatformTokenSpaceGuid.PcdClusterCount|1
 
+  # GICv3 ranges from the dandelion DTB:
+  # GICD = 0x0C000000 + 0x00040000
+  # GICR = 0x0C100000 + 0x00200000 (one redistributor region)
+  # The third DTB reg tuple (0x10200A80/0x50) is MediaTek sysirq/intpol,
+  # not a GIC CPU-interface range.
+  gArmTokenSpaceGuid.PcdGicDistributorBase|0x0C000000
+  gArmTokenSpaceGuid.PcdGicRedistributorsBase|0x0C100000
+  gArmTokenSpaceGuid.PcdGicInterruptInterfaceBase|0x00000000
+
+  # ARMv8 generic timer PPIs from the dandelion DTB:
+  # secure 29, non-secure physical 30, virtual 27, hypervisor 26.
   gArmTokenSpaceGuid.PcdArmArchTimerSecIntrNum|0x1D
   gArmTokenSpaceGuid.PcdArmArchTimerIntrNum|0x1E
   gArmTokenSpaceGuid.PcdArmArchTimerVirtIntrNum|0x1B
