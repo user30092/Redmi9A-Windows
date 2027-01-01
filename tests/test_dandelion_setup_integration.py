@@ -54,7 +54,7 @@ class DandelionSetupIntegrationTest(unittest.TestCase):
             fdf.parent.mkdir(parents=True)
             vfr.write_text("label LABEL_FRONTPAGE_INFORMATION;\n")
             uni.write_text("#langdef en-US \"English\"\n")
-            fdf.write_text("FV.FvMain {\n  FILE FREEFORM = 00000000-0000-0000-0000-000000000000 { }\n}\n")
+            fdf.write_text("[FV.FvMain]\n  BlockSize = 0x40\n  INF MdeModulePkg/Core/Dxe/DxeMain.inf\n\n[FV.FVMAIN_COMPACT]\n  INF MT6765Pkg/PrePi/PeiUniCore.inf\n")
             patch_front_page(vfr, uni)
             patch_fdf(fdf)
             first_vfr = vfr.read_text()
