@@ -54,3 +54,6 @@
   # The DXE clock service is inert until a SPI3 client explicitly requests clock configuration.
   gDandelionPkgTokenSpaceGuid.PcdMtkTopckgenBaseAddress|0x10000000|UINT64|0x00000019
   gDandelionPkgTokenSpaceGuid.PcdMtkInfraCfgAoBaseAddress|0x10001000|UINT64|0x0000001A
+
+  # CNTFRQ_EL0 value observed in the live dandelion FDT; audit-only, never programmed.
+  gDandelionPkgTokenSpaceGuid.PcdMtkTimerExpectedFrequency|13000000|UINT32|0x0000001B
