@@ -7,7 +7,10 @@ from pathlib import Path
 import re
 import sys
 
-from integrate_dandelion_setup import integrate as integrate_dandelion_setup
+try:
+    from .integrate_dandelion_setup import integrate as integrate_dandelion_setup
+except ImportError:
+    from integrate_dandelion_setup import integrate as integrate_dandelion_setup
 
 DISCOVERY_C = r'''
 #include <Guid/FileInfo.h>
