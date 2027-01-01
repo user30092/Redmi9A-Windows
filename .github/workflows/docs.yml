@@ -79,7 +79,7 @@ jobs:
             tests/test_dandelion_setup_fv.py
             DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.c
             DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf
-            DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupVfr.vfr
+            DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupVfr.Vfr
             DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetup.uni
             DandelionPkg/Include/Guid/DandelionSetupFormset.h
             DandelionPkg/Tests/DandelionSetupBuildTest.dsc
