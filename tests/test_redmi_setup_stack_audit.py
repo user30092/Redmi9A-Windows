@@ -32,6 +32,8 @@ class RedmiSetupStackAuditTest(unittest.TestCase):
         self.assertIn("PcdBootManagerMenuFile", self.audit)
         self.assertIn("EfiBootManagerGetBootManagerMenu()", self.audit)
         self.assertIn("CHAR_CARRIAGE_RETURN", self.audit)
+        self.assertIn("462caa21-7614-4503-836e-8ab6f4662331", self.audit)
+        self.assertIn("FILE_GUID", self.audit)
         self.assertIn("not a custom", self.audit)
 
     def test_unimplemented_redmi_formset_is_not_claimed(self):
