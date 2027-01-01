@@ -29,3 +29,7 @@
 
 [Depex]
   TRUE
+
+[FixedPcd]
+  gDandelionPkgTokenSpaceGuid.PcdMtkTopckgenBaseAddress
+  gDandelionPkgTokenSpaceGuid.PcdMtkInfraCfgAoBaseAddress
