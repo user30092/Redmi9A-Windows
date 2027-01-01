@@ -52,3 +52,20 @@ A successful build or CI run does not prove that LK passes a valid FDT pointer o
 ## Remaining protection limitation
 
 The pinned ArmLib enum does not provide normal-memory write-back-XN attributes. In the current MT6765Pkg header, WRITE_BACK_XN is still an alias of WRITE_BACK, so ordinary RAM descriptors are not yet guaranteed execute-never. The no-map carveouts are omitted from the MMU map, but this does not solve XN protection for mapped RAM. Do not interpret the descriptor names as proof of XN until the upstream AArch64 MMU attribute support is extended and tested.
+
+
+## Interpreting Live Linux memory observations
+
+The addresses observed as occupied in OrangeFox/Live Linux must be interpreted according to when and by whom they were claimed. /proc/iomem, System RAM fragments, current page allocations, CMA state and driver allocations describe the running Linux instance. They are not a snapshot of the memory ownership at the earlier LK/BootShim-to-UEFI handoff.
+
+The current evidence therefore uses three separate classes:
+
+1. **Fixed firmware/platform reservations** — ranges explicitly present as reg entries in the handoff FDT's /reserved-memory, FDT reserve-map entries, or independently documented firmware carveouts. These remain reserved in PEI when the evidence confirms they are part of the boot-time contract.
+2. **Dynamic reserved-memory requests** — enabled FDT children with size and optional alloc-ranges, but no reg. Their final addresses are selected by the allocator that processes the request. Linux's resolved address is evidence of Linux's allocation, not proof that LK or BootShim had already claimed that same range before UEFI.
+3. **Linux-runtime occupancy** — memory that became busy after Linux started, including kernel data, page allocations, driver buffers, CMA allocations and temporary allocations. It must not be copied wholesale into the UEFI static reservation map.
+
+A range seen occupied only in Live Linux must not be promoted to a permanent UEFI reservation without earlier-handoff evidence. Conversely, an address that appears free in /proc/iomem is not proof that it was free at UEFI entry: secure firmware or a boot stage may own it without exposing it as ordinary Linux System RAM.
+
+The present PEI implementation intentionally still fails closed on unresolved active dynamic requests. This is a conservative validation gate, not a claim that every dynamic request is a permanent firmware carveout. The next safe refinement is per-node ownership classification using the exact live FDT node, its compatible, Linux consumer and LK/BootShim consumer, followed by evidence of the pre-UEFI allocation or proof that the request is Linux-only and has no earlier owner. Until that is established, no dynamic range is silently guessed or returned to Windows.
+
+The 13 System RAM intervals from the Live /proc/iomem observation remain runtime evidence only. They are not treated as 13 independent physical RAM banks and are not used to reconstruct the UEFI memory map.
