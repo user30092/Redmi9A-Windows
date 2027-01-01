@@ -67,14 +67,18 @@ def patch_fdf(fdf: Path) -> None:
     fdf.write_text(source, encoding="utf-8")
 
 
+def integrate(root: Path) -> None:
+    ui = root / "MdeModulePkg" / "Application" / "UiApp"
+    patch_front_page(ui / "FrontPageVfr.Vfr", ui / "FrontPageStrings.uni")
+    patch_fdf(root / "MT6765Pkg" / "MT6765Pkg.fdf")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--edk2", type=Path, required=True)
     args = parser.parse_args()
     root = args.edk2.resolve()
-    ui = root / "MdeModulePkg" / "Application" / "UiApp"
-    patch_front_page(ui / "FrontPageVfr.Vfr", ui / "FrontPageStrings.uni")
-    patch_fdf(root / "MT6765Pkg" / "MT6765Pkg.fdf")
+    integrate(root)
     print("Integrated Dandelion Setup external FormSet REF and FV module entry.")
     return 0
 
