@@ -93,4 +93,4 @@ Research claims should include links to primary sources, exact device/board iden
 
 ### MSDC1 register groundwork
 
-The source-pinned EDK2 register contract and host-side tests are documented in [MSDC1_REGISTER_CONTRACT.md](docs/drivers/MSDC1_REGISTER_CONTRACT.md). The Linux-derived board resources and explicit DTB/DTBO limitations are recorded in [MSDC1_BOARD_CONTRACT.md](docs/drivers/MSDC1_BOARD_CONTRACT.md). This is research groundwork only; no MSDC1 DXE host driver or hardware validation is claimed.
+The source-pinned EDK2 register contract and host-side tests are documented in [MSDC1_REGISTER_CONTRACT.md](docs/drivers/MSDC1_REGISTER_CONTRACT.md). The Linux-derived board resources and explicit DTB/DTBO limitations are recorded in [MSDC1_BOARD_CONTRACT.md](docs/drivers/MSDC1_BOARD_CONTRACT.md). The exact MT6765 clock-provider, TOPCKGEN mux, and MT6357 VMCH/VMC source contracts are recorded in [MSDC1_CLOCK_POWER_CONTRACT.md](docs/drivers/MSDC1_CLOCK_POWER_CONTRACT.md). This is research groundwork only; no MSDC1 DXE host driver or hardware validation is claimed.
