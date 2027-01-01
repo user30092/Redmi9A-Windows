@@ -58,6 +58,16 @@ jobs:
             docs/drivers/NVT_TOUCH_CORE.md
             docs/drivers/TOUCH_DRIVER_ARCHITECTURE.md
             docs/drivers/MT6765_SPI3_HOST_AUDIT.md
+            docs/drivers/MT6765_SPI3_CLOCK.md
+            DandelionPkg/Include/Library/MtkSpi3ClockCore.h
+            DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCore.c
+            DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCoreLib.inf
+            DandelionPkg/Include/Protocol/DandelionClock.h
+            DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.c
+            DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf
+            DandelionPkg/Tests/Spi3ClockBuildTest.dsc
+            tests/c/test_mtk_spi3_clock_core.c
+            tests/test_dandelion_clock_integration.py
             DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCore.c
             DandelionPkg/Include/Library/FtsTouchCore.h
             DandelionPkg/Include/Library/DandelionTouch.h
@@ -138,6 +148,16 @@ jobs:
             tests/c/test_nvt_touch_core.c \
             -o "$RUNNER_TEMP/test_nvt_touch_core"
           "$RUNNER_TEMP/test_nvt_touch_core"
+      - name: Build and run portable MT6765 SPI3 clock core tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -IDandelionPkg/Include/Library \
+            DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCore.c \
+            tests/c/test_mtk_spi3_clock_core.c \
+            -o "$RUNNER_TEMP/test_mtk_spi3_clock_core"
+          "$RUNNER_TEMP/test_mtk_spi3_clock_core"
       - name: Build and run portable FocalTech touch core tests
         shell: bash
         run: |
@@ -200,6 +220,10 @@ jobs:
           build \
             -p DandelionPkg/Tests/GpioDxeBuildTest.dsc \
             -m DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf \
+            -a AARCH64 -t GCC -b DEBUG
+          build \
+            -p DandelionPkg/Tests/Spi3ClockBuildTest.dsc \
+            -m DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf \
             -a AARCH64 -t GCC -b DEBUG
           build \
             -p DandelionPkg/Tests/NvtTouchCoreBuildTest.dsc \
