@@ -1,0 +1,17 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = NvtTouchCoreBuildTest
+  FILE_GUID                      = 2C2F08D8-AB7A-43B9-93D2-6765F7806005
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = NvtTouchCoreBuildTestEntry
+[Sources]
+  NvtTouchCoreBuildTest.c
+[Packages]
+  MdePkg/MdePkg.dec
+  DandelionPkg/DandelionPkg.dec
+[LibraryClasses]
+  UefiDriverEntryPoint
+  NvtTouchCoreLib
+[Depex]
+  TRUE
