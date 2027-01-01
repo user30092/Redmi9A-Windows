@@ -61,4 +61,5 @@
   DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf
 
 [LibraryClasses.common.DXE_DRIVER]
+  HiiLib|MdeModulePkg/Library/UefiHiiLib/UefiHiiLib.inf
   MtkPinctrlCoreLib|DandelionPkg/Library/MtkPinctrlCoreLib/MtkPinctrlCoreLib.inf
