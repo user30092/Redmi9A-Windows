@@ -58,7 +58,7 @@ Actions that change persistent state require a confirmation screen. "Discard" mu
 ## Implementation plan
 
 1. Keep the existing EDK2 HII Database, SetupBrowser and UiApp components as the baseline; do not copy any ASUS modules or binaries.
-2. Add a Dandelion-owned HII formset and string package with the five page groups and only evidence-backed read-only information initially.
+2. The first read-only HII FormSet is implemented. Extend it with additional page groups only when each displayed value is backed by a real platform protocol or verified source.
 3. Add a platform Setup entry path in BDS and make the initial development boot policy enter Setup without pretending the Windows path is ready.
 4. Wire Boot page actions to the standard UEFI Boot Manager interfaces and add tests for BootOrder/Boot#### handling.
 5. Add writable configuration questions only with a real varstore, ConfigAccess implementation, validation, defaults, and save/discard tests.
