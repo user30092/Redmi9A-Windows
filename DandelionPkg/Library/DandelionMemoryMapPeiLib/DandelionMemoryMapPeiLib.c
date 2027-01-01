@@ -77,6 +77,7 @@ BuildDandelionMemoryRegions (
   PARM_MEMORY_REGION_DESCRIPTOR_EX Descriptor;
   UINTN Count;
   UINT64 RamBase;
+  UINT64 RamSize;
   UINT64 RamEnd;
   UINT64 DescriptorEnd;
 
@@ -86,7 +87,11 @@ BuildDandelionMemoryRegions (
 
   Count = 0U;
   RamBase = PcdGet64 (PcdSystemMemoryBase);
-  RamEnd = RamBase + PcdGet64 (PcdSystemMemorySize);
+  RamSize = PcdGet64 (PcdSystemMemorySize);
+  if ((RamSize == 0U) || (RamBase > (MAX_UINT64 - RamSize))) {
+    return EFI_COMPROMISED_DATA;
+  }
+  RamEnd = RamBase + RamSize;
   Descriptor = gDeviceMemoryDescriptorEx;
   while (Descriptor->Length != 0U) {
     if (Descriptor->Address > (MAX_UINT64 - Descriptor->Length)) {
