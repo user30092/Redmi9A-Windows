@@ -43,6 +43,18 @@ class DandelionMemoryMapIntegrationTests(unittest.TestCase):
         self.assertIn("return EFI_UNSUPPORTED;", source)
         self.assertIn("alloc-ranges", source)
 
+    def test_pinned_prepi_preserves_and_forwards_loader_fdt_when_submodule_is_present(self):
+        vendor = ROOT / "vendor/edk2-blossom/MT6765Pkg/PrePi"
+        if not vendor.exists():
+            self.skipTest("vendor EDK2 submodule is not checked out in this workflow")
+        assembly = (vendor / "AArch64/ModuleEntryPoint.S").read_text(encoding="utf-8")
+        prepi = (vendor / "PrePi.c").read_text(encoding="utf-8")
+        memory_lib = (vendor.parent / "Library/MemoryInitPeiLib/MemoryInitPeiLib.c").read_text(encoding="utf-8")
+        self.assertIn("mov x20, x0", assembly)
+        self.assertIn("mov x0, x20", assembly)
+        self.assertIn("MemoryPeim(UefiMemoryBase, UefiMemorySize, FdtBlob)", prepi)
+        self.assertIn("IN CONST VOID *FdtBlob", memory_lib)
+
 
 if __name__ == "__main__":
     unittest.main()
