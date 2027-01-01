@@ -54,6 +54,30 @@ relationship. The test prevents accidental configuration drift; it does not
 exercise MMIO, system registers, interrupt delivery, redistributor discovery,
 or the timer on hardware.
 
+## Read-only pre-dispatch audits
+
+Two diagnostic DXE drivers are now integrated; neither replaces the inherited
+protocol owner:
+
+- `DandelionGicAuditDxe` has a `BEFORE` dependency on ArmGicDxe. It checks
+  the fixed GIC PCDs against the target DTB values, then reads GICD_TYPER and
+  the first GICR_TYPER. It does not write GIC registers.
+- `DandelionTimerAuditDxe` has a `BEFORE` dependency on TimerDxe. It reads
+  CNTFRQ_EL0, CNTPCT_EL0 and CNTP_CTL_EL0 through
+  ArmGenericTimerCounterLib. It logs the 13 MHz FDT expectation and warns if
+  the architectural frequency differs. It never writes CNTFRQ_EL0 or timer
+  control state.
+
+The expected timer frequency is held in the fixed
+`PcdMtkTimerExpectedFrequency` audit PCD. TimerDxe remains responsible for
+programming the timer and installing the timer architectural protocol;
+ArmGicDxe remains responsible for GIC initialization.
+
+These audits improve observability but are not hardware verification. A
+successful FV build only proves that the diagnostic drivers are packaged.
+The first physical test must confirm that both BEFORE dependencies dispatch
+as intended and that the serial log contains plausible register values.
+
 ## Remaining validation
 
 1. Inspect the exact pinned EDK2 GICv3 implementation and establish how it
@@ -70,8 +94,8 @@ or the timer on hardware.
    counter register contains that value after LK/BootShim.
 5. Keep the platform single-core until PSCI, MPIDR topology, redistributor
    routing and timer PPIs have been validated together.
-6. Only after the inherited drivers are shown insufficient should a custom
-   GIC or timer DXE be introduced.
+6. Keep the read-only audits separate from protocol ownership. Do not add a
+   replacement GIC or timer DXE unless the inherited drivers are proven insufficient.
 
 ## Test
 
