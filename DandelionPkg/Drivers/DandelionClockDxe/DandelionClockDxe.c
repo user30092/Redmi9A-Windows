@@ -19,7 +19,7 @@ UINT32
 EFIAPI
 Spi3ClockRead32 (
   IN VOID   *Context,
-  IN UINT64 Address
+  IN uint64_t Address
   )
 {
   (VOID)Context;
@@ -31,8 +31,8 @@ VOID
 EFIAPI
 Spi3ClockWrite32 (
   IN VOID   *Context,
-  IN UINT64 Address,
-  IN UINT32 Value
+  IN uint64_t Address,
+  IN uint32_t Value
   )
 {
   (VOID)Context;
@@ -45,8 +45,8 @@ BuildClockIo (
   OUT MTK_SPI3_CLOCK_IO *Io
   )
 {
-  Io->TopckgenBase = PcdGet64 (PcdMtkTopckgenBaseAddress);
-  Io->InfraCfgBase = PcdGet64 (PcdMtkInfraCfgAoBaseAddress);
+  Io->TopckgenBase = FixedPcdGet64 (PcdMtkTopckgenBaseAddress);
+  Io->InfraCfgBase = FixedPcdGet64 (PcdMtkInfraCfgAoBaseAddress);
   Io->Context = NULL;
   Io->Read32 = Spi3ClockRead32;
   Io->Write32 = Spi3ClockWrite32;
