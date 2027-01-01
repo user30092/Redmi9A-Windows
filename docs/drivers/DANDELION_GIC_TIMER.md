@@ -78,7 +78,7 @@ or the timer on hardware.
 Run:
 
 ```sh
-python3 -m unittest tests.test_dandelion_gic_timer_integration -v
+python3 -m unittest discover -s tests -p 'test_dandelion_gic_timer_integration.py' -v
 ```
 
 This is a source-configuration test only. No physical device validation is
