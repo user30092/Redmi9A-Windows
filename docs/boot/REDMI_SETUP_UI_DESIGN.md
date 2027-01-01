@@ -77,7 +77,7 @@ Actions that change persistent state require a confirmation screen. "Discard" mu
 
 ## Current implementation status
 
-Design specification only. The current platform already includes EDK2's generic UiApp, SetupBrowserDxe, HiiDatabaseDxe and DisplayEngineDxe. It does not yet include a Redmi-owned Setup formset or a verified graphical Setup application. The current BDS callback displays a boot-progress hint, not a complete Setup UI.
+Design specification plus first implementation milestone. The platform includes EDK2's generic UiApp, SetupBrowserDxe, HiiDatabaseDxe and DisplayEngineDxe. `DandelionSetupDxe` now publishes a read-only FormSet and the platform integration helper adds a FrontPage external REF. The full FV build, runtime HII registration, browser navigation and graphical presentation are not yet verified. The current BDS callback's boot-progress hint is not a complete Setup UI.
 
 ## Screen geometry and component specification
 
