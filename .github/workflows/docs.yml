@@ -58,6 +58,7 @@ jobs:
             docs/drivers/NVT_TOUCH_CORE.md
             docs/drivers/TOUCH_DRIVER_ARCHITECTURE.md
             docs/drivers/MT6765_SPI3_HOST_AUDIT.md
+            docs/drivers/MT6765_SPI3_DMA_AUDIT.md
             docs/drivers/MT6765_SPI3_CLOCK.md
             docs/drivers/DANDELION_MEMORY_MAP.md
             docs/drivers/DANDELION_GIC_TIMER.md
