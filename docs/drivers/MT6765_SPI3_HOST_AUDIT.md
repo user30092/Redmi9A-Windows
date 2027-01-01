@@ -160,3 +160,18 @@ The pinned Linux touch driver `drivers/input/touchscreen/nt36xxx_spi/nt36xxx.c` 
 The SPI3 Linux driver's `can_dma()` requires a transfer longer than 32 bytes and both TX and RX addresses 4-byte aligned. The NVT source therefore shows why the DMA/FIFO choice cannot be inferred merely from the 67-byte length: TX is a kmalloc allocation, while RX is a member array whose exact alignment depends on the compiled structure layout and target ABI/configuration. The checked source does not print either address or prove the member offset is 4-byte aligned. Record the runtime addresses (or derive the exact target build's `offsetof(struct nvt_ts_data, rbuf)`) before deciding whether the 67-byte NVT read exercises DMA or the questionable FIFO preload path.
 
 For the UEFI peripheral descriptor, mode 0 and 8-bit frames are now source-confirmed. A maximum SCK frequency is not established by the MT65xx-specific `cs_setuptime = 35` initializer alone; obtain it from the active device-tree `spi-max-frequency` / controller configuration and retain the distinction between the legacy MTK and MT65xx paths.
+
+
+## TPL_NOTIFY-safe timebase audit (pinned EDK2)
+
+The pinned upstream implementation provides a concrete candidate for bounded SPI polling:
+
+- `ArmPkg/Library/ArmArchTimerLib/ArmArchTimerLib.c`: `GetPerformanceCounter()` directly returns `ArmGenericTimerGetSystemCount()`; `GetPerformanceCounterProperties()` returns the architectural timer frequency.
+- `ArmPkg/Library/ArmGenericTimerPhyCounterLib/ArmGenericTimerPhyCounterLib.c`: `ArmGenericTimerGetSystemCount()` calls `ArmReadCntPct()`, i.e. reads the architectural physical system counter. `ArmGenericTimerGetTimerFreq()` reads `CNTFRQ_EL0` through `ArmReadCntFrq()`.
+- The performance-counter read path does not allocate, signal/wait on events, invoke Boot Services, or depend on the per-CPU physical timer interrupt being enabled. It is therefore a source-backed candidate for elapsed-time measurement inside the synchronous SPI HC callback at TPL_NOTIFY, unlike `WaitForEvent()`.
+
+A future host driver can take a start sample from `GetPerformanceCounter()`, obtain the frequency from `GetPerformanceCounterProperties()`, and enforce a bounded elapsed-tick limit while polling the controller. It must still validate at runtime that CNTFRQ is nonzero and the counter advances after handoff. Convert timeout units with overflow-safe arithmetic; do not assume the DTB's 13 MHz value overrides the live CNTFRQ register.
+
+Important distinction: `CNTP_CTL_EL0` (which the current TimerAudit DXE logs) controls/statuses the per-CPU physical timer interrupt. Its ENABLE/IMASK/ISTATUS bits do not indicate whether the free-running physical system counter `CNTPCT_EL0` is advancing. A successful counter audit must compare successive `CNTPCT_EL0` samples, not infer counter health from CNTP_CTL.
+
+This establishes a viable EDK2 timebase API from source, not a completed SPI timeout implementation. No SPI3 register polling or physical timing test is claimed.
