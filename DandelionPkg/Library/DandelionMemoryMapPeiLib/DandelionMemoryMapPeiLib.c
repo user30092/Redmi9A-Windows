@@ -323,9 +323,18 @@ ValidateFdtReservedMemory (
   }
 
   if (DynamicCount != 0U) {
-    DEBUG ((DEBUG_WARN,
-      "DandelionMemoryMap: %u enabled dynamic reserved-memory requests have no fixed reg; addresses are not claimed as fixed carveouts\n",
+    DEBUG ((DEBUG_ERROR,
+      "DandelionMemoryMap: %u enabled dynamic reserved-memory requests have no fixed reg; refusing to publish an incomplete RAM map\\n",
       (UINT32)DynamicCount));
+    //
+    // A size/alloc-ranges request has no physical address until the owning
+    // firmware allocator resolves it. Treating it as harmless could allow
+    // DXE/Windows to allocate memory that a platform service may later use.
+    // Do not guess an address or silently accept an incomplete reservation
+    // map. Add support only when the handoff contract identifies the allocator
+    // and the resolved ranges can be verified against platform descriptors.
+    //
+    return EFI_UNSUPPORTED;
   }
   return EFI_SUCCESS;
 }
