@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensure Dandelion DXE drivers are actually packaged in the active FV."""
+"""Ensure Dandelion GPIO, EINT and clock DXE drivers are packaged in the active FV."""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +10,7 @@ import sys
 REQUIRED = (
     "DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf",
     "DandelionPkg/Drivers/MtkEintDxe/MtkEintDxe.inf",
+    "DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf",
 )
 
 
