@@ -68,6 +68,7 @@ jobs:
             DandelionPkg/Tests/UartLibraryBuildTest/UartLibraryBuildTest.inf
             tools/integrate_efi_discovery.py
             tests/test_efi_discovery.py
+            docs/boot/REDMI_SETUP_UI_DESIGN.md
             docs/boot/EFI_DISCOVERY.md
             BootShim/BootShim.S
             BootShim/Makefile
