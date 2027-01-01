@@ -15,6 +15,8 @@ on:
       - "tools/build_dandelion_image.sh"
       - "tools/integrate_efi_discovery.py"
       - "tools/integrate_dandelion_drivers.py"
+      - "tools/integrate_dandelion_setup.py"
+      - "tools/verify_dandelion_setup_fv.py"
       - "tools/boot_kernel_payload_audit.py"
       - "tests/**"
       - "docs/boot/**"
