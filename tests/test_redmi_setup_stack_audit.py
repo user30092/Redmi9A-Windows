@@ -1,0 +1,48 @@
+"""Evidence-contract tests for the pinned Redmi Setup stack audit."""
+
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+AUDIT = ROOT / "docs" / "boot" / "REDMI_SETUP_STACK_AUDIT.md"
+DESIGN = ROOT / "docs" / "boot" / "REDMI_SETUP_UI_DESIGN.md"
+README = ROOT / "README.md"
+
+
+class RedmiSetupStackAuditTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.audit = AUDIT.read_text(encoding="utf-8")
+        cls.design = DESIGN.read_text(encoding="utf-8")
+        cls.readme = README.read_text(encoding="utf-8")
+
+    def test_pinned_setup_modules_and_build_paths_are_recorded(self):
+        for module in (
+            "HiiDatabaseDxe.inf",
+            "DisplayEngineDxe.inf",
+            "SetupBrowserDxe.inf",
+            "UiApp.inf",
+            "MT6765Pkg/MT6765Pkg.dsc",
+            "MT6765Pkg/MT6765Pkg.fdf",
+        ):
+            self.assertIn(module, self.audit)
+
+    def test_boot_manager_menu_path_is_distinguished_from_custom_setup(self):
+        self.assertIn("PcdBootManagerMenuFile", self.audit)
+        self.assertIn("EfiBootManagerGetBootManagerMenu()", self.audit)
+        self.assertIn("CHAR_CARRIAGE_RETURN", self.audit)
+        self.assertIn("not a custom", self.audit)
+
+    def test_unimplemented_redmi_formset_is_not_claimed(self):
+        self.assertIn("Dandelion-owned HII formset | Not present", self.audit)
+        self.assertIn("Custom Redmi Main page | Not implemented", self.audit)
+        self.assertIn("Touchscreen Setup navigation | Not implemented", self.audit)
+
+    def test_design_doc_and_readme_link_to_stack_audit(self):
+        self.assertIn("REDMI_SETUP_STACK_AUDIT.md", self.design)
+        self.assertIn("REDMI_SETUP_STACK_AUDIT.md", self.readme)
+
+
+if __name__ == "__main__":
+    unittest.main()
