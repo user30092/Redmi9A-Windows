@@ -32,11 +32,15 @@ At boot, the validator checks that the FDT RAM base and size exactly match PcdSy
 
 ## Dynamic reserved-memory requests
 
-The live FDT also contains enabled reserved-memory children with size/alloc-ranges but no reg property. Their addresses are not fixed in the supplied FDT. The validator does not invent addresses or label those ranges as fixed carveouts: it now returns EFI_UNSUPPORTED before publishing the platform memory HOBs. This is deliberately fail-closed. It prevents DXE/Windows from treating an incompletely described DRAM range as available while a firmware service may own a dynamic reservation. Support can be added only after the LK/BootShim handoff contract identifies who resolves each request and supplies verifiable physical ranges.
+The live FDT also contains enabled reserved-memory children with size/alloc-ranges but no reg property. These are dynamic allocation requests, not fixed carveouts. The MT6765 Linux source confirms that the Linux reserved-memory subsystem resolves them during early boot: for example, the SSPM reserved-memory callback receives an already resolved `struct reserved_mem` and stores its physical base, while the ZMC callback works with memblock and may return unused portions to memblock. This proves Linux-side allocation semantics; it does not prove that LK/BootShim allocated the same addresses before entering UEFI.
+
+The PEI validator now validates the request syntax before refusing to publish the memory HOBs: size must be present and nonzero, alignment (when present) must be a nonzero power of two, and every alloc-ranges tuple must be well-formed, non-overflowing, and large enough for the request. A node with alloc-ranges but no size is malformed. A valid but unresolved dynamic request still returns EFI_UNSUPPORTED. This remains deliberately conservative because the handoff ownership of the SSPM/SCP/consys/Wi-Fi/TEE shared-memory requests has not been established. We must not assume either that Linux-only requests are firmware-owned or that shared-memory requests are safe for Windows to reuse.
+
+Next evidence required: classify each active compatible against its Linux driver and boot-firmware consumer, and obtain the resolved physical ranges (or proof that the service is not active) from the actual LK/BootShim handoff. Only then can the PEI map safely decide which ranges must be reserved.
 
 The 13 System RAM intervals in OrangeFox /proc/iomem are a runtime Linux view. They are not copied as the UEFI map because they include Linux-time allocations and are not the LK-to-UEFI handoff map.
 
-## Tests and verification
+## Linux allocation evidence\n\nThe pinned MT6765 Linux source was reviewed at commit `8075309658817789e3ba8d73a3adedd42b3b99bf`: `arch/arm64/boot/dts/mediatek/mt6765.dts`, `drivers/misc/mediatek/sspm/sspm_reservedmem.c`, and `drivers/misc/mediatek/zone_movable_cma/single_cma.c`. The SSPM callback consumes the resolved `rmem->base`; ZMC uses `memblock_phys_mem_size()` and returns unused reserved memory with `memblock_free()`/`memblock_add()`. This is Linux allocator behavior, not an LK/UEFI allocation record.\n\n## Tests and verification
 
 - DandelionMemoryMapCoreLib checks contiguous descriptor coverage, gap/overlap rejection, reservation coverage, and integer overflow.
 - tests/c/test_dandelion_memory_map_core.c covers the portable range logic.
