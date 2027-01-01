@@ -133,6 +133,7 @@ jobs:
           set -euo pipefail
           cc -std=c11 -Wall -Wextra -Werror -pedantic \
             -IDandelionPkg/Include \
+            -IDandelionPkg/Include/Library \
             DandelionPkg/Library/NvtTouchCoreLib/NvtTouchCore.c \
             tests/c/test_nvt_touch_core.c \
             -o "$RUNNER_TEMP/test_nvt_touch_core"
