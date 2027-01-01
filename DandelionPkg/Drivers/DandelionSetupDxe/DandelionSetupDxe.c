@@ -7,7 +7,7 @@
 #include <Library/UefiDriverEntryPoint.h>
 #include <Guid/DandelionSetupFormset.h>
 
-extern UINT8 VfrBin[];
+extern UINT8 DandelionSetupVfrBin[];
 extern UINT8 DandelionSetupDxeStrings[];
 
 STATIC EFI_HII_HANDLE mDandelionSetupHiiHandle;
@@ -25,7 +25,7 @@ DandelionSetupDxeEntryPoint (
                                &gDandelionSetupFormsetGuid,
                                ImageHandle,
                                DandelionSetupDxeStrings,
-                               VfrBin,
+                               DandelionSetupVfrBin,
                                NULL
                                );
   if (mDandelionSetupHiiHandle == NULL) {
