@@ -32,11 +32,11 @@ class AsusUefiShellMenuAuditTest(unittest.TestCase):
         self.assertIn("ajejdsn/edk2-blossom", self.audit)
         self.assertIn("MT6765Pkg/MT6765Pkg.dsc", self.audit)
         self.assertIn("MT6765Pkg/MT6765Pkg.fdf", self.audit)
-        self.assertIn("This is not evidence about the ASUS firmware's implementation.", self.audit)
+        self.assertIn("not** evidence about the ASUS firmware's implementation.", self.audit)
 
     def test_redmi_ui_must_not_advertise_an_unimplemented_shell(self):
         self.assertIn("do not draw a functional-looking", self.audit)
-        self.assertIn("Do not ship a dead menu action", self.audit)
+        self.assertIn("ship a dead menu action that imitates the ASUS observation.", self.audit)
         self.assertIn("ASUS UEFI Shell menu audit", self.readme)
 
 
