@@ -65,14 +65,14 @@ The Linux probe obtains the three named clocks. It enables spi-clk and explicitl
 
 The controller interrupt is GIC SPI 129 level-low. This is separate from the touch panel's EINT 13 line. The future UEFI transport needs a controller completion/timeout path for SPI3, while the touch backend separately needs the panel interrupt path.
 
-The clock phandles/IDs in DT are clock-framework identifiers, not register offsets. This audit does not derive or authorize direct TOPCKGEN/INFRACFG register writes. Clock setup must use a verified EDK2 clock service or a separately audited MT6765 clock implementation.
+The clock phandles/IDs in DT are clock-framework identifiers, not register offsets. Their exact provider IDs and Linux-derived TOPCKGEN/INFRACFG register operations are now audited in [MT6765_SPI3_CLOCK.md](MT6765_SPI3_CLOCK.md). The DandelionClockDxe service exposes explicit SPI3 clock operations and does not touch MMIO at driver entry. Its use still requires a SPI3 client and physical handoff validation.
 
 ## Porting boundary and remaining work
 
 No SPI3 DXE host driver is implemented by this audit. Before coding it, the port must:
 1. Inspect the complete Linux controller interrupt, FIFO and DMA state transitions and decide whether an interrupt-driven FIFO-only EDK2 implementation is sufficient for the 67-byte NVT read.
 2. Confirm MMIO access ordering, reset state and ownership at the UEFI handoff; avoid racing a controller still owned by LK/firmware.
-3. Establish safe SPI clock setup using the exact clock framework source and a verified EDK2 service.
+3. Connect the audited DandelionClockDxe protocol to the SPI3 host driver; the clock core and DXE service are now implemented and host-tested.
 4. Configure SPI3 pinmux using the existing GPIO/pinctrl implementation and source-backed pin definitions.
 5. Implement CS0, mode, frequency, dummy-byte, bounded timeout and error handling.
 6. Add fake-register/transport tests and an AArch64 EDK2 build fixture before FV integration.
