@@ -109,7 +109,7 @@ through the existing VFR/UNI and supported customization hooks:
 
 ### Stage 2 — verified custom FormSet navigation
 
-Add a separate Dandelion HII FormSet only after its invocation path is explicit.
+A separate read-only Dandelion HII FormSet and external UiApp FrontPage REF are now implemented by `DandelionSetupDxe` and the platform integration helper. The runtime navigation path remains to be verified on a built FV and device.
 The preferred first option is a FrontPage REF/Goto entry that targets the
 Dandelion FormSet GUID and FormId, or a controlled UiApp integration that calls
 FormBrowser2 `SendForm()` with the registered HII handle. The exact approach
@@ -146,7 +146,7 @@ or an AMI string by itself is not evidence of a working executable or UI path.
 - [ ] Confirm the FrontPage FormSet and package list are registered at runtime.
 - [ ] Confirm the selected GOP and text modes are actually supported.
 - [ ] Test keyboard navigation and focus visibility.
-- [ ] Test the custom FormSet navigation route, not just package presence.
+- [ ] Test the custom FormSet navigation route, not just package presence. Source-level REF integration now exists; runtime validation remains pending.
 - [ ] Keep CI build/FV evidence separate from physical-device validation.
 
 No new UI driver, FV integration, or device-side visual behavior is claimed by
