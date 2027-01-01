@@ -22,12 +22,6 @@ typedef enum {
   NvtTouchStatusCoordinateOutOfRange,
   NvtTouchStatusOutputCapacity
 } NVT_TOUCH_STATUS;
-/* Parse the 65-byte data payload copied by Linux CTP_SPI_READ into
- * point_data[1..65]. This is not the SPI transaction buffer: command and
- * dummy bytes have already been consumed by the transport. MaxX and MaxY are
- * inclusive controller coordinate bounds. Only event IDs 1 (down) and 2
- * (move) are active; other event values and invalid IDs are ignored, matching
- * the pinned Linux report loop. */
 /* Mirror the Linux watchdog signature: the first six payload bytes must
  * each be 0xFD or 0xFE for more than ten consecutive reports. Returns 1
  * exactly when the recovery threshold is reached and resets the counter. */
@@ -38,6 +32,12 @@ NvtTouchCheckWatchdogRecovery(
   NVT_TOUCH_RECOVERY_STATE *State
   );
 
+/* Parse the 65-byte data payload copied by Linux CTP_SPI_READ into
+ * point_data[1..65]. This is not the SPI transaction buffer: command and
+ * dummy bytes have already been consumed by the transport. MaxX and MaxY are
+ * inclusive controller coordinate bounds. Only event IDs 1 (down) and 2
+ * (move) are active; other event values and invalid IDs are ignored, matching
+ * the pinned Linux report loop. */
 NVT_TOUCH_STATUS
 NvtTouchParseReport(
   const uint8_t *Payload,
