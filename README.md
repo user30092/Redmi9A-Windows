@@ -38,10 +38,10 @@ Device details are preliminary and must be verified against the exact hardware r
 
 - docs/hardware/ — hardware inventory and evidence.
 - docs/platform/ — target-specific EDK2 platform requirements and static DTB-derived topology.
-- DandelionPkg/ — initial EDK2 package metadata and passive MediaTek UART SerialPortLib candidate.
+- DandelionPkg/ — EDK2 platform package with GPIO/EINT work, passive UART library, and a host-tested FocalTech touch-report parser core (not yet a complete DXE touchscreen driver).
 - BootShim/ — parameterized AArch64 Image-compatible handoff shim; synthetic CI build only, not device-ready.
 - docs/boot/ — boot-chain and UEFI research, including [native EDK2 EFI application discovery](docs/boot/EFI_DISCOVERY.md), [UEFI and Windows boot graphics](docs/boot/BOOT_GRAPHICS.md) and [BootShim implementation](docs/boot/BOOTSHIM_PORT.md).
-- docs/drivers/ — driver requirements and status, including [MT6765 GPIO/EINT/MSDC1 implementation status](docs/drivers/MT6765_GPIO_EINT_MSDC1_STATUS.md).
+- docs/drivers/ — driver requirements and status, including [MT6765 GPIO/EINT/MSDC1 implementation status](docs/drivers/MT6765_GPIO_EINT_MSDC1_STATUS.md) and [FocalTech touchscreen report core](docs/drivers/FTS_TOUCH_CORE.md).
 - docs/research/ — references and findings: [ASUS AMI Setup reference audit](docs/research/ASUS_AMI_SETUP_REFERENCE_AUDIT.md), [Linux driver porting audit for GPIO/EINT, GIC, touchscreen, I2C and MSDC1 microSD](docs/research/DANDELION_LINUX_DRIVER_PORT_AUDIT.md), [dandelion DT audit](docs/research/DANDELION_DT_AUDIT.md), [kernel source audit](docs/research/KERNEL_SOURCE_AUDIT.md), [boot image audit](docs/research/INSTALLED_BOOT_DTBO_AUDIT.md), [DTBO fixup audit](docs/research/DTBO_FIXUP_RESOLUTION.md), [stock kernel EFI/config audit](docs/research/ANDROID11_STOCK_KERNEL_AUDIT.md), [ramdisk/fstab audit](docs/research/ANDROID11_RAMDISK_FSTAB_AUDIT.md), [MT6765 EDK2 reference-port audit](docs/research/MT6765_EDK2_REFERENCE_AUDIT.md), [read-only live hardware inventory capture](docs/research/ANDROID_HARDWARE_INVENTORY.md), and [Dandelion platform requirements](docs/platform/DANDELION_PLATFORM_REQUIREMENTS.md).
 - tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
 - tools/integrate_efi_discovery.py — injects bounded, recursive ARM64 EFI application discovery into the EDK2 platform BDS implementation.
