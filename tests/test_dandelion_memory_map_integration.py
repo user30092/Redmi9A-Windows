@@ -25,10 +25,11 @@ class DandelionMemoryMapIntegrationTests(unittest.TestCase):
         self.assertIn("DandelionMemoryRangeIsReserved", source)
         self.assertIn("EFI_SECURITY_VIOLATION", source)
 
-    def test_dynamic_reservations_are_reported_without_invented_addresses(self):
+    def test_unresolved_dynamic_reservations_fail_closed(self):
         source = (ROOT / "DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.c").read_text(encoding="utf-8")
-        self.assertIn("dynamic reserved-memory requests have no fixed reg", source)
-        self.assertNotIn("alloc-ranges", source)
+        self.assertIn("refusing to publish an incomplete RAM map", source)
+        self.assertIn("return EFI_UNSUPPORTED;", source)
+        self.assertIn("alloc-ranges", source)
 
 
 if __name__ == "__main__":
