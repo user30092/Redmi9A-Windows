@@ -89,3 +89,4 @@
   UefiHiiServicesLib|MdeModulePkg/Library/UefiHiiServicesLib/UefiHiiServicesLib.inf
   MtkPinctrlCoreLib|DandelionPkg/Library/MtkPinctrlCoreLib/MtkPinctrlCoreLib.inf
   MtkSpi3ClockCoreLib|DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCoreLib.inf
+  MtkSpi3DmaCoreLib|DandelionPkg/Library/MtkSpi3DmaCoreLib/MtkSpi3DmaCoreLib.inf
