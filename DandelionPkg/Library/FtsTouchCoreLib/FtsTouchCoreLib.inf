@@ -1,0 +1,14 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = FtsTouchCoreLib
+  FILE_GUID                      = 9A70A2E3-9A2D-4C5B-9B9A-6765F7806001
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = FtsTouchCoreLib|DXE_DRIVER DXE_RUNTIME_DRIVER UEFI_APPLICATION
+
+[Sources]
+  FtsTouchCore.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  DandelionPkg/DandelionPkg.dec
