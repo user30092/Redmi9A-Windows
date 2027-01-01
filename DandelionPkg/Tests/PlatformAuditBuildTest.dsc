@@ -20,6 +20,11 @@
   gArmTokenSpaceGuid.PcdGicDistributorBase|0x0C000000
   gArmTokenSpaceGuid.PcdGicRedistributorsBase|0x0C100000
   gArmTokenSpaceGuid.PcdGicInterruptInterfaceBase|0x00000000
+  gArmTokenSpaceGuid.PcdGicIrsConfigFrameBase|0x00000000
+  gArmTokenSpaceGuid.PcdArmArchTimerSecIntrNum|0x1D
+  gArmTokenSpaceGuid.PcdArmArchTimerIntrNum|0x1E
+  gArmTokenSpaceGuid.PcdArmArchTimerVirtIntrNum|0x1B
+  gArmTokenSpaceGuid.PcdArmArchTimerHypIntrNum|0x1A
 
 [LibraryClasses]
   ArmLib|MdePkg/Library/ArmLib/ArmBaseLib.inf
