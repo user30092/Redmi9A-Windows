@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import struct
 import unittest
+from pathlib import Path
 
 from tools.bootshim_audit import BootShimError, audit_blob
 
@@ -41,6 +42,11 @@ class BootShimAuditTests(unittest.TestCase):
     def test_rejects_invalid_shim_boundary(self) -> None:
         with self.assertRaisesRegex(BootShimError, "shim_size"):
             audit_blob(make_blob(), 0x2000)
+
+    def test_preserves_x0_fdt_argument_for_prepi(self) -> None:
+        source = (Path(__file__).resolve().parents[1] / "BootShim/BootShim.S").read_text(encoding="utf-8")
+        instructions = "\\n".join(line.split("/*", 1)[0] for line in source.splitlines())
+        self.assertNotRegex(instructions, r"\\bx0\\b")
 
 
 if __name__ == "__main__":
