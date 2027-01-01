@@ -63,6 +63,50 @@ TestOutOfRangeAndOverflowValues(void)
          MtkSpi3DmaStatusAddressOutOfRange);
 }
 
+static void
+TestFullDuplexEqualAndUnequalSegments(void)
+{
+  MTK_SPI3_DMA_SEGMENT Segment;
+  assert(MtkSpi3DmaSelectSegment(3000U, 5000U, &Segment) ==
+         MtkSpi3DmaStatusOk);
+  assert(Segment.TransferLength == 2048U);
+  assert(Segment.TxRemaining == 952U);
+  assert(Segment.RxRemaining == 2952U);
+
+  assert(MtkSpi3DmaSelectSegment(1500U, 1500U, &Segment) ==
+         MtkSpi3DmaStatusOk);
+  assert(Segment.TransferLength == 1024U);
+  assert(Segment.TxRemaining == 476U);
+  assert(Segment.RxRemaining == 476U);
+}
+
+static void
+TestSingleDirectionAndShortSegment(void)
+{
+  MTK_SPI3_DMA_SEGMENT Segment;
+  assert(MtkSpi3DmaSelectSegment(0U, 67U, &Segment) ==
+         MtkSpi3DmaStatusOk);
+  assert(Segment.TransferLength == 67U);
+  assert(Segment.TxRemaining == 0U);
+  assert(Segment.RxRemaining == 0U);
+
+  assert(MtkSpi3DmaSelectSegment(2048U, 0U, &Segment) ==
+         MtkSpi3DmaStatusOk);
+  assert(Segment.TransferLength == 2048U);
+  assert(Segment.TxRemaining == 0U);
+  assert(Segment.RxRemaining == 0U);
+}
+
+static void
+TestInvalidSegment(void)
+{
+  MTK_SPI3_DMA_SEGMENT Segment;
+  assert(MtkSpi3DmaSelectSegment(0U, 0U, &Segment) ==
+         MtkSpi3DmaStatusInvalidArgument);
+  assert(MtkSpi3DmaSelectSegment(32U, 64U, NULL) ==
+         MtkSpi3DmaStatusInvalidArgument);
+}
+
 int
 main(void)
 {
@@ -72,6 +116,9 @@ main(void)
   TestLastValid36BitByte();
   TestCrossing36BitLimit();
   TestOutOfRangeAndOverflowValues();
+  TestFullDuplexEqualAndUnequalSegments();
+  TestSingleDirectionAndShortSegment();
+  TestInvalidSegment();
   puts("MT6765 SPI3 DMA core tests passed");
   return 0;
 }
