@@ -7,7 +7,8 @@ No Windows driver is currently claimed to work on this device. Each component be
 | UEFI platform | CPU, memory map, timer, interrupts, console | In development (FDT-validated PEI map, GIC/Timer audits, SPI3 clock service and UART candidate; no hardware validation) |
 | GPIO | MT6765 GPIO input/output, direction and mux DXE protocol | In development (DXE module and FV integration implemented; no device validation) |
 | eMMC | Boot-time storage and Windows storage driver | Unknown |
-| microSD | MT6765 MSDC1 host controller and Block I/O | Research |\n| SPI3 clocking | TOPCKGEN mux and INFRACFG_AO gate control for SPI3 | In development (DXE clock service; no SPI3 host driver yet) |
+| microSD | MT6765 MSDC1 host controller and Block I/O | Research |
+| SPI3 clocking | TOPCKGEN mux and INFRACFG_AO gate control for SPI3 | In development (DXE clock service; no SPI3 host driver yet) |
 | Display | Panel initialization and display pipeline | Unknown |
 | Touch | Active Novatek NVT report core implemented; SPI3 host transport, reset/power, EINT hookup and EFI input protocol missing | In development / transport research |
 | GPU | PowerVR GE8320 Windows driver | Unknown |
