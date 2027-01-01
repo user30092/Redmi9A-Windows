@@ -12,6 +12,7 @@ typedef struct {
   uint64_t Base;
   uint64_t Length;
   uint8_t Reserved;
+  uint8_t NoMap;
 } DANDELION_MEMORY_REGION;
 
 typedef enum {
@@ -19,7 +20,8 @@ typedef enum {
   DandelionMemoryMapStatusInvalidArgument,
   DandelionMemoryMapStatusRangeOverflow,
   DandelionMemoryMapStatusGapOrOverlap,
-  DandelionMemoryMapStatusNotReserved
+  DandelionMemoryMapStatusNotReserved,
+  DandelionMemoryMapStatusMapped
 } DANDELION_MEMORY_MAP_STATUS;
 
 DANDELION_MEMORY_MAP_STATUS
@@ -32,6 +34,14 @@ DandelionMemoryMapValidate(
 
 DANDELION_MEMORY_MAP_STATUS
 DandelionMemoryRangeIsReserved(
+  const DANDELION_MEMORY_REGION *Regions,
+  size_t RegionCount,
+  uint64_t RangeBase,
+  uint64_t RangeSize
+  );
+
+DANDELION_MEMORY_MAP_STATUS
+DandelionMemoryRangeIsNoMap(
   const DANDELION_MEMORY_REGION *Regions,
   size_t RegionCount,
   uint64_t RangeBase,
