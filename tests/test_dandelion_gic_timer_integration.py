@@ -49,14 +49,14 @@ class DandelionGicTimerIntegrationTests(unittest.TestCase):
     def test_gic_audit_is_read_only_and_precedes_arm_gic_dxe(self):
         inf = (ROOT / "DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.inf").read_text(encoding="utf-8")
         source = (ROOT / "DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.c").read_text(encoding="utf-8")
-        self.assertIn("BEFORE DE371F7C-DEC4-4D21-ADF1-593ABCC15882", inf)
+        self.assertIn("BEFORE gArmGicDxeFileGuid", inf)
         self.assertIn("MmioRead32", source)
         self.assertNotIn("MmioWrite", source)
 
     def test_timer_audit_reads_architectural_state_before_timer_dxe(self):
         inf = (ROOT / "DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.inf").read_text(encoding="utf-8")
         source = (ROOT / "DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.c").read_text(encoding="utf-8")
-        self.assertIn("BEFORE 49EA041E-6752-42CA-B0B1-7344FE2546B7", inf)
+        self.assertIn("BEFORE gArmTimerDxeFileGuid", inf)
         self.assertIn("ArmGenericTimerGetTimerFreq", source)
         self.assertIn("ArmGenericTimerGetSystemCount", source)
         self.assertIn("ArmGenericTimerGetTimerCtrlReg", source)
