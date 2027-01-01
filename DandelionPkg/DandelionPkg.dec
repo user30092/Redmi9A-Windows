@@ -14,6 +14,7 @@
   MtkGpioCoreLib|Library/MtkGpioCoreLib/MtkGpioCore.h
   FtsTouchCoreLib|Include/Library/FtsTouchCore.h
   NvtTouchCoreLib|Include/Library/NvtTouchCore.h
+  MtkSpi3ClockCoreLib|Include/Library/MtkSpi3ClockCore.h
   MtkPinctrlCoreLib|Include/Library/MtkPinctrlCoreLib.h
   StackCheckLib|Include/Library/StackCheckLib.h
 
@@ -23,6 +24,7 @@
 [Protocols]
   gMtkGpioProtocolGuid = { 0x8e4f2b61, 0x8c5a, 0x4e6d, { 0x9a, 0x67, 0x65, 0x00, 0x00, 0x00, 0x01, 0x01 } }
   gMtkEintProtocolGuid = { 0x2d0b6f52, 0x6765, 0x4f19, { 0xa1, 0x60, 0x10, 0x00, 0xb0, 0x00, 0x00, 0x01 } }
+  gDandelionClockProtocolGuid = { 0x4a6b0d53, 0x2e90, 0x4c5f, { 0x9f, 0x62, 0x67, 0x65, 0xd0, 0x01, 0x00, 0x01 } }
 
 [PcdsFixedAtBuild]
   gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress|0x10005000|UINT64|0x00000004
@@ -46,3 +48,8 @@
   gDandelionPkgTokenSpaceGuid.PcdMtkEintBaseAddress|0x1000B000|UINT64|0x00000017
   # GIC SPI 171 from the uploaded dandelion base DTB: pinctrl@1000b000 interrupts = <0 0xab 4>.
   gDandelionPkgTokenSpaceGuid.PcdMtkEintInterruptId|171|UINT32|0x00000018
+
+  # TOPCKGEN and INFRACFG_AO bases from the OrangeFox live FDT and pinned MT6765 Linux DTS.
+  # The DXE clock service is inert until a SPI3 client explicitly requests clock configuration.
+  gDandelionPkgTokenSpaceGuid.PcdMtkTopckgenBaseAddress|0x10000000|UINT64|0x00000019
+  gDandelionPkgTokenSpaceGuid.PcdMtkInfraCfgAoBaseAddress|0x10001000|UINT64|0x0000001A
