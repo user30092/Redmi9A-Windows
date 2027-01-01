@@ -19,9 +19,9 @@ class DandelionMemoryMapIntegrationTests(unittest.TestCase):
 
     def test_pei_validator_checks_fdt_and_fixed_reservations(self):
         source = (ROOT / "DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.c").read_text(encoding="utf-8")
-        self.assertIn("FdtCheckHeader", source)
-        self.assertIn("FdtNodeOffsetByPropValue", source)
-        self.assertIn("FdtGetReserveMapEntry", source)
+        self.assertIn("fdt_check_header", source)
+        self.assertIn("fdt_node_offset_by_prop_value", source)
+        self.assertIn("fdt_get_mem_rsv", source)
         self.assertIn("DandelionMemoryRangeIsReserved", source)
         self.assertIn("EFI_SECURITY_VIOLATION", source)
 
