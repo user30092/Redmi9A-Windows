@@ -110,7 +110,7 @@ class Msdc1ClockPowerContractTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, self.text)
 
-    def test_linux_msdс1_does_not_reprogram_parent(self):
+    def test_linux_msdc1_does_not_reprogram_parent(self):
         self.assertIn("does **not** call `clk_set_parent()` or `clk_set_rate()`", self.text)
         self.assertIn("refuses PLL-source switching", self.text)
 
