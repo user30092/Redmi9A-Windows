@@ -67,6 +67,11 @@ jobs:
             DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.inf
             DandelionPkg/Tests/PlatformAuditBuildTest.dsc
             tests/test_dandelion_gic_timer_integration.py
+            DandelionPkg/Tests/PlatformAuditBuildTest.dsc
+            DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.c
+            DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.inf
+            DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.c
+            DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.inf
             DandelionPkg/Include/Library/DandelionMemoryMapCore.h
             DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCore.c
             DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCoreLib.inf
@@ -250,6 +255,14 @@ jobs:
           build \
             -p DandelionPkg/Tests/Spi3ClockBuildTest.dsc \
             -m DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf \
+            -a AARCH64 -t GCC -b DEBUG
+          build \
+            -p DandelionPkg/Tests/PlatformAuditBuildTest.dsc \
+            -m DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.inf \
+            -a AARCH64 -t GCC -b DEBUG
+          build \
+            -p DandelionPkg/Tests/PlatformAuditBuildTest.dsc \
+            -m DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.inf \
             -a AARCH64 -t GCC -b DEBUG
           build \
             -p DandelionPkg/Tests/PlatformAuditBuildTest.dsc \
