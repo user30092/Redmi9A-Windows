@@ -9,7 +9,7 @@ DRIVER = ROOT / "DandelionPkg" / "Drivers" / "DandelionSetupDxe"
 DEC = ROOT / "DandelionPkg" / "DandelionPkg.dec"
 DSC = ROOT / "DandelionPkg" / "Devices" / "dandelion.dsc"
 INF = DRIVER / "DandelionSetupDxe.inf"
-VFR = DRIVER / "DandelionSetupVfr.vfr"
+VFR = DRIVER / "DandelionSetupVfr.Vfr"
 SOURCE = DRIVER / "DandelionSetupDxe.c"
 
 
@@ -33,7 +33,7 @@ class DandelionSetupIntegrationTest(unittest.TestCase):
         source = SOURCE.read_text()
         self.assertIn("HiiAddPackages", source)
         self.assertIn("HiiRemovePackages", source)
-        self.assertIn("DandelionSetupStrings", source)
+        self.assertIn("DandelionSetupDxeStrings", source)
         self.assertIn("VfrBin", source)
 
     def test_active_profile_includes_driver(self):
