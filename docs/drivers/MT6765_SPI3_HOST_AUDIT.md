@@ -146,3 +146,17 @@ Important error-path consequence: the generic bus code returns immediately when 
 The SPI HC protocol header explicitly documents `ChipSelect`, `Clock` and `Transaction` as TPL_NOTIFY callbacks. The transaction callback is synchronous from the caller's perspective, even though its documentation describes waiting for hardware completion. Do not call `WaitForEvent()` from this callback: that service requires TPL_APPLICATION. A bounded polling implementation is a candidate only after selecting and validating a monotonic timer source usable at TPL_NOTIFY. This is a design constraint, not yet an implemented completion mechanism.
 
 These findings are based on the exact pinned EDK2 source paths above, not on assumptions about how a generic host controller should behave.
+
+
+## Target Novatek driver buffer and bus-mode audit
+
+The pinned Linux touch driver `drivers/input/touchscreen/nt36xxx_spi/nt36xxx.c` and its `nt36xxx.h` provide additional concrete details:
+
+- The device is configured for `SPI_MODE_0` and 8 bits per word.
+- For the `CONFIG_SPI_MT65XX` path, its `mtk_chip_config` sets `cs_setuptime = 35`; the legacy `CONFIG_MTK_SPI` structure instead contains 10 MHz timing fields and DMA mode. Do not mix the legacy structure with the MT65xx controller's actual configuration path.
+- `CTP_SPI_READ(client, buf, 66)` copies the request to `ts->xbuf`, submits a full-duplex transfer with `tx_buf = ts->xbuf`, `rx_buf = ts->rbuf`, and `len = 66 + DUMMY_BYTES = 67), then copies 65 bytes from `rbuf + 2` into `buf + 1`.
+- `xbuf` is separately allocated with `kzalloc(NVT_TRANSFER_LEN + 1)`; `rbuf[1025]` is embedded in `struct nvt_ts_data`, and the structure itself is allocated with `kzalloc`.
+
+The SPI3 Linux driver's `can_dma()` requires a transfer longer than 32 bytes and both TX and RX addresses 4-byte aligned. The NVT source therefore shows why the DMA/FIFO choice cannot be inferred merely from the 67-byte length: TX is a kmalloc allocation, while RX is a member array whose exact alignment depends on the compiled structure layout and target ABI/configuration. The checked source does not print either address or prove the member offset is 4-byte aligned. Record the runtime addresses (or derive the exact target build's `offsetof(struct nvt_ts_data, rbuf)`) before deciding whether the 67-byte NVT read exercises DMA or the questionable FIFO preload path.
+
+For the UEFI peripheral descriptor, mode 0 and 8-bit frames are now source-confirmed. A maximum SCK frequency is not established by the MT65xx-specific `cs_setuptime = 35` initializer alone; obtain it from the active device-tree `spi-max-frequency` / controller configuration and retain the distinction between the legacy MTK and MT65xx paths.
