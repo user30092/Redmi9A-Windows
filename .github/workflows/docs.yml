@@ -72,6 +72,7 @@ jobs:
             docs/boot/REDMI_SETUP_STACK_AUDIT.md
             docs/boot/REDMI_SETUP_RENDERING_AUDIT.md
             tests/test_redmi_setup_stack_audit.py
+            tests/test_redmi_setup_active_profile.py
             tests/test_redmi_setup_rendering_audit.py
             docs/boot/EFI_DISCOVERY.md
             BootShim/BootShim.S
