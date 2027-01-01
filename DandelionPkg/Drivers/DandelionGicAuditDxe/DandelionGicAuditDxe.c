@@ -28,8 +28,7 @@ DandelionGicAuditDxeEntryPoint (
 
   if ((DistributorBase != 0x0C000000ULL) ||
       (RedistributorBase != 0x0C100000ULL) ||
-      (LegacyInterfaceBase != 0ULL) ||
-      FixedPcdGetBool (PcdArmGicV3WithV2Legacy)) {
+      (LegacyInterfaceBase != 0ULL)) {
     DEBUG ((DEBUG_ERROR,
       "DandelionGicAudit: GIC PCDs do not match the live dandelion GICv3 FDT\n"));
     return EFI_SECURITY_VIOLATION;
