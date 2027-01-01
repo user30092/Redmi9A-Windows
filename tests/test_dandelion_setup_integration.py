@@ -34,10 +34,10 @@ class DandelionSetupIntegrationTest(unittest.TestCase):
         self.assertIn("HiiAddPackages", source)
         self.assertIn("HiiRemovePackages", source)
         self.assertIn("DandelionSetupDxeStrings", source)
-        self.assertIn("VfrBin", source)
+        self.assertIn("DandelionSetupVfrBin", source)
 
     def test_active_profile_includes_driver(self):
-        self.assertIn("DandelionSetupDxe.inf", DSC.read_text())
+        profile = DSC.read_text()\n        self.assertIn("DandelionSetupDxe.inf", profile)\n        self.assertIn("UefiHiiServicesLib|MdeModulePkg/Library/UefiHiiServicesLib/UefiHiiServicesLib.inf", profile)
 
     def test_platform_integration_entrypoint_invokes_setup_patcher(self):
         entrypoint = (ROOT / "tools/integrate_efi_discovery.py").read_text()
