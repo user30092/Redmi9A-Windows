@@ -12,7 +12,7 @@ SPEC.loader.exec_module(MODULE)
 
 
 class FdfIntegrationTests(unittest.TestCase):
-    def test_inserts_gpio_eint_and_clock_into_main_fv(self):
+    def test_inserts_gpio_eint_clock_gic_and_timer_audits_into_main_fv(self):
         with tempfile.TemporaryDirectory() as tmp:
             fdf = Path(tmp) / "test.fdf"
             fdf.write_text("[FV.FvMain]\n# GPIO\n# Virtual Keyboard\n[FV.FVMAIN_COMPACT]\n", encoding="utf-8")
