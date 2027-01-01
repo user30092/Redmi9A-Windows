@@ -48,13 +48,13 @@ def patch_fdf(fdf: Path) -> None:
     # EDK2 FDF FV definitions use section headers ([FV.FvMain]), not
     # brace-delimited blocks. Keep insertion inside that section and before
     # the next top-level section header.
-    match = re.search(r"(?im)^\\s*\\[\\s*FV\\.FvMain\\s*\\]\\s*$", source)
+    match = re.search(r"(?im)^\s*\[\s*FV\.FvMain\s*\]\s*$", source)
     if match is None:
         raise RuntimeError(f"[FV.FvMain] section not found: {fdf}")
 
-    next_section = re.search(r"(?m)^\\s*\\[[^\\]]+\\]\\s*$", source[match.end():])
+    next_section = re.search(r"(?m)^\s*\[[^\]]+\]\s*$", source[match.end():])
     close = match.end() + next_section.start() if next_section else len(source)
-    source = source[:close].rstrip() + f"\\n  {module}\\n\\n" + source[close:]
+    source = source[:close].rstrip() + f"\n  {module}\n\n" + source[close:]
     fdf.write_text(source, encoding="utf-8")
 
 
