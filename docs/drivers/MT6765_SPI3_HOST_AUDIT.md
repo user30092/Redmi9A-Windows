@@ -175,3 +175,20 @@ A future host driver can take a start sample from `GetPerformanceCounter()`, obt
 Important distinction: `CNTP_CTL_EL0` (which the current TimerAudit DXE logs) controls/statuses the per-CPU physical timer interrupt. Its ENABLE/IMASK/ISTATUS bits do not indicate whether the free-running physical system counter `CNTPCT_EL0` is advancing. A successful counter audit must compare successive `CNTPCT_EL0` samples, not infer counter health from CNTP_CTL.
 
 This establishes a viable EDK2 timebase API from source, not a completed SPI timeout implementation. No SPI3 register polling or physical timing test is claimed.
+
+
+## FIFO/IRQ source re-audit: exact state transitions and unresolved status semantics
+
+A second pass over the complete pinned `spi-mt65xx.c` confirms the following control flow:
+
+1. FIFO start sets `xfer_len = min(32, transfer_len)`, sets `num_xfered = 0`, prepares the transfer, and programs the first packet from that 32-byte `xfer_len`.
+2. The initial TX preload is the exception: its word count and remainder are calculated from the entire `xfer->len`. The transfer is only started after this preload.
+3. On interrupt, Linux reads STATUS0 and classifies the state as PAUSED only when bit `0x2` is set; otherwise it classifies it as IDLE.
+4. RX data is drained for the current `xfer_len`, then `num_xfered` is advanced. If bytes remain, the next `xfer_len` is limited to 32, the next packet is programmed, only that chunk is preloaded into TX FIFO, and the controller is started with ACT (IDLE) or RESUME (PAUSED).
+5. Completion is signalled to the SPI framework only when `num_xfered == transfer_len`.
+
+The driver defines `MTK_SPI_MAX_FIFO_SIZE = 32` and `MTK_SPI_PACKET_SIZE = 1024`. Its packet setup for a 32-byte FIFO chunk produces a single 32-byte packet. For a 67-byte FIFO transfer, however, the initial preload attempts 16 32-bit writes plus a final 3-byte write (67 bytes total) before the controller is started, whereas the first programmed packet is only 32 bytes. This is a concrete source-level inconsistency. It strongly warrants treating the FIFO path as untrusted for a 67-byte full-duplex read until hardware behavior or a corrected, independently validated sequence is established; it is not proof of the silicon's overflow response.
+
+STATUS1 is only read by the optional debug register dump in this driver; the transfer state machine does not inspect it. The reviewed source does not establish FIFO occupancy, overflow detection, interrupt acknowledgement semantics, or a recoverable FIFO overflow procedure. Do not invent STATUS1 field meanings or assume STATUS0 is write-one-to-clear / read-to-clear without a register specification.
+
+The current UEFI design should therefore not ship an unqualified FIFO path for NVT reads. DMA could avoid this exact preload path, but only after confirming the actual UEFI buffer alignment, DMA address width/address extension, cache coherency and mapping requirements. The Linux driver's DMA eligibility condition alone does not establish that these conditions hold in UEFI.
