@@ -46,7 +46,7 @@ Device details are preliminary and must be verified against the exact hardware r
 - tools/dtinspect.py — read-only Android DT table / FDT inspection utility.
 - tools/integrate_efi_discovery.py — injects bounded, recursive ARM64 EFI application discovery into the EDK2 platform BDS implementation.
 - EDK2 scans every connected Simple File System handle, validates PE32+ AArch64 EFI applications, creates named Boot#### entries, and puts Windows Boot Manager first on initial registration. See [EFI discovery design and limitations](docs/boot/EFI_DISCOVERY.md).
-- UEFI Shell and GRUB are not required by the firmware build. The standard EDK2 Boot Manager owns EFI application selection; Windows Boot Manager is launched directly when selected.
+- UEFI Shell and GRUB are not required by the current firmware build. The standard EDK2 Boot Manager owns EFI application selection; Windows Boot Manager is launched directly when selected. The ASUS reference's Shell-labelled Setup item is tracked separately in [the ASUS UEFI Shell menu audit](docs/research/ASUS_UEFI_SHELL_MENU_AUDIT.md); it is not evidence that ASUS contains a working Shell payload and is not a reason to add a dead item to Redmi Setup.
 - tools/bootimg_inspect.py — read-only Android boot image v0-v2 structure inspector.
 - tools/bootshim_audit.py — read-only ARM64 BootShim header and payload-bounds validator.
 - tools/arm64_efi_audit.py — checks ARM64 Linux Image / PE32+ EFI application headers.
