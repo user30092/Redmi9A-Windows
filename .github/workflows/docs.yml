@@ -71,10 +71,12 @@ jobs:
             docs/boot/REDMI_SETUP_UI_DESIGN.md
             docs/boot/REDMI_SETUP_STACK_AUDIT.md
             docs/boot/REDMI_SETUP_RENDERING_AUDIT.md
+            docs/boot/DANDELION_SETUP_HII.md
             tests/test_redmi_setup_stack_audit.py
             tests/test_redmi_setup_active_profile.py
             tests/test_redmi_setup_rendering_audit.py
             tests/test_dandelion_setup_integration.py
+            tests/test_dandelion_setup_fv.py
             DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.c
             DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf
             DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupVfr.vfr
@@ -82,6 +84,7 @@ jobs:
             DandelionPkg/Include/Guid/DandelionSetupFormset.h
             DandelionPkg/Tests/DandelionSetupBuildTest.dsc
             tools/integrate_dandelion_setup.py
+            tools/verify_dandelion_setup_fv.py
             docs/boot/EFI_DISCOVERY.md
             BootShim/BootShim.S
             BootShim/Makefile
