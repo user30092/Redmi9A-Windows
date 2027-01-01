@@ -55,3 +55,21 @@ A small DXE build fixture links the library against the pinned EDK2 baseline in 
 ## Validation boundary
 
 Passing host tests or compiling the library proves only parser behavior against synthetic byte vectors and build compatibility. It does not prove SPI communication, touch detection, interrupt delivery, coordinate accuracy, or operation on Redmi 9A hardware.
+
+## SPI3 host-controller dependency
+
+The pinned MT6765 SoC DTS describes SPI3 as:
+
+| Property | Source value |
+|---|---|
+| Compatible | `mediatek,mt6765-spi` |
+| Register base | `0x11013000` |
+| Register window | `0x1000` |
+| SPI controller interrupt | GIC SPI 129, level-low |
+| Parent clock | `CLK_TOP_SYSPLL3_D2` |
+| Mux clock | `CLK_TOP_SPI_SEL` |
+| Interface gate | `CLK_IFR_SPI3` |
+
+The clock binding assigns provider IDs 107 to `CLK_TOP_SPI_SEL` and 56 to `CLK_IFR_SPI3`; these are clock-framework IDs, not MMIO offsets. The Linux clock driver describes the SPI mux/gate implementation. No clock register writes or rates are inferred here.
+
+The touch device itself is separately described with EINT pin 13 under the PIO interrupt controller. Do not confuse the SPI3 controller's GIC SPI 129 with the touch panel's EINT line. The EDK2 package still needs a real SPI host implementation and a correctly connected EINT-to-GIC delivery path before the FocalTech transport can be used.
