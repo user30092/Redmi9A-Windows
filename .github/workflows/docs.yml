@@ -57,6 +57,7 @@ jobs:
             tests/c/test_nvt_touch_core.c
             docs/drivers/NVT_TOUCH_CORE.md
             docs/drivers/TOUCH_DRIVER_ARCHITECTURE.md
+            docs/drivers/MT6765_SPI3_HOST_AUDIT.md
             DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCore.c
             DandelionPkg/Include/Library/FtsTouchCore.h
             DandelionPkg/Include/Library/DandelionTouch.h
