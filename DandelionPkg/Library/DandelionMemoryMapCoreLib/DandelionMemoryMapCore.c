@@ -1,23 +1,23 @@
 #include <Library/DandelionMemoryMapCore.h>
 
 static int
-AddOverflows(uint64_t Base, uint64_t Length)
+AddOverflows(DANDELION_MEMORY_UINT64 Base, DANDELION_MEMORY_UINT64 Length)
 {
-  return (Length == 0U) || (Base > (UINT64_MAX - Length));
+  return (Length == 0U) || (Base > (DANDELION_MEMORY_UINT64_MAX - Length));
 }
 
 DANDELION_MEMORY_MAP_STATUS
 DandelionMemoryMapValidate(
   const DANDELION_MEMORY_REGION *Regions,
-  size_t RegionCount,
-  uint64_t MemoryBase,
-  uint64_t MemorySize
+  DANDELION_MEMORY_SIZE RegionCount,
+  DANDELION_MEMORY_UINT64 MemoryBase,
+  DANDELION_MEMORY_UINT64 MemorySize
   )
 {
-  uint64_t MemoryEnd;
-  uint64_t Cursor;
-  uint64_t RegionEnd;
-  size_t Index;
+  DANDELION_MEMORY_UINT64 MemoryEnd;
+  DANDELION_MEMORY_UINT64 Cursor;
+  DANDELION_MEMORY_UINT64 RegionEnd;
+  DANDELION_MEMORY_SIZE Index;
 
   if ((Regions == NULL) || (RegionCount == 0U) ||
       AddOverflows(MemoryBase, MemorySize)) {
@@ -47,16 +47,16 @@ DandelionMemoryMapValidate(
 DANDELION_MEMORY_MAP_STATUS
 DandelionMemoryRangeIsReserved(
   const DANDELION_MEMORY_REGION *Regions,
-  size_t RegionCount,
-  uint64_t RangeBase,
-  uint64_t RangeSize
+  DANDELION_MEMORY_SIZE RegionCount,
+  DANDELION_MEMORY_UINT64 RangeBase,
+  DANDELION_MEMORY_UINT64 RangeSize
   )
 {
-  uint64_t RangeEnd;
-  uint64_t Cursor;
-  uint64_t RegionEnd;
-  uint64_t AdvanceTo;
-  size_t Index;
+  DANDELION_MEMORY_UINT64 RangeEnd;
+  DANDELION_MEMORY_UINT64 Cursor;
+  DANDELION_MEMORY_UINT64 RegionEnd;
+  DANDELION_MEMORY_UINT64 AdvanceTo;
+  DANDELION_MEMORY_SIZE Index;
 
   if ((Regions == NULL) || (RegionCount == 0U) ||
       AddOverflows(RangeBase, RangeSize)) {
@@ -92,16 +92,16 @@ DandelionMemoryRangeIsReserved(
 DANDELION_MEMORY_MAP_STATUS
 DandelionMemoryRangeIsNoMap(
   const DANDELION_MEMORY_REGION *Regions,
-  size_t RegionCount,
-  uint64_t RangeBase,
-  uint64_t RangeSize
+  DANDELION_MEMORY_SIZE RegionCount,
+  DANDELION_MEMORY_UINT64 RangeBase,
+  DANDELION_MEMORY_UINT64 RangeSize
   )
 {
-  uint64_t RangeEnd;
-  uint64_t Cursor;
-  uint64_t RegionEnd;
-  uint64_t AdvanceTo;
-  size_t Index;
+  DANDELION_MEMORY_UINT64 RangeEnd;
+  DANDELION_MEMORY_UINT64 Cursor;
+  DANDELION_MEMORY_UINT64 RegionEnd;
+  DANDELION_MEMORY_UINT64 AdvanceTo;
+  DANDELION_MEMORY_SIZE Index;
 
   if ((Regions == NULL) || (RegionCount == 0U) ||
       AddOverflows(RangeBase, RangeSize)) {
