@@ -23,6 +23,8 @@ class DandelionMemoryMapIntegrationTests(unittest.TestCase):
         self.assertIn("fdt_node_offset_by_prop_value", source)
         self.assertIn("fdt_get_mem_rsv", source)
         self.assertIn("DandelionMemoryRangeIsReserved", source)
+        self.assertIn("DandelionMemoryRangeIsNoMap", source)
+        self.assertIn('"no-map"', source)
         self.assertIn("EFI_SECURITY_VIOLATION", source)
 
 
