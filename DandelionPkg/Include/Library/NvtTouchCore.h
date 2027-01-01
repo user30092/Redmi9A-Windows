@@ -9,6 +9,11 @@ extern "C" {
 #define NVT_TOUCH_REPORT_SIZE 65U
 #define NVT_TOUCH_SLOT_COUNT 10U
 #define NVT_TOUCH_SLOT_SIZE 6U
+#define NVT_TOUCH_WDT_RECOVERY_THRESHOLD 10U
+
+typedef struct {
+  uint8_t ConsecutiveReports;
+} NVT_TOUCH_RECOVERY_STATE;
 typedef enum {
   NvtTouchStatusOk = 0,
   NvtTouchStatusInvalidArgument,
@@ -23,6 +28,16 @@ typedef enum {
  * inclusive controller coordinate bounds. Only event IDs 1 (down) and 2
  * (move) are active; other event values and invalid IDs are ignored, matching
  * the pinned Linux report loop. */
+/* Mirror the Linux watchdog signature: the first six payload bytes must
+ * each be 0xFD or 0xFE for more than ten consecutive reports. Returns 1
+ * exactly when the recovery threshold is reached and resets the counter. */
+uint8_t
+NvtTouchCheckWatchdogRecovery(
+  const uint8_t *Payload,
+  size_t PayloadSize,
+  NVT_TOUCH_RECOVERY_STATE *State
+  );
+
 NVT_TOUCH_STATUS
 NvtTouchParseReport(
   const uint8_t *Payload,
