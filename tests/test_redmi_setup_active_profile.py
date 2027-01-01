@@ -33,8 +33,8 @@ class RedmiSetupActiveProfileTest(unittest.TestCase):
 
     def test_audit_distinguishes_upstream_stack_from_active_overlay(self):
         self.assertIn("Active Dandelion profile overlay", self.audit)
-        self.assertIn("Dandelion-owned HII formset: not integrated", self.audit)
-        self.assertIn("not proof of a Redmi-owned page", self.audit)
+        self.assertIn("Dandelion-owned HII formset | Not present", self.audit)
+        self.assertIn("does not make a new FormSet reachable", self.audit)
 
     def test_design_keeps_first_formset_as_unimplemented(self):
         self.assertIn("no Redmi-owned Setup formset", self.design)
