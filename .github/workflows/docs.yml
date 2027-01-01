@@ -97,6 +97,7 @@ jobs:
             DandelionPkg/Tests/Spi3ClockBuildTest.dsc
             tests/c/test_mtk_spi3_clock_core.c
             tests/test_dandelion_clock_integration.py
+            tests/test_mtk_spi3_dma_integration.py
             DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCore.c
             DandelionPkg/Include/Library/FtsTouchCore.h
             DandelionPkg/Include/Library/DandelionTouch.h
