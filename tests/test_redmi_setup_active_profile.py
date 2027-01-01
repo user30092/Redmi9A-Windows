@@ -38,7 +38,7 @@ class RedmiSetupActiveProfileTest(unittest.TestCase):
 
     def test_design_tracks_implemented_read_only_formset(self):
         self.assertIn("DandelionSetupDxe", self.design)
-        self.assertIn("Design specification only", self.design)
+        self.assertIn("Design specification plus first implementation milestone", self.design)
 
 
 if __name__ == "__main__":
