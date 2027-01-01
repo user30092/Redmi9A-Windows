@@ -27,17 +27,17 @@ class RedmiSetupActiveProfileTest(unittest.TestCase):
         )[0]
         self.assertIn("DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf", components)
         self.assertIn("DandelionPkg/Drivers/MtkEintDxe/MtkEintDxe.inf", components)
-        self.assertNotIn("DandelionSetupDxe.inf", components)
+        self.assertIn("DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf", components)
         self.assertNotIn("Touchscreen", components)
         self.assertNotIn("Msdc1", components)
 
     def test_audit_distinguishes_upstream_stack_from_active_overlay(self):
         self.assertIn("Active Dandelion profile overlay", self.audit)
-        self.assertIn("Dandelion-owned HII formset | Not present", self.audit)
-        self.assertIn("does not make a new FormSet reachable", self.audit)
+        self.assertIn("Dandelion-owned HII formset | Implemented; FV/runtime validation pending", self.audit)
+        self.assertIn("external FormSet REF", self.audit)
 
-    def test_design_keeps_first_formset_as_unimplemented(self):
-        self.assertIn("does not yet include a Redmi-owned Setup formset", self.design)
+    def test_design_tracks_implemented_read_only_formset(self):
+        self.assertIn("DandelionSetupDxe", self.design)
         self.assertIn("Design specification only", self.design)
 
 
