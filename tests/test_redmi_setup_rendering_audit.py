@@ -12,8 +12,8 @@ DESIGN = ROOT / "docs" / "boot" / "REDMI_SETUP_UI_DESIGN.md"
 class RedmiSetupRenderingAuditTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.audit = AUDIT.read_text(encoding="utf-8")
-        cls.design = DESIGN.read_text(encoding="utf-8")
+        cls.audit = " ".join(AUDIT.read_text(encoding="utf-8").split())
+        cls.design = " ".join(DESIGN.read_text(encoding="utf-8").split())
 
     def test_pinned_uiapp_entry_and_package_registration_are_recorded(self):
         for token in (
