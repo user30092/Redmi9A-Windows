@@ -121,3 +121,12 @@ A hardware-independent transfer bookkeeping core now exists in:
 It tracks a single transaction, issues chunks of at most the documented 32-byte FIFO depth, rejects overlapping pending chunks and short/oversized completion reports, and requires exact completion before finishing. The 1, 32, 33, 64, 67 and 1024-byte cases are covered, including the NVT 67-byte split (32 + 32 + 3), busy-state handling, incomplete finish and abort.
 
 This is deliberately only a portable bookkeeping core. It does not configure SPI registers, move FIFO data, acknowledge interrupts, implement pause/resume, generate clocks, or manipulate CS. It therefore is not an SPI host controller and does not establish that the NVT device can communicate. CI now compiles and runs this core with strict C11 warnings; that test result is software-only.
+
+
+## Source anomaly requiring an explicit porting decision
+
+The pinned Linux FIFO function has a nontrivial discrepancy: it sets `mdata->xfer_len = min(32, xfer->len)`, but its initial TX preload computes the word count and remainder from `xfer->len`, not `mdata->xfer_len`. The interrupt continuation path, in contrast, loads only `mdata->xfer_len` bytes for each subsequent packet. For a transfer longer than 32 bytes this means the initial preload attempts to write more than one FIFO window before the first completion interrupt.
+
+Do not silently “correct” this in the UEFI port or assume the Linux code is safe for an unaligned 67-byte FIFO transfer. Before selecting a FIFO preload policy, establish the actual hardware TX FIFO capacity/overflow behavior from the MT6765 controller documentation or a trustworthy register-level implementation, and inspect the target kernel's runtime DMA alignment/path. The portable core currently models only the intended 32-byte packet bookkeeping; it does not validate this Linux preload behavior.
+
+This finding also means the earlier statement that a 67-byte transfer is safely supported by three FIFO packets is only a packet-sequencing observation, not proof that the Linux initial preload or a future UEFI implementation is correct.
