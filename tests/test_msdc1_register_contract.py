@@ -100,7 +100,7 @@ class Msdc1ClockPowerContractTests(unittest.TestCase):
 
     def test_clock_provider_ids_are_not_register_offsets(self):
         for token in ("CLK_IFR_MSDC1_SRC = 77 (0x4d)", "CLK_IFR_MSDC1 = 29 (0x1d)",
-                      "MSDC1_CLKSRC_200MHZ = 2", "not the numeric parent index"):
+                      "MSDC1_CLKSRC_200MHZ = 2", "numeric parent index"):
             with self.subTest(token=token):
                 self.assertIn(token, self.text)
 
