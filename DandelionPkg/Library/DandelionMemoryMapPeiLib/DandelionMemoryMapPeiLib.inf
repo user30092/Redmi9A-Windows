@@ -1,0 +1,35 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = DandelionMemoryMapPeiLib
+  FILE_GUID                      = 9A70A2E3-9A2D-4C5B-9B9A-6765F7806006
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+  LIBRARY_CLASS                  = MemoryInitPeiLib|SEC
+
+[Sources]
+  DandelionMemoryMapPeiLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  ArmPkg/ArmPkg.dec
+  ArmPlatformPkg/ArmPlatformPkg.dec
+  MT6765Pkg/MT6765Pkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[LibraryClasses]
+  ArmMmuLib
+  BaseLib
+  DebugLib
+  FdtLib
+  HobLib
+  PcdLib
+  DandelionMemoryMapCoreLib
+
+[FeaturePcd]
+  gEmbeddedTokenSpaceGuid.PcdPrePiProduceMemoryTypeInformationHob
+
+[Pcd]
+  gArmTokenSpaceGuid.PcdSystemMemoryBase
+  gArmTokenSpaceGuid.PcdSystemMemorySize
