@@ -1,0 +1,21 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = Spi3DmaCoreBuildTest
+  FILE_GUID                      = 9E5E0F6D-0A14-4C27-9F1A-6765A0000014
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = Spi3DmaCoreBuildTestEntry
+
+[Sources]
+  Spi3DmaCoreBuildTest.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  MtkSpi3DmaCoreLib
+
+[Depex]
+  TRUE
