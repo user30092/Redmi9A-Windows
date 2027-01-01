@@ -10,7 +10,7 @@
 
 [Sources]
   DandelionSetupDxe.c
-  DandelionSetupVfr.vfr
+  DandelionSetupVfr.Vfr
   DandelionSetup.uni
 
 [Packages]
