@@ -36,8 +36,8 @@ class RedmiSetupStackAuditTest(unittest.TestCase):
         self.assertIn("FILE_GUID", self.audit)
         self.assertIn("not a custom", self.audit)
 
-    def test_unimplemented_redmi_formset_is_not_claimed(self):
-        self.assertIn("Dandelion-owned HII formset | Not present", self.audit)
+    def test_redmi_formset_status_is_evidence_bounded(self):
+        self.assertIn("Dandelion-owned HII formset | Implemented; FV/runtime validation pending", self.audit)
         self.assertIn("Custom Redmi Main page | Not implemented", self.audit)
         self.assertIn("Touchscreen Setup navigation | Not implemented", self.audit)
 
