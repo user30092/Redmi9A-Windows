@@ -56,6 +56,7 @@ jobs:
             DandelionPkg/Tests/NvtTouchCoreBuildTest/NvtTouchCoreBuildTest.c
             tests/c/test_nvt_touch_core.c
             docs/drivers/NVT_TOUCH_CORE.md
+            docs/drivers/TOUCH_DRIVER_ARCHITECTURE.md
             DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCore.c
             DandelionPkg/Include/Library/FtsTouchCore.h
             DandelionPkg/Include/Library/DandelionTouch.h
