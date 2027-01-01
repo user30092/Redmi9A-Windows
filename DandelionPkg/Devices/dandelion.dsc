@@ -47,6 +47,8 @@
   gDandelionPkgTokenSpaceGuid.PcdMtkGpioBaseAddress|0x10005000
   gDandelionPkgTokenSpaceGuid.PcdMtkEintBaseAddress|0x1000B000
   gDandelionPkgTokenSpaceGuid.PcdMtkEintInterruptId|171
+  gDandelionPkgTokenSpaceGuid.PcdMtkTopckgenBaseAddress|0x10000000
+  gDandelionPkgTokenSpaceGuid.PcdMtkInfraCfgAoBaseAddress|0x10001000
 
 
 #
@@ -58,9 +60,11 @@
   MdeModulePkg/Universal/Acpi/BootGraphicsResourceTableDxe/BootGraphicsResourceTableDxe.inf
   DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf
   DandelionPkg/Drivers/MtkEintDxe/MtkEintDxe.inf
+  DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf
   DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf
 
 [LibraryClasses.common.DXE_DRIVER]
   HiiLib|MdeModulePkg/Library/UefiHiiLib/UefiHiiLib.inf
   UefiHiiServicesLib|MdeModulePkg/Library/UefiHiiServicesLib/UefiHiiServicesLib.inf
   MtkPinctrlCoreLib|DandelionPkg/Library/MtkPinctrlCoreLib/MtkPinctrlCoreLib.inf
+  MtkSpi3ClockCoreLib|DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCoreLib.inf
