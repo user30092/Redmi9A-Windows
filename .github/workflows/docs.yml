@@ -207,6 +207,7 @@ jobs:
         run: |
           set -euo pipefail
           cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -IDandelionPkg/Include \
             -IDandelionPkg/Include/Library \
             DandelionPkg/Library/MtkSpi3DmaCoreLib/MtkSpi3DmaCore.c \
             tests/c/test_mtk_spi3_dma_core.c \
