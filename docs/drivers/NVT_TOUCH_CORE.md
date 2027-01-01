@@ -32,6 +32,13 @@ The Linux driver configures input coordinate ranges 0..719 and 0..1599 from defa
 
 The EDK2 parser does not perform SPI I/O, page selection, reset, firmware update, handshake, or interrupt acknowledgement. The MT6765 SPI3 host controller and its clock/pinmux dependencies must be implemented and verified separately before this parser can be used by a device driver.
 
+## Additional probe and interrupt findings
+
+- The reviewed Linux header defines the IRQ trigger as rising edge (IRQ_TYPE_EDGE_RISING); the probe copies this compile-time setting into its IRQ request. It is not inferred from the DT interrupt flags.
+- NVT_TOUCH_SUPPORT_HW_RST is defined as 0. The optional novatek,reset-gpio parsing and external reset-pin control are compiled out in this configuration. The driver still calls its internal nvt_eng_reset() routine; this is not evidence that the external reset GPIO should be toggled by UEFI.
+- The driver identifies a chip by reading six bytes after selecting internal address 0x1F64E and matching trim_id_table[]. Supported entries include NT36675, NT36672A, NT36772, NT36525 and NT36676F families. The live Redmi chip has not yet been mapped to one of these entries because its six bytes have not been captured.
+- Although nvt_get_fw_info() can read firmware version and X/Y dimensions, the reviewed probe assigns input ranges from TOUCH_DEFAULT_MAX_WIDTH and TOUCH_DEFAULT_MAX_HEIGHT (720 x 1600). The observed Linux input ranges 0..719 and 0..1599 therefore match the driver's configured defaults.
+
 ## Implemented code
 
 NvtTouchCoreLib is a portable parser with a shared controller-independent contact structure in DandelionTouch.h. It validates the full 65-byte payload, rejects duplicate active IDs and out-of-range coordinates, and emits only active contacts. The common frame contract defines contacts absent from the next frame as released. No pressure or contact-area values are fabricated because the reviewed Linux normal touch path does not decode them from this report.
