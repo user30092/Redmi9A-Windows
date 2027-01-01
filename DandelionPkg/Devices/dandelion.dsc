@@ -60,6 +60,11 @@
   gDandelionPkgTokenSpaceGuid.PcdMtkEintInterruptId|171
   gDandelionPkgTokenSpaceGuid.PcdMtkTopckgenBaseAddress|0x10000000
   gDandelionPkgTokenSpaceGuid.PcdMtkInfraCfgAoBaseAddress|0x10001000
+  gDandelionPkgTokenSpaceGuid.PcdMtkTimerExpectedFrequency|13000000
+  gArmTokenSpaceGuid.PcdGicDistributorBase|0x0C000000
+  gArmTokenSpaceGuid.PcdGicRedistributorsBase|0x0C100000
+  gArmTokenSpaceGuid.PcdGicInterruptInterfaceBase|0x00000000
+  gArmTokenSpaceGuid.PcdArmGicV3WithV2Legacy|FALSE
 
 
 [LibraryClasses.common.SEC]
@@ -76,6 +81,8 @@
   DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf
   DandelionPkg/Drivers/MtkEintDxe/MtkEintDxe.inf
   DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf
+  DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.inf
+  DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.inf
   DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf
 
 [LibraryClasses.common.DXE_DRIVER]
