@@ -26,9 +26,9 @@ The OrangeFox live FDT declares one RAM range: 0x40000000 + 0x80000000. Its fixe
 - ATF ramdump: 0xBFF70000 + 0x00080000;
 - DRAMC: 0xBFFFF000 + 0x00001000.
 
-The static descriptor map in the pinned MT6765Pkg fork was extended to reserve the TEE and upper DRAM log/ramdump/DRAMC regions. Existing conservative reservations cover the framebuffer/TEE secure memory/SSPM/log_store group and the RAM console/PStore/minirdump group.
+The static descriptor map in the pinned MT6765Pkg fork was extended to reserve the TEE and upper DRAM log/ramdump/DRAMC regions. Fixed nodes carrying the FDT no-map property use HobOnlyNoCacheSetting: PEI publishes their reserved resource HOBs but deliberately omits them from the MMU descriptor table. The log_store node has no no-map property, so it remains mapped while still reserved from allocation. The RAM console/PStore/minirdump group is conservatively omitted from the MMU map.
 
-At boot, the validator checks that the FDT RAM base and size exactly match PcdSystemMemoryBase/PcdSystemMemorySize, that the static descriptors cover the complete RAM range without gaps or overlaps, and that every fixed reserved-memory reg tuple and every overlapping FDT reserve-map entry is covered by EFI_RESOURCE_MEMORY_RESERVED descriptors. A mismatch fails closed before MMU setup and HOB publication.
+At boot, the validator checks that the FDT RAM base and size exactly match PcdSystemMemoryBase/PcdSystemMemorySize, that the static descriptors cover the complete RAM range without gaps or overlaps, and that every fixed reserved-memory reg tuple and every overlapping FDT reserve-map entry is covered by EFI_RESOURCE_MEMORY_RESERVED descriptors. For reg nodes carrying no-map, it additionally verifies that the complete range is omitted from the MMU descriptor table. A mismatch fails closed before MMU setup and HOB publication.
 
 ## Dynamic reserved-memory requests
 
@@ -47,3 +47,8 @@ The 13 System RAM intervals in OrangeFox /proc/iomem are a runtime Linux view. T
 - The full Dandelion EDK2 workflow builds the PEI library through the active dandelion DSC and the pinned MT6765Pkg fork.
 
 A successful build or CI run does not prove that LK passes a valid FDT pointer on the physical handset. The first hardware test must confirm the PrePi FDT pointer and the validation log on the target. No hardware validation is claimed by this implementation.
+
+
+## Remaining protection limitation
+
+The pinned ArmLib enum does not provide normal-memory write-back-XN attributes. In the current MT6765Pkg header, WRITE_BACK_XN is still an alias of WRITE_BACK, so ordinary RAM descriptors are not yet guaranteed execute-never. The no-map carveouts are omitted from the MMU map, but this does not solve XN protection for mapped RAM. Do not interpret the descriptor names as proof of XN until the upstream AArch64 MMU attribute support is extended and tested.
