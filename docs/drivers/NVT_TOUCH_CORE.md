@@ -39,6 +39,10 @@ The EDK2 parser does not perform SPI I/O, page selection, reset, firmware update
 - The driver identifies a chip by reading six bytes after selecting internal address 0x1F64E and matching trim_id_table[]. Supported entries include NT36675, NT36672A, NT36772, NT36525 and NT36676F families. The live Redmi chip has not yet been mapped to one of these entries because its six bytes have not been captured.
 - Although nvt_get_fw_info() can read firmware version and X/Y dimensions, the reviewed probe assigns input ranges from TOUCH_DEFAULT_MAX_WIDTH and TOUCH_DEFAULT_MAX_HEIGHT (720 x 1600). The observed Linux input ranges 0..719 and 0..1599 therefore match the driver's configured defaults.
 
+## Watchdog recovery pattern
+
+Before normal contact parsing, Linux checks the first six report bytes (payload offsets 0..5). Each byte must be either 0xFD or 0xFE. A non-matching report resets the consecutive counter; more than ten matching reports triggers firmware recovery. NvtTouchCheckWatchdogRecovery implements this bounded state machine separately from the stateless contact decoder. It does not perform firmware reload; a future controller backend must decide and implement a safe recovery policy.
+
 ## Implemented code
 
 NvtTouchCoreLib is a portable parser with a shared controller-independent contact structure in DandelionTouch.h. It validates the full 65-byte payload, rejects duplicate active IDs and out-of-range coordinates, and emits only active contacts. The common frame contract defines contacts absent from the next frame as released. No pressure or contact-area values are fabricated because the reviewed Linux normal touch path does not decode them from this report.
