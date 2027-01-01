@@ -96,6 +96,26 @@ static void TestDuplicateIdsAndCapacity(void) {
   assert(NvtTouchParseReport(Report, sizeof(Report), 719, 1599, Contacts, 1,
                              &Count) == NvtTouchStatusOutputCapacity);
 }
+static void TestWatchdogRecoverySequence(void) {
+  uint8_t Report[NVT_TOUCH_REPORT_SIZE];
+  NVT_TOUCH_RECOVERY_STATE State = {0};
+  size_t Index;
+  InitReport(Report);
+  for (Index = 0; Index < 6; ++Index) {
+    Report[Index] = (Index & 1U) ? 0xFEU : 0xFDU;
+  }
+  for (Index = 0; Index < NVT_TOUCH_WDT_RECOVERY_THRESHOLD; ++Index) {
+    assert(NvtTouchCheckWatchdogRecovery(Report, sizeof(Report), &State) == 0);
+  }
+  assert(NvtTouchCheckWatchdogRecovery(Report, sizeof(Report), &State) == 1);
+  assert(State.ConsecutiveReports == 0);
+  assert(NvtTouchCheckWatchdogRecovery(Report, sizeof(Report), &State) == 0);
+  Report[5] = 0;
+  assert(NvtTouchCheckWatchdogRecovery(Report, sizeof(Report), &State) == 0);
+  assert(State.ConsecutiveReports == 0);
+  assert(NvtTouchCheckWatchdogRecovery(Report, 5, &State) == 0);
+  assert(State.ConsecutiveReports == 0);
+}
 static void TestNullArguments(void) {
   uint8_t Report[NVT_TOUCH_REPORT_SIZE];
   DANDELION_TOUCH_CONTACT Contact;
@@ -112,6 +132,7 @@ int main(void) {
   TestReleaseAndIgnoredSlots();
   TestBoundsAndMalformedInput();
   TestDuplicateIdsAndCapacity();
+  TestWatchdogRecoverySequence();
   TestNullArguments();
   puts("Novatek touch core tests passed");
   return 0;
