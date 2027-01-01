@@ -35,7 +35,7 @@ class DandelionMemoryMapIntegrationTests(unittest.TestCase):
         self.assertIn('"alignment"', source)
         self.assertIn("RequestedSize > RangeSize", source)
         self.assertIn("malformed dynamic reserved-memory request", source)
-        self.assertIn("does not prove that LK/BootShim allocated", source)
+        self.assertIn("not prove that LK/BootShim allocated the same physical address", source)
 
     def test_unresolved_dynamic_reservations_fail_closed(self):
         source = (ROOT / "DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.c").read_text(encoding="utf-8")
