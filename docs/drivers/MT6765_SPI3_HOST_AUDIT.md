@@ -236,3 +236,21 @@ The pinned EDK2 tree contains an embedded DMA abstraction that is more appropria
 A future DMA implementation can use persistent, aligned common buffers allocated during DXE initialization, map them with `MapOperationBusMasterCommonBuffer`, and retain their mapping tokens for the controller lifetime. This avoids allocating/mapping buffers inside the SPI `Transaction()` callback, which runs at `TPL_NOTIFY`. The NVT TX bytes would be copied into the TX common buffer and the received bytes copied out of the RX common buffer after completion. This remains a design candidate: it still requires confirming the platform DMA address window/offset, common-buffer memory attributes, controller completion/interrupt semantics, and safe controller reset/CS cleanup.
 
 No DmaLib binding, PCD change, DMA register programming, or SPI3 driver code was added by this audit.
+
+
+
+## Exact NonCoherentDmaLib contract at the pinned EDK2 revision
+
+Re-audited the implementation, not just the DmaLib declarations, at upstream commit `692b6e8231ce068766d5c1aa971fee617a74861f`:
+
+- `DmaMap()` computes the device address as `(UINTN)HostAddress + PcdDmaDeviceOffset`. It does not discover a device-specific IOMMU mapping or translate through a bus protocol.
+- The effective highest host address is `PcdDmaDeviceLimit - PcdDmaDeviceOffset`; the constructor asserts that the device limit is strictly greater than the offset. The generic DEC default is offset zero and limit `0xFFFFFFFFFFFFFFFF`, which is not an MT6765 36-bit DMA policy.
+- For host ranges outside that limit, ordinary BusMasterRead/Write operations use an aligned bounce allocation; CommonBuffer mapping is rejected. The bounce path cannot be treated as an in-place common buffer.
+- For an unaligned or non-cache-line-sized BusMasterWrite into cached memory, the implementation creates an aligned double buffer and copies received bytes back during `DmaUnmap()`. This can allocate memory and use Boot Services; it is not suitable to call casually from the SPI HC `Transaction()` callback at TPL_NOTIFY.
+- `MapOperationBusMasterCommonBuffer` is supported only for memory allocated through `DmaAllocateBuffer()` / `DmaAllocateAlignedBuffer()`. Those functions remap the allocated pages to WC or UC, depending on GCD capabilities, and restore the original attributes when freed. Cached ordinary pool memory is not a valid common buffer.
+- On AArch64, CpuDxe sets `EFI_CPU_ARCH_PROTOCOL.DmaBufferAlignment` from `ArmCacheWritebackGranule()`. This is the cache writeback granule, not a Linux hard-coded 4-byte alignment rule.
+- The NonCoherentDmaLib constructor requires the CPU Arch Protocol and reads the DMA offset/limit PCDs. A driver binding must therefore select this library explicitly and provide a platform-reviewed PCD policy; the existence of the API header alone does not provide either.
+
+**SPI3 consequence:** persistent common buffers allocated during driver initialization remain a possible design, but only after the actual SPI DMA address width and translation are proven. The driver must validate the mapped device address and end address against the controller's implemented address bits before programming TX_SRC/RX_DST and the extension registers. It must keep the mapping alive for the complete DMA operation and unmap only after the controller is confirmed idle. If this platform cannot prove the address window, DMA must remain disabled and the FIFO path must not be enabled until its preload/overflow behavior is resolved.
+
+No PCD value, DmaLib binding, DMA register write, or hardware capability was inferred from the generic EDK2 defaults. This section is a source audit, not a DMA implementation or hardware validation.
