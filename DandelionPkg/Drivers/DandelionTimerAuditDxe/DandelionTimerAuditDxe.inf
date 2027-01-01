@@ -1,0 +1,28 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = DandelionTimerAuditDxe
+  FILE_GUID                      = 9A70A2E3-9A2D-4C5B-9B9A-6765F7806008
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = DandelionTimerAuditDxeEntryPoint
+
+[Sources]
+  DandelionTimerAuditDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  ArmPkg/ArmPkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[LibraryClasses]
+  ArmGenericTimerCounterLib
+  DebugLib
+  PcdLib
+  UefiDriverEntryPoint
+
+[FixedPcd]
+  gDandelionPkgTokenSpaceGuid.PcdMtkTimerExpectedFrequency
+
+[Depex]
+  BEFORE 49EA041E-6752-42CA-B0B1-7344FE2546B7
