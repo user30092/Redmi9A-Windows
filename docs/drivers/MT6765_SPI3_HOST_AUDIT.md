@@ -107,3 +107,17 @@ For a 67-byte transfer the FIFO chunks are 32, 32 and 3 bytes. This arithmetic a
 The current Redmi9A-Windows branch contains the SPI3 clock core and clock DXE service, but its source tree has no SPI3 host-controller DXE, no `EFI_SPI_CONFIGURATION_PROTOCOL` provider, and no SPI bus/host-controller FV integration. The generic upstream SPI modules exist in the pinned EDK2 baseline, not in this platform overlay. These missing pieces are explicit implementation work, not assumed to be supplied by the existing clock driver.
 
 No controller implementation is claimed by this audit. Before enabling the SPI bus stack in the FV, the platform configuration provider must define a verified controller device path and NVT peripheral descriptor (including CS polarity and clock mode); the SPI3 driver must then implement the exact host-controller protocol and pass host tests plus an AArch64 build. Hardware validation remains separate.
+
+
+## Portable FIFO transfer core added
+
+A hardware-independent transfer bookkeeping core now exists in:
+
+- `DandelionPkg/Include/Library/MtkSpi3FifoCore.h`
+- `DandelionPkg/Library/MtkSpi3FifoCoreLib/MtkSpi3FifoCore.c`
+- `DandelionPkg/Library/MtkSpi3FifoCoreLib/MtkSpi3FifoCoreLib.inf`
+- `tests/c/test_mtk_spi3_fifo_core.c`
+
+It tracks a single transaction, issues chunks of at most the documented 32-byte FIFO depth, rejects overlapping pending chunks and short/oversized completion reports, and requires exact completion before finishing. The 1, 32, 33, 64, 67 and 1024-byte cases are covered, including the NVT 67-byte split (32 + 32 + 3), busy-state handling, incomplete finish and abort.
+
+This is deliberately only a portable bookkeeping core. It does not configure SPI registers, move FIFO data, acknowledge interrupts, implement pause/resume, generate clocks, or manipulate CS. It therefore is not an SPI host controller and does not establish that the NVT device can communicate. CI now compiles and runs this core with strict C11 warnings; that test result is software-only.
