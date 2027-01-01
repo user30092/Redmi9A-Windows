@@ -11,6 +11,8 @@ REQUIRED = (
     "DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf",
     "DandelionPkg/Drivers/MtkEintDxe/MtkEintDxe.inf",
     "DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf",
+    "DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.inf",
+    "DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.inf",
 )
 
 
