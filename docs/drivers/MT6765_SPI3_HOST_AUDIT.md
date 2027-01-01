@@ -78,3 +78,32 @@ No SPI3 DXE host driver is implemented by this audit. Before coding it, the port
 6. Add fake-register/transport tests and an AArch64 EDK2 build fixture before FV integration.
 
 The Linux source audit does not establish that the UEFI environment has the required clock state, pinmux, DMA coherency, IRQ routing or hardware ownership. A compiled driver or a passing fake-transport test is not a physical SPI3 validation.
+
+
+## Pinned EDK2 SPI stack contract (upstream 692b6e8231ce068766d5c1aa971fee617a74861f)
+
+The repository's AArch64 CI pins upstream EDK2 at `692b6e8231ce068766d5c1aa971fee617a74861f`. That exact revision contains the PI 1.8A SPI stack:
+
+- `MdePkg/Include/Protocol/SpiHc.h`: `EFI_SPI_HC_PROTOCOL`, GUID `C74E5DB2-FA96-4AE2-B399-15977FE3002D`, with `ChipSelect`, `Clock`, and synchronous `Transaction` callbacks.
+- `MdePkg/Include/Protocol/SpiIo.h`: transaction types include full-duplex, write-only, read-only and write-then-read.
+- `MdePkg/Include/Protocol/SpiConfiguration.h`: board-level bus/peripheral topology, chip-select polarity, clock phase/polarity and maximum frequency.
+- `MdeModulePkg/Bus/Spi/SpiHc`: generic host-controller protocol installer, which delegates to `SpiHcPlatformLib`.
+- `MdeModulePkg/Bus/Spi/SpiBus`: bus enumerator and `EFI_SPI_IO_PROTOCOL` producer.
+
+The generic SPI bus driver locates `EFI_SPI_HC_PROTOCOL` and `EFI_SPI_CONFIGURATION_PROTOCOL`, then matches each configured bus to the host controller by an identical device path. Therefore a functional SPI3 integration needs both a controller instance and a board SPI configuration provider. Merely installing the host-controller protocol is not enough to create the Novatek SPI I/O handle.
+
+The bus layer asserts CS before calling the host controller's transaction callback and deasserts it after a successful transaction. The SPI3 host callback must not toggle CS between its internal FIFO packets. For the NVT read, the controller receives one 67-byte full-duplex transaction; it must clock all bytes and preserve the single bus-layer CS assertion across the FIFO packet boundaries. The bus layer's write-then-read fallback can split unsupported transaction types into two transactions, so the NVT transport should use the supported full-duplex form with explicit dummy transmit bytes where required.
+
+The controller callback is specified at TPL_NOTIFY and is synchronous to its caller. An interrupt-driven implementation must therefore use a completion mechanism valid at that TPL and must not wait on an event that cannot be signalled at the current TPL. The Linux IRQ handler is useful as a register-state reference, but it cannot be copied mechanically into UEFI. The first UEFI implementation should use a bounded, TPL-correct completion strategy after checking the platform's interrupt dispatch and timer facilities.
+
+## Linux FIFO interrupt state confirmed from pinned source
+
+In the pinned Linux driver, FIFO transfers initialise `xfer_len = min(32, transfer_len)`, prepare the packet and preload TX FIFO. On each controller interrupt the handler reads the RX FIFO for the completed chunk, advances `num_xfered`, configures the next packet and resumes the controller. It finalizes only when `num_xfered == transfer_len`. The interrupt handler determines paused versus idle from STATUS0's pause interrupt status. This confirms that the packet boundaries are internal to one Linux SPI transfer; they are not separate chip-select transactions.
+
+For a 67-byte transfer the FIFO chunks are 32, 32 and 3 bytes. This arithmetic alone does not establish a correct UEFI implementation: packet setup, pause/resume command sequencing, interrupt acknowledgement, status/error handling, RX drain order, and timeout recovery must all be ported and tested from the exact register definitions and controller behavior.
+
+## Current EDK2 integration gap
+
+The current Redmi9A-Windows branch contains the SPI3 clock core and clock DXE service, but its source tree has no SPI3 host-controller DXE, no `EFI_SPI_CONFIGURATION_PROTOCOL` provider, and no SPI bus/host-controller FV integration. The generic upstream SPI modules exist in the pinned EDK2 baseline, not in this platform overlay. These missing pieces are explicit implementation work, not assumed to be supplied by the existing clock driver.
+
+No controller implementation is claimed by this audit. Before enabling the SPI bus stack in the FV, the platform configuration provider must define a verified controller device path and NVT peripheral descriptor (including CS polarity and clock mode); the SPI3 driver must then implement the exact host-controller protocol and pass host tests plus an AArch64 build. Hardware validation remains separate.
