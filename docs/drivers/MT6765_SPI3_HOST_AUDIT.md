@@ -254,3 +254,19 @@ Re-audited the implementation, not just the DmaLib declarations, at upstream com
 **SPI3 consequence:** persistent common buffers allocated during driver initialization remain a possible design, but only after the actual SPI DMA address width and translation are proven. The driver must validate the mapped device address and end address against the controller's implemented address bits before programming TX_SRC/RX_DST and the extension registers. It must keep the mapping alive for the complete DMA operation and unmap only after the controller is confirmed idle. If this platform cannot prove the address window, DMA must remain disabled and the FIFO path must not be enabled until its preload/overflow behavior is resolved.
 
 No PCD value, DmaLib binding, DMA register write, or hardware capability was inferred from the generic EDK2 defaults. This section is a source audit, not a DMA implementation or hardware validation.
+
+
+## Target Linux NVT buffer allocation and DMA selection re-check
+
+At the pinned kernel commit, the exact NVT allocation path is:
+
+- `nvt_ts_probe()` allocates the whole `struct nvt_ts_data` with `kzalloc(sizeof(struct nvt_ts_data), GFP_KERNEL)`.
+- `struct nvt_ts_data` embeds `uint8_t rbuf[1025]`; the RX address is therefore `(uint8_t *)ts + offsetof(struct nvt_ts_data, rbuf)`, not a separately allocated DMA buffer.
+- The same probe allocates `ts->xbuf` separately with `kzalloc(NVT_TRANSFER_LEN + 1, GFP_KERNEL)`, where `NVT_TRANSFER_LEN = 63 * 1024`. It is not allocated with `GFP_DMA`.
+- `spi_read_write()` copies the command/request into `ts->xbuf`; for reads it submits one `spi_transfer` with both `tx_buf = ts->xbuf` and `rx_buf = ts->rbuf`, and `len = requested_len + 1`.
+- `mtk_spi_can_dma()` chooses DMA only when the transfer length is greater than 32 and both actual buffer pointers are 4-byte aligned. The 67-byte point-data read is therefore DMA only if both runtime addresses satisfy this predicate.
+- The controller probe calls `dma_set_mask(DMA_BIT_MASK(addr_bits))`; MT6765's `dma_ext` compatible selects `DMA_ADDR_EXT_BITS`. This is a Linux DMA API mask, not proof that CPU virtual addresses can be written directly into the controller registers.
+
+The source does not establish the numeric runtime alignment of `ts->rbuf`: it depends on the compiled structure layout and allocation address. The source also does not establish the DMA address returned by the Linux DMA API for either buffer. No deterministic claim that NVT uses FIFO or DMA for the 67-byte read is justified without target-runtime evidence (for example, instrumented kernel logging of the chosen path and mapped DMA addresses).
+
+**Porting consequence:** a UEFI implementation must not reproduce the Linux pointer-alignment predicate as its DMA eligibility test. It must use the EDK2 mapping result, validate the device address width, and satisfy the controller/cache requirements. The Linux source gives us the logical full-duplex transfer shape and its DMA-selection predicate only; it does not supply a UEFI DMA mapping contract.
