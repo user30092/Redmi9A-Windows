@@ -91,6 +91,8 @@ BuildDandelionMemoryRegions (
     Regions[Count].Length = Descriptor->Length;
     Regions[Count].Reserved =
       (Descriptor->ResourceType == EFI_RESOURCE_MEMORY_RESERVED) ? 1U : 0U;
+    Regions[Count].NoMap =
+      (Descriptor->HobOption == HobOnlyNoCacheSetting) ? 1U : 0U;
     ++Count;
     ++Descriptor;
   }
@@ -107,7 +109,8 @@ ValidateReservedRange (
   IN UINT64                        MemoryBase,
   IN UINT64                        MemoryEnd,
   IN UINT64                        RangeBase,
-  IN UINT64                        RangeSize
+  IN UINT64                        RangeSize,
+  IN BOOLEAN                       RequireNoMap
   )
 {
   UINT64 RangeEnd;
@@ -131,6 +134,16 @@ ValidateReservedRange (
       "DandelionMemoryMap: FDT reservation not covered by reserved HOB: 0x%lx + 0x%lx (status %u)\n",
       RangeBase, RangeSize, (UINT32)MapStatus));
     return EFI_SECURITY_VIOLATION;
+  }
+  if (RequireNoMap) {
+    MapStatus = DandelionMemoryRangeIsNoMap (
+                  Regions, RegionCount, RangeBase, RangeSize);
+    if (MapStatus != DandelionMemoryMapStatusOk) {
+      DEBUG ((DEBUG_ERROR,
+        "DandelionMemoryMap: FDT no-map reservation is still mapped: 0x%lx + 0x%lx (status %u)\n",
+        RangeBase, RangeSize, (UINT32)MapStatus));
+      return EFI_SECURITY_VIOLATION;
+    }
   }
   return EFI_SUCCESS;
 }
@@ -241,7 +254,10 @@ ValidateFdtReservedMemory (
   UINTN DynamicCount;
   CONST UINT32 *Reg;
   CONST VOID *SizeProperty;
+  CONST VOID *NoMapProperty;
   CONST CHAR8 *StatusProperty;
+  INT32 NoMapLength;
+  BOOLEAN RequireNoMap;
   UINT64 Base;
   UINT64 Size;
   UINT64 MemoryEnd;
@@ -284,6 +300,8 @@ ValidateFdtReservedMemory (
        ChildNode = fdt_next_subnode (Fdt, ChildNode)) {
     Reg = fdt_getprop (Fdt, ChildNode, "reg", &Length);
     if (Reg != NULL) {
+      NoMapProperty = fdt_getprop (Fdt, ChildNode, "no-map", &NoMapLength);
+      RequireNoMap = (NoMapProperty != NULL) ? TRUE : FALSE;
       if ((Length <= 0) || ((Length % (INT32)TupleBytes) != 0)) {
         return EFI_COMPROMISED_DATA;
       }
@@ -301,7 +319,7 @@ ValidateFdtReservedMemory (
           return Status;
         }
         Status = ValidateReservedRange (
-                   Regions, RegionCount, MemoryBase, MemoryEnd, Base, Size);
+                   Regions, RegionCount, MemoryBase, MemoryEnd, Base, Size, RequireNoMap);
         if (EFI_ERROR (Status)) {
           return Status;
         }
@@ -406,7 +424,7 @@ ValidateFdtReservations (
 
     Status = ValidateReservedRange (
                Regions, RegionCount, MemoryBase, MemoryEnd,
-               ClipBase, ClipEnd - ClipBase);
+               ClipBase, ClipEnd - ClipBase, FALSE);
     if (EFI_ERROR (Status)) {
       return Status;
     }
