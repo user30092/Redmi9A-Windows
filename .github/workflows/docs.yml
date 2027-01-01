@@ -60,6 +60,8 @@ jobs:
             docs/drivers/MT6765_SPI3_HOST_AUDIT.md
             docs/drivers/MT6765_SPI3_CLOCK.md
             docs/drivers/DANDELION_MEMORY_MAP.md
+            docs/drivers/DANDELION_GIC_TIMER.md
+            tests/test_dandelion_gic_timer_integration.py
             DandelionPkg/Include/Library/DandelionMemoryMapCore.h
             DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCore.c
             DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCoreLib.inf
