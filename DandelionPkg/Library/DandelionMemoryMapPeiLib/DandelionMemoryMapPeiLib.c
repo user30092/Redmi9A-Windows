@@ -229,6 +229,7 @@ ValidateFdtReservedMemory (
   IN UINT64                       MemorySize
   )
 {
+  INT32 RootNode;
   INT32 ReservedNode;
   INT32 ChildNode;
   INT32 Length;
@@ -247,16 +248,29 @@ ValidateFdtReservedMemory (
   UINTN Offset;
   EFI_STATUS Status;
 
+  RootNode = FdtPathOffset (Fdt, "/");
+  if (RootNode < 0) {
+    return EFI_COMPROMISED_DATA;
+  }
+  Status = GetCellCount (Fdt, RootNode, "#address-cells", 2U, &AddressCells);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+  Status = GetCellCount (Fdt, RootNode, "#size-cells", 1U, &SizeCells);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
   ReservedNode = FdtPathOffset (Fdt, "/reserved-memory");
   if (ReservedNode < 0) {
     return EFI_NOT_FOUND;
   }
 
-  Status = GetCellCount (Fdt, ReservedNode, "#address-cells", 2U, &AddressCells);
+  Status = GetCellCount (Fdt, ReservedNode, "#address-cells", AddressCells, &AddressCells);
   if (EFI_ERROR (Status)) {
     return Status;
   }
-  Status = GetCellCount (Fdt, ReservedNode, "#size-cells", 1U, &SizeCells);
+  Status = GetCellCount (Fdt, ReservedNode, "#size-cells", SizeCells, &SizeCells);
   if (EFI_ERROR (Status)) {
     return Status;
   }
