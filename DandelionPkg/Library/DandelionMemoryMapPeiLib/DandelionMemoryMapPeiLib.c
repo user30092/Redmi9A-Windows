@@ -76,14 +76,33 @@ BuildDandelionMemoryRegions (
 {
   PARM_MEMORY_REGION_DESCRIPTOR_EX Descriptor;
   UINTN Count;
+  UINT64 RamBase;
+  UINT64 RamEnd;
+  UINT64 DescriptorEnd;
 
   if ((Regions == NULL) || (RegionCount == NULL)) {
     return EFI_INVALID_PARAMETER;
   }
 
   Count = 0U;
+  RamBase = PcdGet64 (PcdSystemMemoryBase);
+  RamEnd = RamBase + PcdGet64 (PcdSystemMemorySize);
   Descriptor = gDeviceMemoryDescriptorEx;
   while (Descriptor->Length != 0U) {
+    if (Descriptor->Address > (MAX_UINT64 - Descriptor->Length)) {
+      return EFI_COMPROMISED_DATA;
+    }
+    DescriptorEnd = Descriptor->Address + Descriptor->Length;
+    if ((DescriptorEnd > RamBase) && (Descriptor->Address < RamEnd)) {
+      if ((Descriptor->ResourceType != EFI_RESOURCE_SYSTEM_MEMORY) &&
+          (Descriptor->ResourceType != EFI_RESOURCE_MEMORY_RESERVED)) {
+        return EFI_COMPROMISED_DATA;
+      }
+      if ((Descriptor->HobOption == HobOnlyNoCacheSetting) &&
+          (Descriptor->ResourceType != EFI_RESOURCE_MEMORY_RESERVED)) {
+        return EFI_COMPROMISED_DATA;
+      }
+    }
     if (Count >= MAX_ARM_MEMORY_REGION_DESCRIPTOR_COUNT) {
       return EFI_OUT_OF_RESOURCES;
     }
@@ -160,6 +179,7 @@ ValidateFdtMemory (
 {
   INT32 RootNode;
   INT32 MemoryNode;
+  INT32 SecondMemoryNode;
   INT32 Length;
   UINT32 AddressCells;
   UINT32 SizeCells;
@@ -190,6 +210,12 @@ ValidateFdtMemory (
                  Fdt, -1, "device_type", "memory", (INT32)sizeof ("memory"));
   if (MemoryNode < 0) {
     return EFI_NOT_FOUND;
+  }
+  SecondMemoryNode = fdt_node_offset_by_prop_value (
+                       Fdt, MemoryNode, "device_type", "memory",
+                       (INT32)sizeof ("memory"));
+  if (SecondMemoryNode >= 0) {
+    return EFI_UNSUPPORTED;
   }
 
   Reg = fdt_getprop (Fdt, MemoryNode, "reg", &Length);
