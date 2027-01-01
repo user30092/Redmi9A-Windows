@@ -97,7 +97,7 @@ Use a 24 px outer horizontal margin and 16 px vertical spacing between groups. K
 
 ### Wireframe
 
-\`\`\`text
+```text
 ┌──────────────────────────────────────┐
 │ REDMI 9A                         UEFI │
 │ Firmware Setup  ·  build identifier  │
@@ -122,7 +122,7 @@ Use a 24 px outer horizontal margin and 16 px vertical spacing between groups. K
 ├──────────────────────────────────────┤
 │  ↑↓ Select     ENTER Open     ESC Back│
 └──────────────────────────────────────┘
-\`\`\`
+```
 
 The bracketed values in this wireframe are field slots, not literal defaults. Runtime code must omit a field or show an explicit unavailable state when its source protocol does not provide a value. The sample is a layout contract, not a claim that those runtime fields are currently implemented.
 
@@ -171,7 +171,8 @@ The first code milestone should be a read-only Main page and a real category she
 
 Boot, Security, Advanced and Save & Exit pages can be added incrementally once their underlying services and action semantics are implemented. The HII package being present in FV is not sufficient evidence that the page is reachable; CI must verify both module inclusion and the intended invocation path.
 
+## Implementation evidence references
 
-## Implementation evidence reference
+The pinned platform's existing HII Database, DisplayEngine, SetupBrowser and UiApp modules, plus the Boot Manager Menu key path, are documented in [REDMI_SETUP_STACK_AUDIT.md](REDMI_SETUP_STACK_AUDIT.md).
 
-The pinned platform's existing HII Database, DisplayEngine, SetupBrowser and UiApp modules, plus the Boot Manager Menu key path, are documented in [REDMI_SETUP_STACK_AUDIT.md](REDMI_SETUP_STACK_AUDIT.md). That audit distinguishes generic EDK2 UI components from a Dandelion-owned formset, which remains unimplemented.
+The exact generic UiApp entry, FrontPage VFR structure, HII registration, FormBrowser2 invocation, font setup and GOP/text-mode constraints are documented in [REDMI_SETUP_RENDERING_AUDIT.md](REDMI_SETUP_RENDERING_AUDIT.md). That audit distinguishes what can be adapted through VFR/UNI from a separate custom pixel renderer.
