@@ -31,6 +31,27 @@ static void TestSingleAndMultiContact(void) {
   assert(Contacts[1].Id == 9 && Contacts[1].State == DandelionTouchContactMove);
   assert(Contacts[1].X == 719 && Contacts[1].Y == 1599);
 }
+static void TestAllTenContacts(void) {
+  uint8_t Report[NVT_TOUCH_REPORT_SIZE];
+  DANDELION_TOUCH_CONTACT Contacts[DANDELION_TOUCH_MAX_CONTACTS];
+  size_t Index;
+  size_t Count = 0;
+  InitReport(Report);
+  for (Index = 0; Index < DANDELION_TOUCH_MAX_CONTACTS; ++Index) {
+    SetContact(&Report[Index * NVT_TOUCH_SLOT_SIZE], (uint8_t)(Index + 1),
+               DandelionTouchContactMove, (uint16_t)(Index * 10),
+               (uint16_t)(Index * 20));
+  }
+  assert(NvtTouchParseReport(Report, sizeof(Report), 719, 1599, Contacts,
+                             DANDELION_TOUCH_MAX_CONTACTS, &Count) == NvtTouchStatusOk);
+  assert(Count == DANDELION_TOUCH_MAX_CONTACTS);
+  for (Index = 0; Index < DANDELION_TOUCH_MAX_CONTACTS; ++Index) {
+    assert(Contacts[Index].Id == Index);
+    assert(Contacts[Index].State == DandelionTouchContactMove);
+    assert(Contacts[Index].X == Index * 10);
+    assert(Contacts[Index].Y == Index * 20);
+  }
+}
 static void TestReleaseAndIgnoredSlots(void) {
   uint8_t Report[NVT_TOUCH_REPORT_SIZE];
   DANDELION_TOUCH_CONTACT Contacts[DANDELION_TOUCH_MAX_CONTACTS];
@@ -87,6 +108,7 @@ static void TestNullArguments(void) {
 }
 int main(void) {
   TestSingleAndMultiContact();
+  TestAllTenContacts();
   TestReleaseAndIgnoredSlots();
   TestBoundsAndMalformedInput();
   TestDuplicateIdsAndCapacity();
