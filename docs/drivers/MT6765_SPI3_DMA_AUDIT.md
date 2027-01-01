@@ -75,3 +75,16 @@ Until those gates are met, neither the FIFO path nor DMA should be represented a
 ## Evidence boundary
 
 The source audits establish register offsets, Linux address-width intent, Linux buffer-selection predicates, and EDK2 API behavior. They do not establish the Redmi 9A's live UEFI DMA translation, cache state, controller ownership, FIFO overflow behavior, or physical SPI transactions. A passing host test or CI build is software validation only.
+
+
+## Scatter-gather progression audit
+
+The pinned Linux driver does not assume that one DMA mapping is a single contiguous transfer. mtk_spi_dma_transfer() starts from the first TX and RX scatterlist entries and loads each entry's DMA address and DMA length. mtk_spi_update_mdata_len() chooses the shorter active TX/RX segment when both directions are present; with one direction it uses that direction's current segment length.
+
+For a current segment length greater than 1024 bytes, Linux rounds the iteration length down to a whole multiple of the 1024-byte hardware packet size. For lengths at or below 1024 bytes, it uses the full remaining segment. After an interrupt, Linux advances the active DMA address by the completed iteration length, subtracts that length from each active segment remainder, and advances to sg_next() when a segment remainder reaches zero. It then recalculates the next common iteration, rewrites DMA address registers and restarts the controller. DMA is disabled and the SPI transfer finalized only after both active scatterlist cursors are exhausted.
+
+The portable DMA core now models the arithmetic part of that selection in MtkSpi3DmaSelectSegment() and tests full-duplex segments with unequal lengths, equal segments larger than one packet, a one-direction transfer, short segments that do not need packet rounding, and invalid zero/zero or null-output cases.
+
+This helper deliberately does not own SG pointers, map buffers, advance physical/device addresses, program MMIO, acknowledge interrupts, or prove that the controller interrupt corresponds to a completed DMA iteration. Those operations remain outside the portable core. A future host controller must preserve each mapping's lifetime, validate every device-address interval after each segment transition, and stop/reset the engine before releasing mappings on every error path.
+
+A single first-entry address/length check is insufficient for a multi-entry SG transfer. Every entry and every derived iteration must be checked independently against the 36-bit device aperture. The source audit does not establish how many SG entries the Linux SPI core will produce for the NVT buffers at runtime.
