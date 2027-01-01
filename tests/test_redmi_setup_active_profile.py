@@ -37,7 +37,7 @@ class RedmiSetupActiveProfileTest(unittest.TestCase):
         self.assertIn("does not make a new FormSet reachable", self.audit)
 
     def test_design_keeps_first_formset_as_unimplemented(self):
-        self.assertIn("no Redmi-owned Setup formset", self.design)
+        self.assertIn("does not yet include a Redmi-owned Setup formset", self.design)
         self.assertIn("Design specification only", self.design)
 
 
