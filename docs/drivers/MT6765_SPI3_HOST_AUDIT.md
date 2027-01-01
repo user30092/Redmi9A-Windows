@@ -221,3 +221,18 @@ Re-audited the pinned NVT source `drivers/input/touchscreen/nt36xxx_spi/nt36xxx.
 - This is not portable to UEFI by copying the buffer pointers into TX_SRC/RX_DST. A UEFI implementation still needs a proven physical/DMA address translation contract, a 36-bit reachability check, cache maintenance for the actual memory attributes, and alignment handling. No generic DMA mapping contract for this non-PCI MT6765 SPI device has yet been established in the platform.
 
 **Implementation consequence:** do not advertise or use DMA in the UEFI host controller yet. Also do not route NVT reads through the current Linux FIFO preload sequence. The unresolved address mapping and RX alignment are concrete blockers, not details to paper over with assumptions.
+
+
+## EDK2 DMA mapping facilities: viable integration candidate, not yet enabled
+
+The pinned EDK2 tree contains an embedded DMA abstraction that is more appropriate than treating CPU pointers as device addresses:
+
+- `EmbeddedPkg/Include/Library/DmaLib.h` defines `DmaMap()`, `DmaUnmap()`, `DmaAllocateBuffer()` and `DmaAllocateAlignedBuffer()`. Its documented contract explicitly converts a host buffer to a device address, tracks a mapping token, and completes cache/bounce-buffer handling on unmap.
+- `EmbeddedPkg/Library/NonCoherentDmaLib` implements this class using `PcdDmaDeviceOffset`, `PcdDmaDeviceLimit` and `EFI_CPU_ARCH_PROTOCOL`. It obtains `DmaBufferAlignment` from the CPU protocol and performs cache maintenance. For a cached, misaligned device-write (RX) buffer it can use an aligned double buffer; for host addresses outside the device limit it can allocate a bounce buffer.
+- `ArmPkg/Drivers/CpuDxe/CpuDxe.c` initializes the CPU protocol's `DmaBufferAlignment` from `ArmCacheWritebackGranule()`. The required alignment is therefore a runtime CPU/cache property, not safely hard-coded as the SPI driver's 4-byte Linux predicate.
+- The generic DMA library does not establish this board's device-address translation. Its default `PcdDmaDeviceOffset` is zero and `PcdDmaDeviceLimit` is a generic default; the MT6765 SPI controller's Linux driver requests a 36-bit DMA mask. A platform binding would need an explicit, reviewed 36-bit device limit and confirmation that the SPI DMA master sees the expected system physical addresses (or a documented offset/translation).
+- The current Dandelion device DSC has no `DmaLib` mapping. The generic library is not automatically available to a new SPI driver merely because its header exists in the EDK2 tree.
+
+A future DMA implementation can use persistent, aligned common buffers allocated during DXE initialization, map them with `MapOperationBusMasterCommonBuffer`, and retain their mapping tokens for the controller lifetime. This avoids allocating/mapping buffers inside the SPI `Transaction()` callback, which runs at `TPL_NOTIFY`. The NVT TX bytes would be copied into the TX common buffer and the received bytes copied out of the RX common buffer after completion. This remains a design candidate: it still requires confirming the platform DMA address window/offset, common-buffer memory attributes, controller completion/interrupt semantics, and safe controller reset/CS cleanup.
+
+No DmaLib binding, PCD change, DMA register programming, or SPI3 driver code was added by this audit.
