@@ -39,6 +39,10 @@ class DandelionSetupIntegrationTest(unittest.TestCase):
     def test_active_profile_includes_driver(self):
         self.assertIn("DandelionSetupDxe.inf", DSC.read_text())
 
+    def test_platform_integration_entrypoint_invokes_setup_patcher(self):
+        entrypoint = (ROOT / "tools/integrate_efi_discovery.py").read_text()
+        self.assertIn("integrate_dandelion_setup(edk2)", entrypoint)
+
     def test_uiapp_and_fv_patcher_is_idempotent(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
