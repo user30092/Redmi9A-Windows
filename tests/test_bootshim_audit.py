@@ -45,8 +45,8 @@ class BootShimAuditTests(unittest.TestCase):
 
     def test_preserves_x0_fdt_argument_for_prepi(self) -> None:
         source = (Path(__file__).resolve().parents[1] / "BootShim/BootShim.S").read_text(encoding="utf-8")
-        instructions = "\\n".join(line.split("/*", 1)[0] for line in source.splitlines())
-        self.assertNotRegex(instructions, r"\\bx0\\b")
+        instructions = "\n".join(line.split("/*", 1)[0] for line in source.splitlines())
+        self.assertNotRegex(instructions, r"\bx0\b")
 
 
 if __name__ == "__main__":
