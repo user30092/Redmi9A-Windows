@@ -46,10 +46,10 @@ static void TestAllTenContacts(void) {
                              DANDELION_TOUCH_MAX_CONTACTS, &Count) == NvtTouchStatusOk);
   assert(Count == DANDELION_TOUCH_MAX_CONTACTS);
   for (Index = 0; Index < DANDELION_TOUCH_MAX_CONTACTS; ++Index) {
-    assert(Contacts[Index].Id == Index);
+    assert(Contacts[Index].Id == (uint8_t)Index);
     assert(Contacts[Index].State == DandelionTouchContactMove);
-    assert(Contacts[Index].X == Index * 10);
-    assert(Contacts[Index].Y == Index * 20);
+    assert(Contacts[Index].X == (uint16_t)(Index * 10U));
+    assert(Contacts[Index].Y == (uint16_t)(Index * 20U));
   }
 }
 static void TestReleaseAndIgnoredSlots(void) {
