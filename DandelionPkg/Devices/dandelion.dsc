@@ -51,6 +51,13 @@
   gDandelionPkgTokenSpaceGuid.PcdMtkInfraCfgAoBaseAddress|0x10001000
 
 
+[BuildOptions.AARCH64]
+  GCC:*_*_*_CC_FLAGS = -DDANDELION_FDT_MEMORY_MAP
+
+[LibraryClasses.common.SEC]
+  MemoryInitPeiLib|DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.inf
+  DandelionMemoryMapCoreLib|DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCoreLib.inf
+
 #
 # The pinned upstream FDF leaves the GPIO section empty. The build integration
 # helper inserts both Dandelion DXE modules into FV.FvMain; EDK2 also requires
