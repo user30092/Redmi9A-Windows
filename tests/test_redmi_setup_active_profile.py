@@ -18,7 +18,7 @@ class RedmiSetupActiveProfileTest(unittest.TestCase):
         cls.design = DESIGN.read_text(encoding="utf-8")
 
     def test_active_profile_selects_pinned_mt6765_platform(self):
-        self.assertRegex(self.dsc, r"(?m)^\\s*FLASH_DEFINITION\\s*=\\s*MT6765Pkg/MT6765Pkg\\.fdf\\s*$")
+        self.assertRegex(self.dsc, r"(?m)^\s*FLASH_DEFINITION\s*=\s*MT6765Pkg/MT6765Pkg\.fdf\s*$")
         self.assertIn("!include MT6765Pkg/MT6765Pkg.dsc", self.dsc)
 
     def test_dandelion_overlay_declares_only_existing_platform_drivers(self):
