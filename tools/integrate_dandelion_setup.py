@@ -45,25 +45,16 @@ def patch_fdf(fdf: Path) -> None:
     if module in source:
         return
 
-    match = re.search(r"(?im)^\s*FV\.FvMain\s*\{", source)
+    # EDK2 FDF FV definitions use section headers ([FV.FvMain]), not
+    # brace-delimited blocks. Keep insertion inside that section and before
+    # the next top-level section header.
+    match = re.search(r"(?im)^\\s*\\[\\s*FV\\.FvMain\\s*\\]\\s*$", source)
     if match is None:
-        match = re.search(r"(?im)^\s*FVMAIN\s*\{", source)
-    if match is None:
-        raise RuntimeError(f"FV.FvMain block not found: {fdf}")
+        raise RuntimeError(f"[FV.FvMain] section not found: {fdf}")
 
-    depth = 1
-    index = match.end()
-    while index < len(source) and depth:
-        if source[index] == "{":
-            depth += 1
-        elif source[index] == "}":
-            depth -= 1
-        index += 1
-    if depth != 0:
-        raise RuntimeError(f"Unterminated FV.FvMain block: {fdf}")
-
-    close = index - 1
-    source = source[:close] + f"\n  {module}\n" + source[close:]
+    next_section = re.search(r"(?m)^\\s*\\[[^\\]]+\\]\\s*$", source[match.end():])
+    close = match.end() + next_section.start() if next_section else len(source)
+    source = source[:close].rstrip() + f"\\n  {module}\\n\\n" + source[close:]
     fdf.write_text(source, encoding="utf-8")
 
 
