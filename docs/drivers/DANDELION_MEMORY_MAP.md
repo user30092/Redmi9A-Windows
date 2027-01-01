@@ -32,7 +32,7 @@ At boot, the validator checks that the FDT RAM base and size exactly match PcdSy
 
 ## Dynamic reserved-memory requests
 
-The live FDT also contains enabled reserved-memory children with size/alloc-ranges but no reg property. Their addresses are not fixed in the supplied FDT. The validator reports their count but does not invent addresses or label those ranges as fixed carveouts. They remain an explicit unresolved item before enabling any Windows-side coprocessor or vendor service that might depend on those allocations.
+The live FDT also contains enabled reserved-memory children with size/alloc-ranges but no reg property. Their addresses are not fixed in the supplied FDT. The validator does not invent addresses or label those ranges as fixed carveouts: it now returns EFI_UNSUPPORTED before publishing the platform memory HOBs. This is deliberately fail-closed. It prevents DXE/Windows from treating an incompletely described DRAM range as available while a firmware service may own a dynamic reservation. Support can be added only after the LK/BootShim handoff contract identifies who resolves each request and supplies verifiable physical ranges.
 
 The 13 System RAM intervals in OrangeFox /proc/iomem are a runtime Linux view. They are not copied as the UEFI map because they include Linux-time allocations and are not the LK-to-UEFI handoff map.
 
