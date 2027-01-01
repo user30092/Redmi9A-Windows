@@ -21,6 +21,7 @@
 [LibraryClasses]
   ArmMmuLib
   BaseLib
+  BaseLib
   DebugLib
   FdtLib
   HobLib
