@@ -85,6 +85,10 @@ jobs:
             DandelionPkg/Library/MtkSpi3FifoCoreLib/MtkSpi3FifoCore.c
             DandelionPkg/Library/MtkSpi3FifoCoreLib/MtkSpi3FifoCoreLib.inf
             tests/c/test_mtk_spi3_fifo_core.c
+            DandelionPkg/Include/Library/MtkSpi3DmaCore.h
+            DandelionPkg/Library/MtkSpi3DmaCoreLib/MtkSpi3DmaCore.c
+            DandelionPkg/Library/MtkSpi3DmaCoreLib/MtkSpi3DmaCoreLib.inf
+            tests/c/test_mtk_spi3_dma_core.c
             DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCore.c
             DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCoreLib.inf
             DandelionPkg/Include/Protocol/DandelionClock.h
@@ -194,6 +198,16 @@ jobs:
             tests/c/test_mtk_spi3_fifo_core.c \
             -o "$RUNNER_TEMP/test_mtk_spi3_fifo_core"
           "$RUNNER_TEMP/test_mtk_spi3_fifo_core"
+      - name: Build and run portable MT6765 SPI3 DMA core tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -IDandelionPkg/Include \
+            DandelionPkg/Library/MtkSpi3DmaCoreLib/MtkSpi3DmaCore.c \
+            tests/c/test_mtk_spi3_dma_core.c \
+            -o "$RUNNER_TEMP/test_mtk_spi3_dma_core"
+          "$RUNNER_TEMP/test_mtk_spi3_dma_core"
       - name: Build and run portable Dandelion memory map core tests
         shell: bash
         run: |
