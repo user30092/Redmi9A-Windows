@@ -78,3 +78,95 @@ Actions that change persistent state require a confirmation screen. "Discard" mu
 ## Current implementation status
 
 Design specification only. The current platform already includes EDK2's generic UiApp, SetupBrowserDxe, HiiDatabaseDxe and DisplayEngineDxe. It does not yet include a Redmi-owned Setup formset or a verified graphical Setup application. The current BDS callback displays a boot-progress hint, not a complete Setup UI.
+
+## Screen geometry and component specification
+
+The first target is the panel's native 720x1600 portrait mode. The UI must remain usable at a lower GOP mode: dimensions below are logical layout targets, not assumptions that GOP exposes a particular resolution.
+
+### Layout zones
+
+| Zone | Target height | Content |
+|---|---:|---|
+| Header | 112 px | Redmi 9A UEFI Setup, firmware identity, current page |
+| Category navigation | 104 px | Five categories, one active item |
+| Main content | Flexible | One-column groups and values |
+| Help panel | 176 px | Context help for the focused item; hidden when empty |
+| Footer | 88 px | Available key actions and status |
+
+Use a 24 px outer horizontal margin and 16 px vertical spacing between groups. Keep interactive row height at least 64 px. Text must not be clipped; long device paths and firmware identifiers may wrap or be shortened only when the full value remains available through a detail view or serial log.
+
+### Wireframe
+
+\`\`\`text
+┌──────────────────────────────────────┐
+│ REDMI 9A                         UEFI │
+│ Firmware Setup  ·  build identifier  │
+├──────────────────────────────────────┤
+│ MAIN  ADVANCED  BOOT  SECURITY  EXIT │
+├──────────────────────────────────────┤
+│ SYSTEM INFORMATION                   │
+│                                      │
+│ Product             Redmi 9A         │
+│ Platform            dandelion        │
+│ SoC                 MT6762G          │
+│ Firmware            [build value]    │
+│                                      │
+│ BOOT INFORMATION                     │
+│                                      │
+│ Boot mode           [detected value] │
+│ Boot option         [detected value] │
+│                                      │
+├──────────────────────────────────────┤
+│ HELP                                 │
+│ Select an item to view its details.  │
+├──────────────────────────────────────┤
+│  ↑↓ Select     ENTER Open     ESC Back│
+└──────────────────────────────────────┘
+\`\`\`
+
+The bracketed values in this wireframe are field slots, not literal defaults. Runtime code must omit a field or show an explicit unavailable state when its source protocol does not provide a value. The sample is a layout contract, not a claim that those runtime fields are currently implemented.
+
+### Visual tokens
+
+| Token | Initial value | Use |
+|---|---|---|
+| Canvas | #101722 | Main background |
+| Surface | #182331 | Header, groups and help panel |
+| Primary text | #E8EEF5 | Titles and values |
+| Secondary text | #A7B5C5 | Labels and help |
+| Accent | #36A9E8 | Active category and focus |
+| Divider | #2B3A4B | Group separation |
+| Warning | #E6B450 | Nonfatal platform warnings |
+| Error | #E06C75 | Action failures |
+
+These are design tokens, not claims about existing GOP palette support. The renderer must map them to the actual display path and degrade to a high-contrast text layout if graphical rendering is unavailable. Avoid gradients, transparency, animation, tiny text, and color-only status indicators.
+
+### Focus and navigation behavior
+
+- Exactly one focus target is active at a time; category focus and page-item focus are visually distinct.
+- Up/Down moves within the current list; Left/Right changes category only when focus is on the category rail; Enter activates; Escape returns to the previous level.
+- Tab may move between navigation, content, and action regions when the active input protocol reports it.
+- Every focused item has both an accent marker and a visible outline; focus is not conveyed by color alone.
+- The initial focus is the first page heading or first available item, never a hidden or disabled control.
+- On a page with no available controls, navigation still exposes the page title and a concise explanation of why the page has no configurable items.
+- Touch hit targets must use the same focus/action model as keyboard input; touch must not introduce a separate, untested action path.
+
+### Content and typography rules
+
+- Use a two-column label/value row only when both columns remain readable; otherwise stack the value below its label.
+- Keep labels concise and values left-aligned for predictable scanning on a narrow panel.
+- Use one consistent title scale, one body scale, and one secondary/help scale. Do not solve overflow by shrinking text below legibility.
+- Use the HII/console font facilities available in the pinned EDK2 build. A custom font is out of scope until its package, licensing, rendering path, and FV inclusion are verified.
+- Show build identifiers exactly as reported by the build metadata. Do not synthesize a firmware version from the date or Git branch.
+
+## Implementation boundary for the first visual milestone
+
+The first code milestone should be a read-only Main page and a real category shell, not a mock settings screen. It must have:
+1. a Dandelion-owned HII package with localized strings and VFR form definitions;
+2. a verified browser invocation path from the existing BDS/UiApp flow;
+3. only fields backed by constants or installed protocols;
+4. a keyboard-accessible focus path;
+5. a module entry in the active DSC and FV;
+6. host-side checks for form identifiers, string references, and the absence of unsupported writable questions.
+
+Boot, Security, Advanced and Save & Exit pages can be added incrementally once their underlying services and action semantics are implemented. The HII package being present in FV is not sufficient evidence that the page is reachable; CI must verify both module inclusion and the intended invocation path.
