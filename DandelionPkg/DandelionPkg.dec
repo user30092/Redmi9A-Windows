@@ -13,6 +13,7 @@
 [LibraryClasses]
   MtkGpioCoreLib|Library/MtkGpioCoreLib/MtkGpioCore.h
   FtsTouchCoreLib|Include/Library/FtsTouchCore.h
+  NvtTouchCoreLib|Include/Library/NvtTouchCore.h
   MtkPinctrlCoreLib|Include/Library/MtkPinctrlCoreLib.h
   StackCheckLib|Include/Library/StackCheckLib.h
 
