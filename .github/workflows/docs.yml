@@ -48,6 +48,14 @@ jobs:
             DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCoreLib.inf
             DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCore.h
             DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCore.c
+            DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCoreLib.inf
+            DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCore.c
+            DandelionPkg/Include/Library/FtsTouchCore.h
+            DandelionPkg/Tests/FtsTouchCoreBuildTest.dsc
+            DandelionPkg/Tests/FtsTouchCoreBuildTest/FtsTouchCoreBuildTest.inf
+            DandelionPkg/Tests/FtsTouchCoreBuildTest/FtsTouchCoreBuildTest.c
+            tests/c/test_fts_touch_core.c
+            docs/drivers/FTS_TOUCH_CORE.md
             DandelionPkg/Include/Protocol/MtkGpio.h
             DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf
             DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.c
@@ -91,6 +99,16 @@ jobs:
             tests/c/test_mtk_uart16550_core.c \
             -o "$RUNNER_TEMP/test_mtk_uart16550_core"
           "$RUNNER_TEMP/test_mtk_uart16550_core"
+      - name: Build and run portable FocalTech touch core tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -IDandelionPkg/Library/FtsTouchCoreLib \
+            DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCore.c \
+            tests/c/test_fts_touch_core.c \
+            -o "$RUNNER_TEMP/test_fts_touch_core"
+          "$RUNNER_TEMP/test_fts_touch_core"
       - name: Install AArch64 EDK2 build dependencies
         run: |
           sudo apt-get update
@@ -143,4 +161,8 @@ jobs:
           build \
             -p DandelionPkg/Tests/GpioDxeBuildTest.dsc \
             -m DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf \
+            -a AARCH64 -t GCC -b DEBUG
+          build \
+            -p DandelionPkg/Tests/FtsTouchCoreBuildTest.dsc \
+            -m DandelionPkg/Tests/FtsTouchCoreBuildTest/FtsTouchCoreBuildTest.inf \
             -a AARCH64 -t GCC -b DEBUG
