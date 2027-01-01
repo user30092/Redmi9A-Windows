@@ -435,12 +435,13 @@ ValidateFdtReservedMemory (
       "DandelionMemoryMap: %u enabled dynamic reserved-memory requests have no fixed reg; refusing to publish an incomplete RAM map\\n",
       (UINT32)DynamicCount));
     //
-    // A size/alloc-ranges request has no physical address until the owning
-    // firmware allocator resolves it. Treating it as harmless could allow
-    // DXE/Windows to allocate memory that a platform service may later use.
-    // Do not guess an address or silently accept an incomplete reservation
-    // map. Add support only when the handoff contract identifies the allocator
-    // and the resolved ranges can be verified against platform descriptors.
+    // A size/alloc-ranges request is a dynamic allocation description.
+    // Linux resolves these through its reserved-memory allocator; this does
+    // not prove that LK/BootShim allocated the same physical address.
+    // The target UEFI handoff contract has not established whether these
+    // shared-memory requests are already owned by firmware or secure services.
+    // Do not guess an address or silently treat an unresolved request as free.
+    // Support requires evidence for each compatible and its handoff ownership.
     //
     return EFI_UNSUPPORTED;
   }
