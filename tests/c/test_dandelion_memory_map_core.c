@@ -6,7 +6,13 @@ static void
 TestContiguousTwoGiBMap(void)
 {
   static const DANDELION_MEMORY_REGION Regions[] = {
-    { 0x40000000ULL, 0x10000000ULL, 0U, 0U },
+    { 0x40000000ULL, 0x00C00000ULL, 0U, 0U },
+    { 0x40C00000ULL, 0x00040000ULL, 0U, 0U },
+    { 0x40C40000ULL, 0x00010000ULL, 0U, 0U },
+    { 0x40C50000ULL, 0x06B30000ULL, 0U, 0U },
+    { 0x47780000ULL, 0x00600000ULL, 1U, 1U },
+    { 0x47D80000ULL, 0x00050000ULL, 1U, 1U },
+    { 0x47DD0000ULL, 0x08230000ULL, 0U, 0U },
     { 0x50000000ULL, 0x01000000ULL, 0U, 0U },
     { 0x51000000ULL, 0x1F000000ULL, 0U, 0U },
     { 0x70000000ULL, 0x02A00000ULL, 1U, 1U },
@@ -34,6 +40,9 @@ TestContiguousTwoGiBMap(void)
   assert(DandelionMemoryRangeIsNoMap(Regions, sizeof(Regions) / sizeof(Regions[0]),
                                      0x7FFC0000ULL, 0x00040000ULL) ==
          DandelionMemoryMapStatusMapped);
+  assert(DandelionMemoryRangeIsNoMap(Regions, sizeof(Regions) / sizeof(Regions[0]),
+                                     0x47C80000ULL, 0x00100000ULL) ==
+         DandelionMemoryMapStatusOk);
 }
 
 static void
