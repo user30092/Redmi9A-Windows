@@ -25,6 +25,16 @@ class DandelionMemoryMapIntegrationTests(unittest.TestCase):
         self.assertIn("DandelionMemoryRangeIsReserved", source)
         self.assertIn("EFI_SECURITY_VIOLATION", source)
 
+
+    def test_dynamic_reservation_request_is_validated_before_fail_closed(self):
+        source = (ROOT / "DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.c").read_text(encoding="utf-8")
+        self.assertIn("ValidateDynamicReservationRequest", source)
+        self.assertIn('"alloc-ranges"', source)
+        self.assertIn('"alignment"', source)
+        self.assertIn("RequestedSize > RangeSize", source)
+        self.assertIn("malformed dynamic reserved-memory request", source)
+        self.assertIn("does not prove that LK/BootShim allocated", source)
+
     def test_unresolved_dynamic_reservations_fail_closed(self):
         source = (ROOT / "DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.c").read_text(encoding="utf-8")
         self.assertIn("refusing to publish an incomplete RAM map", source)
