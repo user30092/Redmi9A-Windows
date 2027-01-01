@@ -106,7 +106,7 @@ class Msdc1ClockPowerContractTests(unittest.TestCase):
 
     def test_topckgen_mux_layout_and_parent_list_are_documented(self):
         for token in ("CLK_CFG_3", "`0x70`", "shift 16, width 3", "bit 23",
-                      "CLK_CFG_UPDATE", "update bit", "`univpll2_d2`"):
+                      "CLK_CFG_UPDATE", "Update bit", "`univpll2_d2`"):
             with self.subTest(token=token):
                 self.assertIn(token, self.text)
 
@@ -121,7 +121,7 @@ class Msdc1ClockPowerContractTests(unittest.TestCase):
                 self.assertIn(token, self.text)
 
     def test_pmic_registers_are_not_cpu_mmio(self):
-        self.assertIn("not CPU physical MMIO addresses", self.text)
+        self.assertIn("PMIC register addresses are **not** CPU physical MMIO addresses", self.text)
         self.assertIn("PWRAP transport", self.text)
 
 
