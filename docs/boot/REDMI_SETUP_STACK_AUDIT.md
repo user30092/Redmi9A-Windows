@@ -95,36 +95,33 @@ combination.
 
 The current source audit does not establish:
 
-- a Dandelion-owned HII package list or formset GUID;
-- a Redmi Main form with platform information;
+- successful runtime HII Database registration of the Dandelion package;
+- successful SetupBrowser resolution and rendering of the external REF;
 - a working graphical renderer at 720x1600;
 - a touch input protocol or touch navigation;
 - a custom Boot, Security, Advanced or Save & Exit form;
 - that every generic UiApp page is reachable with the current platform input.
 
 The generic UiApp dependencies indicate standard Device Manager, Boot Manager
-and Boot Maintenance Manager UI libraries are linked. They are not a substitute
-for a Dandelion formset, and their presence must not be described as a completed
-Redmi BIOS Setup implementation.
+and Boot Maintenance Manager UI libraries are linked. The Dandelion FormSet is
+now implemented in source, but source integration and a successful module build
+do not prove runtime registration, visible rendering or physical input.
 
 ## Safe implementation sequence
 
 1. Preserve the existing generic HII Database, DisplayEngine, SetupBrowser and
    UiApp modules; first verify the active post-integration DSC/FDF still contain
    them and that the UiApp FV file GUID matches the Boot Manager Menu PCD.
-2. Add a Dandelion-owned HII driver with a unique formset GUID and UNI/VFR
-   sources. Start with read-only fields only.
-3. Register or expose that formset through a verified UiApp/SetupBrowser path.
-   Record the exact browser invocation and confirm it from source and build
-   output; do not assume that merely installing a package makes it visible.
-4. Add a host-side contract test that checks the formset GUID, form IDs,
-   string-token references, module DSC/FDF inclusion and absence of writable
-   questions in the first milestone.
-5. Build the module against the pinned EDK2 revision, build the platform, then
-   inspect the produced FV for the module file GUID and HII package presence.
-6. Treat a successful build/FV inspection as software integration evidence only.
-   Actual GOP layout, key behavior and boot-time browser invocation still need
-   device testing.
+2. Implemented the read-only `DandelionSetupDxe` module, unique FormSet GUID,
+   VFR and UNI; the active Dandelion DSC includes the module.
+3. Added a build-time UiApp external REF and `FV.FvMain` insertion helper.
+4. Added host-side tests for GUID consistency, read-only questions and idempotent
+   patching; added an AARCH64 EDK2 module-build fixture.
+5. A full platform build and inspection of its actual FV remain pending. The
+   FV verifier is `tools/verify_dandelion_setup_fv.py`.
+6. FV packaging will prove software inclusion only. Runtime HII registration,
+   browser navigation, display rendering and physical input still require
+   boot-time diagnostics and device testing.
 
 ## Current status
 
