@@ -36,6 +36,29 @@ the current display path renders a bespoke graphical Setup. A module being
 listed in DSC/FDF is build integration evidence, not proof of a reachable
 user-facing page.
 
+## Active Dandelion profile overlay
+
+The repository's active profile is `DandelionPkg/Devices/dandelion.dsc`.
+It includes the pinned MT6765 platform DSC and selects the corresponding FDF,
+then adds the Dandelion platform modules in its own `[Components.common]`
+section.
+
+At the current branch head, that overlay explicitly lists:
+
+- `DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf`;
+- `DandelionPkg/Drivers/MtkEintDxe/MtkEintDxe.inf`.
+
+It does **not** list a `DandelionSetupDxe.inf`, a Redmi-owned HII FormSet
+module, an MSDC1 host driver, or a touchscreen DXE driver. The generic HII
+stack comes from the included upstream DSC/FDF; no custom Redmi Setup page is
+currently integrated by the Dandelion overlay.
+
+This distinction is important: the generic browser being present in the
+upstream platform template does not make a new FormSet reachable. The active
+overlay test `tests/test_redmi_setup_active_profile.py` checks this boundary
+against the actual profile file so later work cannot silently confuse the
+upstream baseline with Dandelion-owned integration.
+
 ## Boot Manager Menu / UiApp launch path
 
 The pinned DSC sets
@@ -111,6 +134,7 @@ Redmi BIOS Setup implementation.
 | UiApp generic UI libraries in DSC | Confirmed |
 | Boot Manager Menu PCD GUID | Confirmed from pinned DSC |
 | Enter key registered for Boot Manager Menu | Confirmed from pinned PlatformBm.c |
+| Active Dandelion profile includes GPIO and EINT DXE modules | Confirmed from repository DSC |
 | Dandelion-owned HII formset | Not present in current inspected implementation |
 | Custom Redmi Main page | Not implemented |
 | Touchscreen Setup navigation | Not implemented |
