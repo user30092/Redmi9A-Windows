@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensure Dandelion GPIO, EINT and clock DXE drivers are packaged in the active FV."""
+"""Ensure Dandelion GPIO, EINT, clock, GIC-audit and timer-audit drivers are in the active FV."""
 from __future__ import annotations
 
 import argparse
@@ -56,7 +56,7 @@ def main() -> int:
         print(str(exc), file=sys.stderr)
         return 2
     print(("Updated" if changed else "Already contains") +
-          f" Dandelion GPIO/EINT modules in {args.fdf}")
+          f" Dandelion platform DXE modules in {args.fdf}")
     return 0
 
 
