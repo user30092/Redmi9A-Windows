@@ -37,7 +37,12 @@ class DandelionSetupIntegrationTest(unittest.TestCase):
         self.assertIn("DandelionSetupVfrBin", source)
 
     def test_active_profile_includes_driver(self):
-        profile = DSC.read_text()\n        self.assertIn("DandelionSetupDxe.inf", profile)\n        self.assertIn("UefiHiiServicesLib|MdeModulePkg/Library/UefiHiiServicesLib/UefiHiiServicesLib.inf", profile)
+        profile = DSC.read_text()
+        self.assertIn("DandelionSetupDxe.inf", profile)
+        self.assertIn(
+            "UefiHiiServicesLib|MdeModulePkg/Library/UefiHiiServicesLib/UefiHiiServicesLib.inf",
+            profile,
+        )
 
     def test_platform_integration_entrypoint_invokes_setup_patcher(self):
         entrypoint = (ROOT / "tools/integrate_efi_discovery.py").read_text()
@@ -52,9 +57,14 @@ class DandelionSetupIntegrationTest(unittest.TestCase):
             uni = ui / "FrontPageStrings.uni"
             fdf = root / "MT6765Pkg/MT6765Pkg.fdf"
             fdf.parent.mkdir(parents=True)
-            vfr.write_text("label LABEL_FRONTPAGE_INFORMATION;\n")
-            uni.write_text("#langdef en-US \"English\"\n")
-            fdf.write_text("[FV.FvMain]\n  BlockSize = 0x40\n  INF MdeModulePkg/Core/Dxe/DxeMain.inf\n\n[FV.FVMAIN_COMPACT]\n  INF MT6765Pkg/PrePi/PeiUniCore.inf\n")
+            vfr.write_text("label LABEL_FRONTPAGE_INFORMATION;\\n")
+            uni.write_text("#langdef en-US \\"English\\"\\n")
+            fdf.write_text(
+                "[FV.FvMain]\\n  BlockSize = 0x40\\n"
+                "  INF MdeModulePkg/Core/Dxe/DxeMain.inf\\n\\n"
+                "[FV.FVMAIN_COMPACT]\\n"
+                "  INF MT6765Pkg/PrePi/PeiUniCore.inf\\n"
+            )
             patch_front_page(vfr, uni)
             patch_fdf(fdf)
             first_vfr = vfr.read_text()
