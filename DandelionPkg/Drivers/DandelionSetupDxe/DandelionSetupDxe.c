@@ -8,7 +8,7 @@
 #include <Guid/DandelionSetupFormset.h>
 
 extern UINT8 VfrBin[];
-extern UINT8 DandelionSetupStrings[];
+extern UINT8 DandelionSetupDxeStrings[];
 
 STATIC EFI_HII_HANDLE mDandelionSetupHiiHandle;
 
@@ -24,7 +24,7 @@ DandelionSetupDxeEntryPoint (
   mDandelionSetupHiiHandle = HiiAddPackages (
                                &gDandelionSetupFormsetGuid,
                                ImageHandle,
-                               DandelionSetupStrings,
+                               DandelionSetupDxeStrings,
                                VfrBin,
                                NULL
                                );
