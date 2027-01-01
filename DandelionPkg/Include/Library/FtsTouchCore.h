@@ -10,7 +10,9 @@ extern "C" {
 
 #define FTS_TOUCH_MAX_CONTACTS 10U
 #define FTS_TOUCH_RECORD_SIZE 6U
-#define FTS_TOUCH_HEADER_SIZE 3U
+#define FTS_TOUCH_HEADER_SIZE 2U
+#define FTS_TOUCH_REPORT_SIZE \
+  (FTS_TOUCH_HEADER_SIZE + FTS_TOUCH_MAX_CONTACTS * FTS_TOUCH_RECORD_SIZE)
 #define FTS_TOUCH_STATUS_MASK 0xF0U
 #define FTS_TOUCH_STATUS_READY 0x90U
 
@@ -42,12 +44,13 @@ typedef struct {
 
 /*
  * Parse the FocalTech FT8006S-family point-report payload used by the
- * dandelion Linux driver. Payload begins at the status byte (Linux buf[1]):
- * status, point-count, then six-byte contact records.
+ * dandelion Linux driver. Payload begins at Linux buf[1]: status, active
+ * point count, then ten six-byte contact slots. An ID >= 10 terminates the
+ * slot list; UP records may be present even when active point count is zero.
  *
  * MaxX/MaxY are inclusive bounds from the active platform description.
  * This routine performs no bus I/O, GPIO access, interrupt handling, or
- * coordinate scaling. It is safe to exercise with host-side test vectors.
+ * coordinate scaling.
  */
 FTS_TOUCH_STATUS
 FtsTouchParseReport(
