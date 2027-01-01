@@ -49,8 +49,17 @@ jobs:
             DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCore.h
             DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCore.c
             DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCoreLib.inf
+            DandelionPkg/Library/NvtTouchCoreLib/NvtTouchCore.c
+            DandelionPkg/Library/NvtTouchCoreLib/NvtTouchCoreLib.inf
+            DandelionPkg/Tests/NvtTouchCoreBuildTest.dsc
+            DandelionPkg/Tests/NvtTouchCoreBuildTest/NvtTouchCoreBuildTest.inf
+            DandelionPkg/Tests/NvtTouchCoreBuildTest/NvtTouchCoreBuildTest.c
+            tests/c/test_nvt_touch_core.c
+            docs/drivers/NVT_TOUCH_CORE.md
             DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCore.c
             DandelionPkg/Include/Library/FtsTouchCore.h
+            DandelionPkg/Include/Library/DandelionTouch.h
+            DandelionPkg/Include/Library/NvtTouchCore.h
             DandelionPkg/Tests/FtsTouchCoreBuildTest.dsc
             DandelionPkg/Tests/FtsTouchCoreBuildTest/FtsTouchCoreBuildTest.inf
             DandelionPkg/Tests/FtsTouchCoreBuildTest/FtsTouchCoreBuildTest.c
@@ -116,6 +125,16 @@ jobs:
             tests/c/test_mtk_uart16550_core.c \
             -o "$RUNNER_TEMP/test_mtk_uart16550_core"
           "$RUNNER_TEMP/test_mtk_uart16550_core"
+      - name: Build and run portable Novatek touch core tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -IDandelionPkg/Include \
+            DandelionPkg/Library/NvtTouchCoreLib/NvtTouchCore.c \
+            tests/c/test_nvt_touch_core.c \
+            -o "$RUNNER_TEMP/test_nvt_touch_core"
+          "$RUNNER_TEMP/test_nvt_touch_core"
       - name: Build and run portable FocalTech touch core tests
         shell: bash
         run: |
