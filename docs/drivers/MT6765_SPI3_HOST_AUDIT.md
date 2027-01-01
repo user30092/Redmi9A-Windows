@@ -206,3 +206,18 @@ Re-read against the exact upstream EDK2 commit `692b6e8231ce068766d5c1aa971fee61
 - `SpiBusDxe` matches the host controller and board configuration using equality of the complete controller device paths. The board must expose `EFI_SPI_CONFIGURATION_PROTOCOL` with an `EFI_SPI_BUS` entry referencing that exact path. A controller protocol without a matching board bus entry will not produce the NVT `EFI_SPI_IO_PROTOCOL` child.
 
 These constraints refine the integration design but do not resolve the MT6765 FIFO preload anomaly, DMA mapping/coherency requirements, chip-select electrical polarity, clock rate, or UEFI handoff ownership. No SPI3 host driver or board configuration provider is implemented by this documentation update.
+
+
+## NVT buffer layout and DMA eligibility: source-backed limits
+
+Re-audited the pinned NVT source `drivers/input/touchscreen/nt36xxx_spi/nt36xxx.c` and `nt36xxx.h` at Linux commit `3c5cea2ceb92b5044622649d846f36165679c479`:
+
+- The active NVT driver sets 8 bits per word and `SPI_MODE_0`. Under `CONFIG_SPI_MT65XX`, its `mtk_chip_config` sets `cs_setuptime = 35`; this is the MT65xx configuration structure, not the legacy `mt_chip_conf` timing structure.
+- `ts->xbuf` is a separately allocated `kzalloc(NVT_TRANSFER_LEN + 1)` buffer, with `NVT_TRANSFER_LEN = 63 * 1024`. Its base is allocator-provided; the source does not explicitly request a 4-byte alignment contract.
+- RX storage is `rbuf[1025]`, an inline byte array inside `struct nvt_ts_data`. The source does not declare this member with an explicit alignment attribute. Its actual address alignment depends on the compiled structure layout and allocation base; it cannot be inferred from the member declaration alone.
+- `spi_read_write()` uses `xbuf` as TX and `rbuf` as RX for reads, and sends `len + 1` bytes to account for the one dummy byte. `CTP_SPI_READ()` then copies `len - 1` bytes from `rbuf + 2` into the caller's buffer.
+- The MT6765 SPI driver's `can_dma()` predicate is strictly: transfer length greater than 32 bytes, TX pointer 4-byte aligned, and RX pointer 4-byte aligned. Consequently a 67-byte NVT read takes DMA only if both actual addresses satisfy that test; otherwise it takes the FIFO path with the previously documented oversized initial TX preload. The pinned source does not prove which branch a particular target kernel build takes because the compiled `offsetof(struct nvt_ts_data, rbuf)` and runtime address are not supplied here.
+- The MT6765 compatibility data enables `dma_ext`; the driver programs upper address bits through `SPI_TX_SRC_REG_64` and `SPI_RX_DST_REG_64`, and requests a 36-bit DMA mask. A failed `dma_set_mask()` is logged but does not abort probe. The transfer path uses `sg_dma_address()` / `sg_dma_len()` from Linux scatterlists, i.e. DMA-mapped addresses and lengths supplied by the Linux SPI/DMA mapping layer—not raw CPU virtual pointers.
+- This is not portable to UEFI by copying the buffer pointers into TX_SRC/RX_DST. A UEFI implementation still needs a proven physical/DMA address translation contract, a 36-bit reachability check, cache maintenance for the actual memory attributes, and alignment handling. No generic DMA mapping contract for this non-PCI MT6765 SPI device has yet been established in the platform.
+
+**Implementation consequence:** do not advertise or use DMA in the UEFI host controller yet. Also do not route NVT reads through the current Linux FIFO preload sequence. The unresolved address mapping and RX alignment are concrete blockers, not details to paper over with assumptions.
