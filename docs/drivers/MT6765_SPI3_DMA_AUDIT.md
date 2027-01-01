@@ -45,6 +45,19 @@ Important constraints from the implementation:
 
 A viable future design may allocate persistent, correctly aligned common buffers during driver initialization, map them using the platform DMA library, and retain mappings until the controller is proven idle. This remains conditional on validating the actual MT6765 DMA translation and the platform PCD policy.
 
+## Portable 36-bit range core
+
+A small hardware-independent validator is now present:
+
+- `DandelionPkg/Include/Library/MtkSpi3DmaCore.h`
+- `DandelionPkg/Library/MtkSpi3DmaCoreLib/MtkSpi3DmaCore.c`
+- `DandelionPkg/Library/MtkSpi3DmaCoreLib/MtkSpi3DmaCoreLib.inf`
+- `tests/c/test_mtk_spi3_dma_core.c`
+
+`MtkSpi3DmaValidateAddress()` accepts a device-visible address and nonzero byte length, rejects intervals outside the 36-bit aperture using subtraction-based bounds checking, and returns the low 32-bit and upper address fields for the controller registers. Tests cover the 32-bit boundary, a nonzero upper field, the final legal 36-bit byte, an interval crossing the aperture, zero length, null output and out-of-range values.
+
+The library class is declared in the package DEC and mapped in the active dandelion DSC. This is only an address-range utility: it does not allocate or map DMA buffers, perform cache maintenance, access MMIO, start DMA, or prove that SPI3 can reach the returned address. No SPI3 host controller consumes it yet.
+
 ## Safe implementation gates
 
 DMA must remain disabled until all of the following are true:
