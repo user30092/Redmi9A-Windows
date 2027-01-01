@@ -51,9 +51,6 @@
   gDandelionPkgTokenSpaceGuid.PcdMtkInfraCfgAoBaseAddress|0x10001000
 
 
-[BuildOptions.AARCH64]
-  GCC:*_*_*_CC_FLAGS = -DDANDELION_FDT_MEMORY_MAP
-
 [LibraryClasses.common.SEC]
   MemoryInitPeiLib|DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.inf
   DandelionMemoryMapCoreLib|DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCoreLib.inf
