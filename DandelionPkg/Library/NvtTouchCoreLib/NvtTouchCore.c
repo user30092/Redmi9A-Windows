@@ -1,4 +1,42 @@
 #include <Library/NvtTouchCore.h>
+
+uint8_t
+NvtTouchCheckWatchdogRecovery(
+  const uint8_t *Payload,
+  size_t PayloadSize,
+  NVT_TOUCH_RECOVERY_STATE *State
+  )
+{
+  size_t Index;
+  uint8_t PatternMatches = 1;
+
+  if ((Payload == NULL) || (State == NULL) || (PayloadSize < 6U)) {
+    if (State != NULL) {
+      State->ConsecutiveReports = 0;
+    }
+    return 0;
+  }
+
+  for (Index = 0; Index < 6U; ++Index) {
+    if ((Payload[Index] != 0xFDU) && (Payload[Index] != 0xFEU)) {
+      PatternMatches = 0;
+      break;
+    }
+  }
+
+  if (PatternMatches == 0) {
+    State->ConsecutiveReports = 0;
+    return 0;
+  }
+
+  ++State->ConsecutiveReports;
+  if (State->ConsecutiveReports > NVT_TOUCH_WDT_RECOVERY_THRESHOLD) {
+    State->ConsecutiveReports = 0;
+    return 1;
+  }
+  return 0;
+}
+
 NVT_TOUCH_STATUS
 NvtTouchParseReport(
   const uint8_t *Payload,
