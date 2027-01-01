@@ -98,6 +98,9 @@ jobs:
             tests/c/test_mtk_spi3_clock_core.c
             tests/test_dandelion_clock_integration.py
             tests/test_mtk_spi3_dma_integration.py
+            DandelionPkg/Tests/Spi3DmaCoreBuildTest.dsc
+            DandelionPkg/Tests/Spi3DmaCoreBuildTest/Spi3DmaCoreBuildTest.inf
+            DandelionPkg/Tests/Spi3DmaCoreBuildTest/Spi3DmaCoreBuildTest.c
             DandelionPkg/Library/FtsTouchCoreLib/FtsTouchCore.c
             DandelionPkg/Include/Library/FtsTouchCore.h
             DandelionPkg/Include/Library/DandelionTouch.h
@@ -285,6 +288,10 @@ jobs:
           build \
             -p DandelionPkg/Tests/Spi3ClockBuildTest.dsc \
             -m DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf \
+            -a AARCH64 -t GCC -b DEBUG
+          build \
+            -p DandelionPkg/Tests/Spi3DmaCoreBuildTest.dsc \
+            -m DandelionPkg/Tests/Spi3DmaCoreBuildTest/Spi3DmaCoreBuildTest.inf \
             -a AARCH64 -t GCC -b DEBUG
           build \
             -p DandelionPkg/Tests/PlatformAuditBuildTest.dsc \
