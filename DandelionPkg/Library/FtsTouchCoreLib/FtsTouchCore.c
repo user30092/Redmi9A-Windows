@@ -11,8 +11,9 @@ FtsTouchParseReport(
   size_t *ContactCount
   )
 {
-  size_t Count;
   size_t Index;
+  size_t ParsedCount = 0;
+  size_t ActiveCount = 0;
   uint16_t SeenIds = 0;
 
   if ((Payload == NULL) || (ContactCount == NULL) ||
@@ -21,7 +22,7 @@ FtsTouchParseReport(
   }
 
   *ContactCount = 0;
-  if (PayloadSize < FTS_TOUCH_HEADER_SIZE) {
+  if (PayloadSize < FTS_TOUCH_REPORT_SIZE) {
     return FtsTouchStatusTruncatedReport;
   }
 
@@ -29,35 +30,28 @@ FtsTouchParseReport(
     return FtsTouchStatusBadHeader;
   }
 
-  Count = (size_t)(Payload[1] & 0x0FU);
-  if (Count > FTS_TOUCH_MAX_CONTACTS) {
+  if ((Payload[1] & 0x0FU) > FTS_TOUCH_MAX_CONTACTS) {
     return FtsTouchStatusTooManyContacts;
   }
 
-  if (Count > ContactCapacity) {
-    return FtsTouchStatusInvalidArgument;
-  }
-
-  if (Count > (PayloadSize - FTS_TOUCH_HEADER_SIZE) /
-              FTS_TOUCH_RECORD_SIZE) {
-    return FtsTouchStatusTruncatedReport;
-  }
-
-  if ((Count != 0) && (Contacts == NULL)) {
-    return FtsTouchStatusInvalidArgument;
-  }
-
-  for (Index = 0; Index < Count; ++Index) {
+  /*
+   * Linux walks all ten slots until it sees an ID >= 0x0A. The point-count
+   * nibble counts active contacts, not the number of records: UP records
+   * can remain in the report when the active count is zero.
+   */
+  for (Index = 0; Index < FTS_TOUCH_MAX_CONTACTS; ++Index) {
     const uint8_t *Record =
       &Payload[FTS_TOUCH_HEADER_SIZE + Index * FTS_TOUCH_RECORD_SIZE];
     uint8_t Event = (uint8_t)(Record[0] >> 6);
     uint8_t Id = (uint8_t)(Record[2] >> 4);
-    uint16_t X = (uint16_t)(((uint16_t)(Record[0] & 0x0FU) << 8) |
-                            Record[1]);
-    uint16_t Y = (uint16_t)(((uint16_t)(Record[2] & 0x0FU) << 8) |
-                            Record[3]);
+    uint16_t X;
+    uint16_t Y;
 
-    if ((Id >= FTS_TOUCH_MAX_CONTACTS) || (Event > FtsTouchEventContact)) {
+    if (Id >= FTS_TOUCH_MAX_CONTACTS) {
+      break;
+    }
+
+    if (Event > FtsTouchEventContact) {
       return FtsTouchStatusInvalidContact;
     }
 
@@ -65,19 +59,46 @@ FtsTouchParseReport(
       return FtsTouchStatusDuplicateContactId;
     }
 
+    X = (uint16_t)(((uint16_t)(Record[0] & 0x0FU) << 8) | Record[1]);
+    Y = (uint16_t)(((uint16_t)(Record[2] & 0x0FU) << 8) | Record[3]);
     if ((X > MaxX) || (Y > MaxY)) {
       return FtsTouchStatusCoordinateOutOfRange;
     }
 
+    if ((Event == FtsTouchEventDown) || (Event == FtsTouchEventContact)) {
+      ++ActiveCount;
+    }
+
     SeenIds |= (uint16_t)(1U << Id);
-    Contacts[Index].Id = Id;
-    Contacts[Index].Event = (FTS_TOUCH_EVENT)Event;
-    Contacts[Index].X = X;
-    Contacts[Index].Y = Y;
+    ++ParsedCount;
+  }
+
+  if ((ActiveCount != 0) && ((Payload[1] & 0x0FU) == 0)) {
+    return FtsTouchStatusInvalidContact;
+  }
+
+  if (ParsedCount > ContactCapacity) {
+    return FtsTouchStatusInvalidArgument;
+  }
+
+  if ((ParsedCount != 0) && (Contacts == NULL)) {
+    return FtsTouchStatusInvalidArgument;
+  }
+
+  for (Index = 0; Index < ParsedCount; ++Index) {
+    const uint8_t *Record =
+      &Payload[FTS_TOUCH_HEADER_SIZE + Index * FTS_TOUCH_RECORD_SIZE];
+
+    Contacts[Index].Id = (uint8_t)(Record[2] >> 4);
+    Contacts[Index].Event = (FTS_TOUCH_EVENT)(Record[0] >> 6);
+    Contacts[Index].X =
+      (uint16_t)(((uint16_t)(Record[0] & 0x0FU) << 8) | Record[1]);
+    Contacts[Index].Y =
+      (uint16_t)(((uint16_t)(Record[2] & 0x0FU) << 8) | Record[3]);
     Contacts[Index].Pressure = Record[4];
     Contacts[Index].Area = (uint8_t)(Record[5] >> 4);
   }
 
-  *ContactCount = Count;
+  *ContactCount = ParsedCount;
   return FtsTouchStatusOk;
 }
