@@ -1,4 +1,4 @@
-# FocalTech FT8006S touch report core
+# FocalTech touch report core (isolated, not active on the observed handset)
 
 ## Status
 
@@ -21,7 +21,7 @@ The dandelion board DTS includes `touchscreen.dtsi`. That file describes `touch@
 
 The FocalTech source is under `drivers/input/touchscreen/ft8006s_spi/`. Its core identifies FT8006S in the vendor/panel-selection path and its SPI transport implements a controller-specific framed read/write protocol with three dummy bytes and CRC-16/Kermit on reads.
 
-This is strong evidence for an FT8006S SPI implementation path in the vendor source tree. It does **not** prove that this compatible is the active controller on the user's exact handset or that the bootloader-selected DTB/DTBO exposes this exact node. The uploaded DTBO audit records multiple alternative touch-controller fragments and explicitly leaves runtime selection unresolved.
+This is evidence that the vendor source tree contains an FT8006S implementation path. Subsequent read-only runtime inspection on the Redmi 9A showed the SPI client bound to Linux driver `NVT-ts` and registered input device `NVTCapacitiveTouchScreen`. Therefore this FocalTech parser is **not the active controller path for the observed handset** and must not be selected by the Redmi touch driver. It remains isolated as a separately researched parser; the Novatek implementation is documented in `NVT_TOUCH_CORE.md`.
 
 ## Implemented portable core
 
@@ -42,7 +42,7 @@ Host-side C tests cover empty, single-contact, multi-contact, contact-up, maximu
 
 A small DXE build fixture links the library against the pinned EDK2 baseline in CI. The fixture is a build/link test only; it is not included in the platform FV and does not run on the handset.
 
-## Remaining work before FV integration
+## Current applicability\n\nThe active Redmi 9A controller is Novatek, not FocalTech, based on the observed SPI driver symlink and input-device name. Keep this library out of the active platform driver selection until another device's final DT and runtime binding prove FocalTech is fitted.\n\n## Remaining work before any FocalTech FV integration
 
 1. Confirm the active controller from a read-only runtime Android inventory and final bootloader-patched FDT, or from a board-specific firmware/DTB source that uniquely identifies the fitted panel assembly.
 2. Port and test the MT6765 SPI3 host controller and pinmux path; the current platform package does not provide an SPI master protocol.
