@@ -48,16 +48,17 @@ At the current branch head, that overlay explicitly lists:
 - `DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf`;
 - `DandelionPkg/Drivers/MtkEintDxe/MtkEintDxe.inf`.
 
-It does **not** list a `DandelionSetupDxe.inf`, a Redmi-owned HII FormSet
-module, an MSDC1 host driver, or a touchscreen DXE driver. The generic HII
-stack comes from the included upstream DSC/FDF; no custom Redmi Setup page is
-currently integrated by the Dandelion overlay.
+It now lists `DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf`
+alongside GPIO and EINT. The Setup module publishes a read-only HII FormSet.
+The platform integration helper also patches UiApp's FrontPage with an
+external FormSet REF and inserts the DXE module into `FV.FvMain`. MSDC1 and
+touchscreen DXE drivers remain absent.
 
 This distinction is important: the generic browser being present in the
-upstream platform template does not make a new FormSet reachable. The active
-overlay test `tests/test_redmi_setup_active_profile.py` checks this boundary
-against the actual profile file so later work cannot silently confuse the
-upstream baseline with Dandelion-owned integration.
+upstream platform template did not itself make a new FormSet reachable. The
+Dandelion-specific FormSet and UiApp REF are now supplied by this repository;
+the active-profile test checks the module declaration. Runtime package
+registration and successful REF resolution still require FV and device checks.
 
 ## Boot Manager Menu / UiApp launch path
 
@@ -135,10 +136,10 @@ Redmi BIOS Setup implementation.
 | Boot Manager Menu PCD GUID | Confirmed from pinned DSC |
 | Enter key registered for Boot Manager Menu | Confirmed from pinned PlatformBm.c |
 | Active Dandelion profile includes GPIO and EINT DXE modules | Confirmed from repository DSC |
-| Dandelion-owned HII formset | Not present in current inspected implementation |
-| Custom Redmi Main page | Not implemented |
-| Touchscreen Setup navigation | Not implemented |
+| Dandelion-owned HII formset | Implemented; FV/runtime validation pending |
+| Custom Redmi Main page | Read-only HII page implemented; runtime display pending |
+| UiApp external REF navigation | Integrated by build-time patcher; runtime resolution pending |
 | 720x1600 graphical rendering | Design target only; not verified |
-| Full platform FV contents after current integration script | Must be checked from a fresh build artifact |
+| Full platform FV contents | Verifier added; fresh platform artifact still required |
 
 No hardware validation is claimed by this document.
