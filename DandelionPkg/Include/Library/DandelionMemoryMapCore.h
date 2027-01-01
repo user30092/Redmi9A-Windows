@@ -11,12 +11,14 @@
 #if defined (MDE_CPU_AARCH64) || defined (MDE_CPU_ARM)
 #include <Base.h>
 typedef UINT64 DANDELION_MEMORY_UINT64;
+typedef UINT8  DANDELION_MEMORY_UINT8;
 typedef UINTN  DANDELION_MEMORY_SIZE;
 #define DANDELION_MEMORY_UINT64_MAX  MAX_UINT64
 #else
 #include <stddef.h>
 #include <stdint.h>
 typedef uint64_t DANDELION_MEMORY_UINT64;
+typedef uint8_t  DANDELION_MEMORY_UINT8;
 typedef size_t   DANDELION_MEMORY_SIZE;
 #define DANDELION_MEMORY_UINT64_MAX  UINT64_MAX
 #endif
@@ -28,8 +30,8 @@ extern "C" {
 typedef struct {
   DANDELION_MEMORY_UINT64 Base;
   DANDELION_MEMORY_UINT64 Length;
-  uint8_t Reserved;
-  uint8_t NoMap;
+  DANDELION_MEMORY_UINT8 Reserved;
+  DANDELION_MEMORY_UINT8 NoMap;
 } DANDELION_MEMORY_REGION;
 
 typedef enum {
