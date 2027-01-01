@@ -1,0 +1,30 @@
+[Defines]
+  DSC_SPECIFICATION              = 0x0001001B
+  PLATFORM_NAME                  = DandelionSpi3ClockBuild
+  PLATFORM_GUID                  = 9E5E0F6D-0A14-4C27-9F1A-6765A0000012
+  PLATFORM_VERSION               = 0.1
+  OUTPUT_DIRECTORY               = Build/DandelionSpi3ClockBuild
+  SUPPORTED_ARCHITECTURES        = AARCH64
+  BUILD_TARGETS                  = DEBUG
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[PcdsFixedAtBuild]
+  gDandelionPkgTokenSpaceGuid.PcdMtkTopckgenBaseAddress|0x10000000
+  gDandelionPkgTokenSpaceGuid.PcdMtkInfraCfgAoBaseAddress|0x10001000
+
+[LibraryClasses]
+  BaseLib|MdePkg/Library/BaseLib/BaseLib.inf
+  DebugLib|MdePkg/Library/BaseDebugLibNull/BaseDebugLibNull.inf
+  IoLib|MdePkg/Library/BaseIoLibIntrinsic/BaseIoLibIntrinsic.inf
+  PcdLib|MdePkg/Library/DxePcdLib/DxePcdLib.inf
+  UefiBootServicesTableLib|MdePkg/Library/UefiBootServicesTableLib/UefiBootServicesTableLib.inf
+  UefiDriverEntryPoint|MdePkg/Library/UefiDriverEntryPoint/UefiDriverEntryPoint.inf
+  UefiLib|MdePkg/Library/UefiLib/UefiLib.inf
+  MtkSpi3ClockCoreLib|DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCoreLib.inf
+
+[Components]
+  DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf
