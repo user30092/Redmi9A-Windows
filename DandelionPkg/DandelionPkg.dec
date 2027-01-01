@@ -15,6 +15,7 @@
   FtsTouchCoreLib|Include/Library/FtsTouchCore.h
   NvtTouchCoreLib|Include/Library/NvtTouchCore.h
   MtkSpi3ClockCoreLib|Include/Library/MtkSpi3ClockCore.h
+  DandelionMemoryMapCoreLib|Include/Library/DandelionMemoryMapCore.h
   MtkPinctrlCoreLib|Include/Library/MtkPinctrlCoreLib.h
   StackCheckLib|Include/Library/StackCheckLib.h
 
