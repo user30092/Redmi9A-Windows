@@ -234,6 +234,82 @@ ValidateFdtMemory (
 
 STATIC
 EFI_STATUS
+ValidateDynamicReservationRequest (
+  IN CONST VOID  *Fdt,
+  IN INT32       ChildNode,
+  IN UINT32      AddressCells,
+  IN UINT32      SizeCells
+  )
+{
+  CONST UINT32 *SizeProperty;
+  CONST UINT32 *AlignmentProperty;
+  CONST UINT32 *AllocRanges;
+  INT32 Length;
+  UINT32 TupleCells;
+  UINT32 TupleBytes;
+  UINTN Offset;
+  UINT64 RequestedSize;
+  UINT64 Alignment;
+  UINT64 RangeBase;
+  UINT64 RangeSize;
+  EFI_STATUS Status;
+
+  SizeProperty = fdt_getprop (Fdt, ChildNode, "size", &Length);
+  if ((SizeProperty == NULL) ||
+      (Length != (INT32)(SizeCells * sizeof (UINT32)))) {
+    return EFI_COMPROMISED_DATA;
+  }
+  Status = ReadFdtCells (SizeProperty, SizeCells, &RequestedSize);
+  if (EFI_ERROR (Status) || (RequestedSize == 0U)) {
+    return EFI_COMPROMISED_DATA;
+  }
+
+  AlignmentProperty = fdt_getprop (Fdt, ChildNode, "alignment", &Length);
+  if (AlignmentProperty != NULL) {
+    if (Length != (INT32)(SizeCells * sizeof (UINT32))) {
+      return EFI_COMPROMISED_DATA;
+    }
+    Status = ReadFdtCells (AlignmentProperty, SizeCells, &Alignment);
+    if (EFI_ERROR (Status) || (Alignment == 0U) ||
+        ((Alignment & (Alignment - 1U)) != 0U)) {
+      return EFI_COMPROMISED_DATA;
+    }
+  }
+
+  AllocRanges = fdt_getprop (Fdt, ChildNode, "alloc-ranges", &Length);
+  if (AllocRanges == NULL) {
+    return EFI_SUCCESS;
+  }
+
+  TupleCells = AddressCells + SizeCells;
+  TupleBytes = TupleCells * sizeof (UINT32);
+  if ((Length <= 0) || ((Length % (INT32)TupleBytes) != 0)) {
+    return EFI_COMPROMISED_DATA;
+  }
+
+  for (Offset = 0U; Offset < (UINTN)Length; Offset += TupleBytes) {
+    Status = ReadFdtCells (
+               (CONST UINT32 *)((CONST UINT8 *)AllocRanges + Offset),
+               AddressCells, &RangeBase);
+    if (EFI_ERROR (Status)) {
+      return Status;
+    }
+    Status = ReadFdtCells (
+               (CONST UINT32 *)((CONST UINT8 *)AllocRanges + Offset) +
+                 AddressCells,
+               SizeCells, &RangeSize);
+    if (EFI_ERROR (Status) || (RangeSize == 0U) ||
+        (RangeBase > (MAX_UINT64 - RangeSize)) ||
+        (RequestedSize > RangeSize)) {
+      return EFI_COMPROMISED_DATA;
+    }
+  }
+
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
 ValidateFdtReservedMemory (
   IN CONST VOID                   *Fdt,
   IN CONST DANDELION_MEMORY_REGION *Regions,
@@ -335,8 +411,22 @@ ValidateFdtReservedMemory (
     }
 
     SizeProperty = fdt_getprop (Fdt, ChildNode, "size", &Length);
-    if ((SizeProperty != NULL) && (Length > 0)) {
-      ++DynamicCount;
+    {
+      CONST VOID *AllocRangesProperty;
+
+      AllocRangesProperty = fdt_getprop (
+                              Fdt, ChildNode, "alloc-ranges", &StatusLength);
+      if ((SizeProperty != NULL) || (AllocRangesProperty != NULL)) {
+        Status = ValidateDynamicReservationRequest (
+                   Fdt, ChildNode, AddressCells, SizeCells);
+        if (EFI_ERROR (Status)) {
+          DEBUG ((DEBUG_ERROR,
+            "DandelionMemoryMap: malformed dynamic reserved-memory request (node %a)\\n",
+            fdt_get_name (Fdt, ChildNode, NULL)));
+          return Status;
+        }
+        ++DynamicCount;
+      }
     }
   }
 
