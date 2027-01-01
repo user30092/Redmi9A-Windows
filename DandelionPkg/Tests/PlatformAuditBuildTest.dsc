@@ -38,7 +38,7 @@
   UefiRuntimeServicesTableLib|MdePkg/Library/UefiRuntimeServicesTableLib/UefiRuntimeServicesTableLib.inf
 
 [Components]
-  ArmPkg/Drivers/ArmGic/ArmGicDxe.inf
+  ArmPkg/Drivers/ArmGicDxe/ArmGicDxe.inf
   ArmPkg/Drivers/TimerDxe/TimerDxe.inf
   DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.inf
   DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.inf
