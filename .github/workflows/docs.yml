@@ -153,6 +153,7 @@ jobs:
         run: |
           set -euo pipefail
           cc -std=c11 -Wall -Wextra -Werror -pedantic \
+            -IDandelionPkg/Include \
             -IDandelionPkg/Include/Library \
             DandelionPkg/Library/MtkSpi3ClockCoreLib/MtkSpi3ClockCore.c \
             tests/c/test_mtk_spi3_clock_core.c \
