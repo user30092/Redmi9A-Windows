@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import sys
 
+from integrate_dandelion_setup import integrate as integrate_dandelion_setup
+
 DISCOVERY_C = r'''
 #include <Guid/FileInfo.h>
 #include <Library/BaseMemoryLib.h>
@@ -703,6 +705,7 @@ def main() -> int:
     patch_bds(platform_bm)
     remove_legacy_grub_fv_registration(edk2)
     remove_uefi_shell_component(edk2)
+    integrate_dandelion_setup(edk2)
     print(
         "Installed bounded ARM64 EFI discovery: all connected SimpleFileSystem "
         "volumes, recursive .efi scan, PE32+ AArch64 EFI_APPLICATION validation, "
