@@ -9,7 +9,7 @@ No Windows driver is currently claimed to work on this device. Each component be
 | eMMC | Boot-time storage and Windows storage driver | Unknown |
 | microSD | MT6765 MSDC1 host controller and Block I/O | Research |
 | Display | Panel initialization and display pipeline | Unknown |
-| Touch | Touch controller and input driver | Unknown |
+| Touch | FT8006S-family SPI report core implemented; SPI3 transport, reset/power, EINT hookup and EFI input protocol missing | Research / core build pending |
 | GPU | PowerVR GE8320 Windows driver | Unknown |
 | USB | Controller, PHY, host/device modes | Unknown |
 | Power / charging | PMIC, battery, thermal and charging support | Unknown |
@@ -62,3 +62,10 @@ A source-level audit of the dandelion Linux 4.19.325 tree is available in [Dande
 ## Cellular modem research boundary
 
 The modem investigation is tracked in [MediaTek modem support investigation](MTK_MODEM_SUPPORT.md). The public report of a MediaTek modem firmware string on a Redmi 9A is only a research lead; it does not identify the user's exact baseband revision or prove a Windows-compatible interface. Do not add a speculative UEFI modem driver or claim MBIM support until the transport has been established from target-device evidence.
+
+
+## FocalTech touchscreen report core (2027-01-01)
+
+Added a portable parser library for the FocalTech report format described by the pinned dandelion Linux source. The dandelion DTS source includes an SPI3 touch node whose compatible list contains `focaltech,fts`; the same node describes ten contacts and 720×1600 coordinates. These are source-tree declarations and do not yet prove the selected runtime controller on the exact handset.
+
+The parser and its synthetic tests are in [FTS touch core note](FTS_TOUCH_CORE.md). No complete DXE touchscreen driver is claimed: SPI3 host transport, power/reset sequence, interrupt delivery and EFI input protocol are still missing. The parser is not yet included in the platform FV.
