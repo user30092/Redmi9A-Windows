@@ -74,6 +74,15 @@ jobs:
             tests/test_redmi_setup_stack_audit.py
             tests/test_redmi_setup_active_profile.py
             tests/test_redmi_setup_rendering_audit.py
+            tests/test_dandelion_setup_integration.py
+            tests/test_dandelion_setup_integration.py
+            DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.c
+            DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf
+            DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupVfr.vfr
+            DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetup.uni
+            DandelionPkg/Include/Guid/DandelionSetupFormset.h
+            DandelionPkg/Tests/DandelionSetupBuildTest.dsc
+            tools/integrate_dandelion_setup.py
             docs/boot/EFI_DISCOVERY.md
             BootShim/BootShim.S
             BootShim/Makefile
@@ -171,4 +180,8 @@ jobs:
           build \
             -p DandelionPkg/Tests/FtsTouchCoreBuildTest.dsc \
             -m DandelionPkg/Tests/FtsTouchCoreBuildTest/FtsTouchCoreBuildTest.inf \
+            -a AARCH64 -t GCC -b DEBUG
+          build \
+            -p DandelionPkg/Tests/DandelionSetupBuildTest.dsc \
+            -m DandelionPkg/Drivers/DandelionSetupDxe/DandelionSetupDxe.inf \
             -a AARCH64 -t GCC -b DEBUG
