@@ -1,6 +1,7 @@
 [Defines]
   INF_VERSION                    = 0x0001001B
   BASE_NAME                      = DandelionSetupDxe
+  MODULE_UNI_FILE                = DandelionSetup.uni
   FILE_GUID                      = 6F45A3D2-8B19-4D7C-9A62-6765D0010001
   MODULE_TYPE                    = DXE_DRIVER
   VERSION_STRING                 = 0.1
