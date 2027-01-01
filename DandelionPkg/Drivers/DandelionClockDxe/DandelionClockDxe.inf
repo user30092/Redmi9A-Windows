@@ -1,0 +1,31 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = DandelionClockDxe
+  FILE_GUID                      = 9A70A2E3-9A2D-4C5B-9B9A-6765F7806004
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = DandelionClockDxeEntryPoint
+
+[Sources]
+  DandelionClockDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  DandelionPkg/DandelionPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  DebugLib
+  IoLib
+  PcdLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+  MtkSpi3ClockCoreLib
+
+[Protocols]
+  gDandelionClockProtocolGuid
+
+[Depex]
+  TRUE
