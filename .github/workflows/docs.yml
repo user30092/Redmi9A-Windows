@@ -199,10 +199,10 @@ jobs:
             -m DandelionPkg/Drivers/MtkGpioDxe/MtkGpioDxe.inf \
             -a AARCH64 -t GCC -b DEBUG
           build \
-          build \
             -p DandelionPkg/Tests/NvtTouchCoreBuildTest.dsc \
             -m DandelionPkg/Tests/NvtTouchCoreBuildTest/NvtTouchCoreBuildTest.inf \
             -a AARCH64 -t GCC -b DEBUG
+          build \
             -p DandelionPkg/Tests/FtsTouchCoreBuildTest.dsc \
             -m DandelionPkg/Tests/FtsTouchCoreBuildTest/FtsTouchCoreBuildTest.inf \
             -a AARCH64 -t GCC -b DEBUG
