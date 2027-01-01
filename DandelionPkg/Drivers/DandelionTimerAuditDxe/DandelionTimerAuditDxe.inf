@@ -25,4 +25,4 @@
   gDandelionPkgTokenSpaceGuid.PcdMtkTimerExpectedFrequency
 
 [Depex]
-  BEFORE 49EA041E-6752-42CA-B0B1-7344FE2546B7
+  BEFORE gArmTimerDxeFileGuid
