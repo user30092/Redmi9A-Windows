@@ -270,3 +270,10 @@ At the pinned kernel commit, the exact NVT allocation path is:
 The source does not establish the numeric runtime alignment of `ts->rbuf`: it depends on the compiled structure layout and allocation address. The source also does not establish the DMA address returned by the Linux DMA API for either buffer. No deterministic claim that NVT uses FIFO or DMA for the 67-byte read is justified without target-runtime evidence (for example, instrumented kernel logging of the chosen path and mapped DMA addresses).
 
 **Porting consequence:** a UEFI implementation must not reproduce the Linux pointer-alignment predicate as its DMA eligibility test. It must use the EDK2 mapping result, validate the device address width, and satisfy the controller/cache requirements. The Linux source gives us the logical full-duplex transfer shape and its DMA-selection predicate only; it does not supply a UEFI DMA mapping contract.
+
+
+## MT6765 extended DMA address registers
+
+The pinned Linux controller source defines `DMA_ADDR_EXT_BITS = 36` and `DMA_ADDR_DEF_BITS = 32`. The MT6765 compatible selects the 36-bit mask and, when the kernel is built with `CONFIG_ARCH_DMA_ADDR_T_64BIT`, writes the upper 32 bits of the mapped TX/RX DMA addresses to `SPI_TX_SRC_REG_64` (0x2C) and `SPI_RX_DST_REG_64` (0x30). The lower address words are programmed through the normal TX_SRC/RX_DST registers.
+
+This proves the Linux driver's declared DMA address width and register programming path. It does not prove that the UEFI firmware's system physical addresses are identical to the Linux DMA addresses, that the EDK2 platform should use offset zero, or that the upper registers are safe to touch before controller ownership is established. The UEFI driver must validate both mapped address ranges against the 36-bit limit and program upper registers only as part of a separately validated DMA transaction.
