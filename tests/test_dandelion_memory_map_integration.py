@@ -8,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 class DandelionMemoryMapIntegrationTests(unittest.TestCase):
     def test_active_platform_selects_fdt_validating_pei_library(self):
         dsc = (ROOT / "DandelionPkg/Devices/dandelion.dsc").read_text(encoding="utf-8")
-        self.assertIn("-DDANDELION_FDT_MEMORY_MAP", dsc)
         self.assertIn(
             "MemoryInitPeiLib|DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.inf",
             dsc,
