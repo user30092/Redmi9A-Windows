@@ -61,6 +61,11 @@ jobs:
             docs/drivers/MT6765_SPI3_CLOCK.md
             docs/drivers/DANDELION_MEMORY_MAP.md
             docs/drivers/DANDELION_GIC_TIMER.md
+            DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.c
+            DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.inf
+            DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.c
+            DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.inf
+            DandelionPkg/Tests/PlatformAuditBuildTest.dsc
             tests/test_dandelion_gic_timer_integration.py
             DandelionPkg/Include/Library/DandelionMemoryMapCore.h
             DandelionPkg/Library/DandelionMemoryMapCoreLib/DandelionMemoryMapCore.c
@@ -245,6 +250,14 @@ jobs:
           build \
             -p DandelionPkg/Tests/Spi3ClockBuildTest.dsc \
             -m DandelionPkg/Drivers/DandelionClockDxe/DandelionClockDxe.inf \
+            -a AARCH64 -t GCC -b DEBUG
+          build \
+            -p DandelionPkg/Tests/PlatformAuditBuildTest.dsc \
+            -m DandelionPkg/Drivers/DandelionGicAuditDxe/DandelionGicAuditDxe.inf \
+            -a AARCH64 -t GCC -b DEBUG
+          build \
+            -p DandelionPkg/Tests/PlatformAuditBuildTest.dsc \
+            -m DandelionPkg/Drivers/DandelionTimerAuditDxe/DandelionTimerAuditDxe.inf \
             -a AARCH64 -t GCC -b DEBUG
           build \
             -p DandelionPkg/Tests/NvtTouchCoreBuildTest.dsc \
