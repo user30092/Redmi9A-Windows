@@ -3,7 +3,7 @@
 #include <Library/ArmMmuLib.h>
 #include <Library/BaseLib.h>
 #include <Library/DebugLib.h>
-#include <Library/FdtLib.h>
+#include <libfdt.h>
 #include <Library/HobLib.h>
 #include <Library/PcdLib.h>
 
@@ -29,7 +29,7 @@ GetCellCount (
   INT32 Length;
   UINT32 Value;
 
-  Property = FdtGetProp (Fdt, NodeOffset, PropertyName, &Length);
+  Property = fdt_getprop (Fdt, NodeOffset, PropertyName, &Length);
   if (Property == NULL) {
     *CellCount = DefaultValue;
     return EFI_SUCCESS;
@@ -38,7 +38,7 @@ GetCellCount (
     return EFI_COMPROMISED_DATA;
   }
 
-  Value = Fdt32ToCpu (*Property);
+  Value = fdt32_to_cpu (*Property);
   if ((Value == 0U) || (Value > 2U)) {
     return EFI_UNSUPPORTED;
   }
@@ -60,9 +60,9 @@ ReadFdtCells (
   }
 
   if (CellCount == 1U) {
-    *Value = Fdt32ToCpu (Cells[0]);
+    *Value = fdt32_to_cpu (Cells[0]);
   } else {
-    *Value = LShiftU64 (Fdt32ToCpu (Cells[0]), 32) | Fdt32ToCpu (Cells[1]);
+    *Value = LShiftU64 (fdt32_to_cpu (Cells[0]), 32) | fdt32_to_cpu (Cells[1]);
   }
   return EFI_SUCCESS;
 }
@@ -160,7 +160,7 @@ ValidateFdtMemory (
   DANDELION_MEMORY_MAP_STATUS MapStatus;
   EFI_STATUS Status;
 
-  RootNode = FdtPathOffset (Fdt, "/");
+  RootNode = fdt_path_offset (Fdt, "/");
   if (RootNode < 0) {
     return EFI_COMPROMISED_DATA;
   }
@@ -173,13 +173,13 @@ ValidateFdtMemory (
     return Status;
   }
 
-  MemoryNode = FdtNodeOffsetByPropValue (
-                 Fdt, -1, "device_type", "memory", sizeof ("memory"));
+  MemoryNode = fdt_node_offset_by_prop_value (
+                 Fdt, -1, "device_type", "memory", (INT32)sizeof ("memory"));
   if (MemoryNode < 0) {
     return EFI_NOT_FOUND;
   }
 
-  Reg = FdtGetProp (Fdt, MemoryNode, "reg", &Length);
+  Reg = fdt_getprop (Fdt, MemoryNode, "reg", &Length);
   TupleCells = AddressCells + SizeCells;
   TupleBytes = TupleCells * sizeof (UINT32);
   if ((Reg == NULL) || (Length != (INT32)TupleBytes)) {
@@ -248,7 +248,7 @@ ValidateFdtReservedMemory (
   UINTN Offset;
   EFI_STATUS Status;
 
-  RootNode = FdtPathOffset (Fdt, "/");
+  RootNode = fdt_path_offset (Fdt, "/");
   if (RootNode < 0) {
     return EFI_COMPROMISED_DATA;
   }
@@ -261,7 +261,7 @@ ValidateFdtReservedMemory (
     return Status;
   }
 
-  ReservedNode = FdtPathOffset (Fdt, "/reserved-memory");
+  ReservedNode = fdt_path_offset (Fdt, "/reserved-memory");
   if (ReservedNode < 0) {
     return EFI_NOT_FOUND;
   }
@@ -279,10 +279,10 @@ ValidateFdtReservedMemory (
   MemoryEnd = MemoryBase + MemorySize;
   DynamicCount = 0U;
 
-  for (ChildNode = FdtFirstSubnode (Fdt, ReservedNode);
+  for (ChildNode = fdt_first_subnode (Fdt, ReservedNode);
        ChildNode >= 0;
-       ChildNode = FdtNextSubnode (Fdt, ChildNode)) {
-    Reg = FdtGetProp (Fdt, ChildNode, "reg", &Length);
+       ChildNode = fdt_next_subnode (Fdt, ChildNode)) {
+    Reg = fdt_getprop (Fdt, ChildNode, "reg", &Length);
     if (Reg != NULL) {
       if ((Length <= 0) || ((Length % (INT32)TupleBytes) != 0)) {
         return EFI_COMPROMISED_DATA;
@@ -309,14 +309,14 @@ ValidateFdtReservedMemory (
       continue;
     }
 
-    StatusProperty = FdtGetProp (Fdt, ChildNode, "status", &StatusLength);
+    StatusProperty = fdt_getprop (Fdt, ChildNode, "status", &StatusLength);
     if ((StatusProperty != NULL) &&
         (StatusLength >= (INT32)sizeof ("disabled")) &&
         (AsciiStrCmp (StatusProperty, "disabled") == 0)) {
       continue;
     }
 
-    SizeProperty = FdtGetProp (Fdt, ChildNode, "size", &Length);
+    SizeProperty = fdt_getprop (Fdt, ChildNode, "size", &Length);
     if ((SizeProperty != NULL) && (Length > 0)) {
       ++DynamicCount;
     }
@@ -345,12 +345,14 @@ ValidateFdtReservations (
   UINT64 Size;
   UINT64 ClipBase;
   UINT64 ClipEnd;
+  uint64_t FdtReserveBase;
+  uint64_t FdtReserveSize;
   INTN EntryCount;
   INTN EntryIndex;
   INTN Result;
   EFI_STATUS Status;
 
-  if ((Fdt == NULL) || (FdtCheckHeader (Fdt) != 0)) {
+  if ((Fdt == NULL) || (fdt_check_header (Fdt) != 0)) {
     return EFI_COMPROMISED_DATA;
   }
 
@@ -372,15 +374,17 @@ ValidateFdtReservations (
   }
 
   MemoryEnd = MemoryBase + MemorySize;
-  EntryCount = FdtGetNumberOfReserveMapEntries (Fdt);
+  EntryCount = fdt_num_mem_rsv (Fdt);
   if (EntryCount < 0) {
     return EFI_COMPROMISED_DATA;
   }
   for (EntryIndex = 0; EntryIndex < EntryCount; ++EntryIndex) {
-    Result = FdtGetReserveMapEntry (Fdt, EntryIndex, &Base, &Size);
+    Result = fdt_get_mem_rsv (Fdt, EntryIndex, &FdtReserveBase, &FdtReserveSize);
     if (Result != 0) {
       return EFI_COMPROMISED_DATA;
     }
+    Base = (UINT64)FdtReserveBase;
+    Size = (UINT64)FdtReserveSize;
     if ((Size == 0U) || (Base > (MAX_UINT64 - Size))) {
       return EFI_COMPROMISED_DATA;
     }
