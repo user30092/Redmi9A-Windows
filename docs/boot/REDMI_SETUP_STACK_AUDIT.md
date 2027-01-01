@@ -42,7 +42,13 @@ The pinned DSC sets
 `gEfiMdeModulePkgTokenSpaceGuid.PcdBootManagerMenuFile` to the GUID bytes
 `21 aa 2c 46 14 76 03 45 83 6e 8a b6 f4 66 23 31` (DSC line 126).
 Interpreted as a UEFI GUID, this is
-`462caa21-7614-4503-836e-8ab6f4662331`.
+`462caa21-7614-4503-836e-8ab6f4662331`. The `UiApp.inf` in
+`tianocore/edk2` at revision
+`692b6e8231ce068766d5c1aa971fee617a74861f` declares the same
+`FILE_GUID` and uses `InitializeUserInterface` as its entry point. This
+cross-check identifies the intended Boot Manager Menu image in that EDK2
+revision. The actual Redmi build still needs an FV inspection to prove that the
+built UiApp file carries this GUID and is present in the image.
 
 In `MT6765Pkg/Library/PlatformBootManagerLib/PlatformBm.c`:
 
