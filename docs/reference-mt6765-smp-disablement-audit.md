@@ -153,30 +153,41 @@ to commit `f80f052277c88a67c55e107b550f504eeea947d3`. The pinned
 `user30092/edk2-blossom` snapshot is
 `f180ba4f424787379ba38c95c65d43d2899db720`.
 
-The actual platform selection is decisive:
+The active platform DSC selects
+`MT6765Pkg/PrePi/PeiUniCore.inf`, but this filename must not be mistaken
+for the stock EDK2 UniCore implementation. The fork's INF has
+`BASE_NAME = PrePi` and includes its own `PrePi.c` and custom
+`AArch64/ModuleEntryPoint.S`; it does not include EDK2's
+`MainUniCore.c` or `MainMPCore.c`.
 
-- `MT6765Pkg/MT6765Pkg.dsc` includes
-  `MT6765Pkg/PrePi/PeiUniCore.inf`, not `PeiMPCore.inf`.
-- `PrePi/MainUniCore.c` implements `SecondaryMain()` as
-  `ASSERT (FALSE)`: this firmware configuration is not an MP-capable
-  PrePi path. The MP-specific `MainMPCore.c` is not the selected module.
-- The active Redmi 9A profile sets `PcdCoreCount|1` and
-  `PcdClusterCount|1`.
-- The pinned fork's own `DandelionPkg/Devices/dandelion.dsc` says:
-  "Keep SMP disabled until the proprietary interrupt controller and
-  GIC/PSCI handoff are validated on this device." The current project's
-  overlay likewise says to keep the initial port single-core until
-  SMP/PSCI are validated.
+The custom `MT6765Pkg/PrePi/PrePi.c` defines
+`CEntryPoint(IN VOID *FdtBlob)`. It calls `UartInit()`,
+`DisableWDT()`, and then `Main(0, FdtBlob)`. There is no MPIDR argument,
+primary-core test, secondary-core parking path, or PSCI CPU_ON call in this
+entry path. `Main()` constructs the HOB list, configures memory/MMU, creates
+the stack HOB, runs constructors, decompresses the FV, and loads DXE Core.
+The same custom entry cannot safely be assumed to support concurrent
+secondary CPUs.
 
-This provides an explicit engineering rationale in the source. It does not
-reveal the original author's private debugging history, but the reason is no
-longer merely conjecture: SMP was intentionally withheld pending validation
-of the platform's interrupt and CPU power-on handoff.
+The INF still declares `gArmMpCoreInfoPpiGuid`,
+`PcdSendSgiToBringUpSecondaryCores`, and the primary/secondary stack-size
+PCDs, and the platform library contains an MP Core Info PPI. Those
+declarations do not activate the stock EDK2 MP startup path: the custom
+`PrePi.c` does not retrieve the MP Core Info PPI, and the custom assembly
+does not call `ArmPlatformStackSet`. Likewise, the active profile sets
+`PcdCoreCount|1` and `PcdClusterCount|1`.
 
-### What the selected EDK2 MP path would actually require
+The pinned fork's own `DandelionPkg/Devices/dandelion.dsc` says:
+"Keep SMP disabled until the proprietary interrupt controller and
+GIC/PSCI handoff are validated on this device." The current project's
+overlay likewise says to keep the initial port single-core until SMP/PSCI
+are validated. This is direct source evidence for the engineering rationale;
+the original author's private debugging history is still unavailable.
 
-The pinned EDK2 `ArmPlatformPkg/PrePi/MainMPCore.c` shows that its early
-MP startup is an SGI + mailbox protocol:
+### What the stock EDK2 MP path would require if adopted
+
+At the pinned EDK2 revision, the stock
+`ArmPlatformPkg/PrePi/MainMPCore.c` implements an SGI + mailbox protocol:
 
 1. The primary core enables the GIC distributor.
 2. Unless `PcdSendSgiToBringUpSecondaryCores` is set, the primary sends an
@@ -187,15 +198,17 @@ MP startup is an SGI + mailbox protocol:
    mailbox for a nonzero entry address, acknowledges the interrupt, and
    branches to that entry.
 
-Therefore `PcdSendSgiToBringUpSecondaryCores` is **not** a PSCI switch and
-does not itself power on a CPU. It only controls who sends the wake-up SGI.
+Thus `PcdSendSgiToBringUpSecondaryCores` is **not** a PSCI switch and does
+not itself power on a CPU. It only controls who sends the wake-up SGI.
 The MP path also needs valid per-core mailbox register addresses/values and a
 secondary entry protocol. The active MT6765 core-info table does not provide
 a seven-core mailbox contract; its additional core records are commented out.
+This stock MP path is reference architecture only, not the current firmware
+execution path.
 
 ### Stack handling: standard EDK2 versus the MT6765 override
 
-At the pinned EDK2 commit, the standard AArch64 PrePi entry calls
+At the pinned EDK2 commit, the stock AArch64 PrePi entry calls
 `ArmPlatformStackSet(StackBase, MpId, PrimaryStackSize, SecondaryStackSize)`.
 The corresponding `ArmPlatformStackLib` selects a primary or secondary
 stack and computes a secondary stack slot using
@@ -205,7 +218,8 @@ The MT6765 fork replaces that startup assembly with its own
 `MT6765Pkg/PrePi/AArch64/ModuleEntryPoint.S`. It computes an index in
 `x19`, but does not call `ArmPlatformStackSet`; every entry uses the same
 fixed `PcdPrePiStackBase + PcdPrePiStackSize` as SP. Merely switching the
-DSC from UniCore to MPCore would therefore not make the entry path safe.
+DSC to a stock MP PrePi module would therefore not make the custom entry
+path safe; the entry assembly and C handoff must be redesigned together.
 
 ### PSCI is a separate mechanism
 
@@ -218,24 +232,27 @@ platform's active component list. The platform's
 demonstrate that `PSCI_CPU_ON` works.
 
 Do not infer a working PSCI CPU_ON conduit from the presence of an SMC reset
-library. The early PrePi SGI/mailbox route and the later DXE PSCI MP Services
-route are distinct paths and both require platform evidence before use.
+library. The custom SEC entry, the stock EDK2 SGI/mailbox route, and the
+later DXE PSCI MP Services route are distinct mechanisms and each requires
+platform evidence before use.
 
 ## Updated SMP decision
 
 Keep the Redmi 9A profile single-core. The concrete blockers now established
 are:
 
-1. The selected SEC/PrePi module is UniCore and its secondary entry asserts.
-2. The custom entry bypasses EDK2's per-CPU stack setup.
-3. The MP-specific EDK2 route requires a verified SGI/mailbox protocol that
-   the current platform table does not describe.
+1. The active SEC module is a fork-specific PrePi implementation with no
+   primary/secondary CPU dispatch; its C entry accepts only the FDT pointer.
+2. The custom entry assembly bypasses EDK2's per-CPU stack setup and gives
+   every CPU the same fixed stack top.
+3. The stock EDK2 MP alternative requires a verified SGI/mailbox protocol
+   that the current platform table does not describe.
 4. The project explicitly records the GIC/PSCI handoff as unvalidated.
 5. The existing VBAR setup defect remains independent of SMP.
 
-Next work should first establish the real boot-firmware contract for secondary
-CPUs on dandelion: whether secondaries are already released by the preceding
+Next work should establish the real boot-firmware contract for secondary CPUs
+on dandelion: whether secondaries are already released by the preceding
 stage, or whether the platform must use PSCI CPU_ON; identify the actual SMC
 conduit and firmware owner; and capture MPIDR/CPU state and GIC routing from
 the target. Only then choose one coherent secondary-start mechanism. Do not
-mix the EDK2 SGI/mailbox route with PSCI CPU_ON assumptions.
+mix the stock EDK2 SGI/mailbox route with PSCI CPU_ON assumptions.
