@@ -112,3 +112,35 @@ Therefore the defensible conclusion is:
   `https://github.com/sonic011gamer/edk2-exynos7885/blob/main/EXYNOS7885Pkg/PrePi/AArch64/ModuleEntryPoint.S`
 - Main project branch:
   `https://github.com/user30092/Redmi9A-Windows/tree/port/edk2-blossom-dandelion`
+
+
+## Pinned submodule used by Redmi9A-Windows
+
+The exact gitlink in the audited main-project commit points to
+`user30092/edk2-blossom` at
+`f180ba4f424787379ba38c95c65d43d2899db720`. The same key limitations are
+present in that pinned snapshot. Additional details from the pinned source:
+
+- `MT6765Pkg/PrePi/AArch64/ModuleEntryPoint.S` saves the MPIDR-derived index
+  in `x19`, but loads `_StackBase` and `_StackSize` unchanged and sets
+  `SP = StackBase + StackSize`. The index is not used to select a stack.
+- The code fills a single vector region at `PcdCpuVectorBaseAddress`.
+- The current-level sequence reads `CurrentEL` into `x0` and then executes
+  `msr vbar_el1, x0`. That writes the CurrentEL encoding, not the vector
+  table address previously loaded into `x0`. This is a separate exception
+  vector setup defect that needs correction and validation before relying on
+  exception handling, even in a single-core boot.
+- The pinned MADT declares exactly one GICC and a GICR discovery range of
+  `0x00200000`. This differs from the upstream public snapshot's 1 MiB
+  value; the pinned project's value matches the 2 MiB DTB range already
+  recorded in the platform profile.
+- The active Redmi profile explicitly pins `PcdCoreCount|1` and
+  `PcdClusterCount|1`.
+
+A source-contract regression test was added at
+`tests/test_dandelion_smp_safety_contract.py`. It asserts that the platform
+stays single-core and records the present shared-stack, VBAR, PEI topology,
+MADT, and GICR invariants. These tests are guardrails for the known current
+state, not proof of working SMP. The commit containing the test is
+`9cb6aa5ff6aa5b9bdf659cc59ae305e5ed857619`. No corresponding Actions run
+was returned when queried, so the test is not claimed as executed.
