@@ -45,6 +45,9 @@ jobs:
             docs/research/WINDOWS_IMAGE_SOURCE.md
             docs/research/MT6765_UART_PORT.md
             docs/research/ANDROID_RUNTIME_MEMORY_CAPTURE.md
+            docs/research/ANDROID_RUNTIME_CPU_PSCI_AUDIT.md
+            tools/android_cpu_runtime_snapshot.py
+            tests/test_android_cpu_runtime_snapshot.py
             DandelionPkg/DandelionPkg.dec
             DandelionPkg/Library/MtkUartSerialPortLib/MtkUartSerialPortLib.inf
             DandelionPkg/Library/MtkGpioCoreLib/MtkGpioCoreLib.inf
