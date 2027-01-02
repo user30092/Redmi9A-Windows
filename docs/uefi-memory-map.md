@@ -53,7 +53,7 @@ listed above. End addresses are exclusive.
 | UEFI FD | `0x50000000` | `0x01000000` | `0x51000000` | Boot-services code |
 | HLOS High Lower | `0x51000000` | `0x1F000000` | `0x70000000` | Conventional |
 | TEE NoMap Reserved | `0x70000000` | `0x02A00000` | `0x72A00000` | Reserved, omitted from MMU table |
-| HLOS High Upper | `0x72A00000` | `0x0C250000` | `0x7EEF0000` | Conventional |
+| HLOS High Upper | `0x72A00000` | `0x0C250000` | `0x7EC50000` | Conventional |
 | Framebuffer NoMap | `0x7EC50000` | `0x00FB0000` | `0x7FC00000` | Reserved, omitted from MMU table |
 | TEE Secure NoMap | `0x7FC00000` | `0x00200000` | `0x7FE00000` | Reserved, omitted from MMU table |
 | HLOS High Gap | `0x7FE00000` | `0x00100000` | `0x7FF00000` | Conventional |
@@ -101,7 +101,7 @@ The current map has:
 
 ```text
 HLOS High Upper  0x72A00000 + 0x0C250000
-                 [0x72A00000, 0x7EEF0000)
+                 [0x72A00000, 0x7EC50000)
 ```
 
 Therefore the interval `[0x7C000000, 0x7C400000)` is currently classified as
