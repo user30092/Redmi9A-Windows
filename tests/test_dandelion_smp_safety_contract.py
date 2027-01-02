@@ -1,0 +1,76 @@
+"""Guardrails: keep SMP disabled while the pinned PrePi path is unsafe.
+
+These tests intentionally document the current blockers. They do not prove
+secondary-CPU startup and must be revised only alongside a real SMP fix.
+"""
+
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DSC = ROOT / "DandelionPkg/Devices/dandelion.dsc"
+PREPI = ROOT / "vendor/edk2-blossom/MT6765Pkg/PrePi/AArch64/ModuleEntryPoint.S"
+MP_LIB = ROOT / "vendor/edk2-blossom/MT6765Pkg/Library/MT6765PkgLib/MT6765Pkg.c"
+MADT = ROOT / "vendor/edk2-blossom/MT6765Pkg/AcpiTables/Madt.aslc"
+
+
+def active_pcd(text, name):
+    values = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        match = re.match(r"\s*" + re.escape(name) + r"\|([^#\s]+)", line)
+        if match:
+            values.append(match.group(1))
+    return values[-1] if values else None
+
+
+class DandelionSmpSafetyContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dsc = DSC.read_text(encoding="utf-8")
+        cls.prepi = PREPI.read_text(encoding="utf-8")
+        cls.mp_lib = MP_LIB.read_text(encoding="utf-8")
+        cls.madt = MADT.read_text(encoding="utf-8")
+
+    def test_platform_remains_single_core_until_startup_is_fixed(self):
+        self.assertEqual(active_pcd(self.dsc, "gArmPlatformTokenSpaceGuid.PcdCoreCount"), "1")
+        self.assertEqual(active_pcd(self.dsc, "gArmPlatformTokenSpaceGuid.PcdClusterCount"), "1")
+
+    def test_prepi_currently_assigns_same_stack_to_every_cpu(self):
+        # The MPIDR-derived index is calculated, but is not used in stack setup.
+        self.assertIn("mrs x3, mpidr_el1", self.prepi)
+        self.assertIn("mov x19, x0", self.prepi)
+        self.assertIn("ldr x0, _StackBase", self.prepi)
+        self.assertIn("ldr x1, _StackSize", self.prepi)
+        self.assertIn("add sp, x4, #0", self.prepi)
+        self.assertNotRegex(self.prepi, r"(?i)(?:stackbase|stack_base).{0,80}(?:x19|cpuindex)")
+
+    def test_prepi_vbar_write_uses_currentel_value_not_vector_base(self):
+        self.assertIn("mrs x0, CurrentEl", self.prepi)
+        self.assertIn("msr vbar_el1, x0", self.prepi)
+        self.assertNotIn("msr vbar_el1, x1", self.prepi)
+
+    def test_pei_mp_core_table_has_only_one_active_entry(self):
+        active = re.search(
+            r"ARM_CORE_INFO\s+mHiKey960InfoTable\s*\[\]\s*=\s*\{(.*?)\n\};",
+            self.mp_lib,
+            re.S,
+        )
+        self.assertIsNotNone(active)
+        body = re.sub(r"/\*.*?\*/", "", active.group(1), flags=re.S)
+        self.assertEqual(len(re.findall(r"// Cluster 0, Core 0", body)), 1)
+        self.assertIn("Only support one cluster", self.mp_lib)
+
+    def test_madt_exposes_one_gicc(self):
+        self.assertIn("GicInterfaces[1]", self.madt)
+        self.assertEqual(len(re.findall(r"EFI_ACPI_5_1_GICC_STRUCTURE_INIT", self.madt)), 1)
+
+    def test_gicr_discovery_range_is_two_megabytes_in_pinned_platform(self):
+        self.assertIn("0x00200000", self.madt)
+
+
+if __name__ == "__main__":
+    unittest.main()
