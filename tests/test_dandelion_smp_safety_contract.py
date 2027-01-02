@@ -25,7 +25,7 @@ def active_pcd(text, name):
     for line in text.splitlines():
         if line.lstrip().startswith("#"):
             continue
-        match = re.match(r"\\s*" + re.escape(name) + r"\\|([^#\\s]+)", line)
+        match = re.match(r"\s*" + re.escape(name) + r"\|([^#\s]+)", line)
         if match:
             values.append(match.group(1))
     return values[-1] if values else None
@@ -60,7 +60,7 @@ class DandelionSmpSafetyContractTests(unittest.TestCase):
     def test_custom_c_entry_has_no_primary_secondary_dispatch(self):
         self.assertRegex(
             self.prepi_c,
-            r"CEntryPoint\\s*\\(\\s*IN\\s+VOID\\s*\\*FdtBlob\\s*\\)",
+            r"CEntryPoint\s*\(\s*IN\s+VOID\s*\*FdtBlob\s*\)",
         )
         self.assertIn("Main(0, FdtBlob)", self.prepi_c)
         self.assertNotIn("ArmPlatformIsPrimaryCore", self.prepi_c)
@@ -89,12 +89,12 @@ class DandelionSmpSafetyContractTests(unittest.TestCase):
 
     def test_pei_mp_core_table_has_only_one_active_entry(self):
         active = re.search(
-            r"ARM_CORE_INFO\\s+mHiKey960InfoTable\\s*\\[\\]\\s*=\\s*\\{(.*?)\\n\\};",
+            r"ARM_CORE_INFO\s+mHiKey960InfoTable\s*\[\]\s*=\s*\{(.*?)\n\};",
             self.mp_lib,
             re.S,
         )
         self.assertIsNotNone(active)
-        body = re.sub(r"/\\*.*?\\*/", "", active.group(1), flags=re.S)
+        body = re.sub(r"/\*.*?\*/", "", active.group(1), flags=re.S)
         self.assertEqual(len(re.findall(r"// Cluster 0, Core 0", body)), 1)
         self.assertIn("Only support one cluster", self.mp_lib)
 
