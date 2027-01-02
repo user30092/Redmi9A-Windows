@@ -28,6 +28,14 @@ class DandelionMemoryMapIntegrationTests(unittest.TestCase):
         self.assertIn("EFI_SECURITY_VIOLATION", source)
 
 
+    def test_reservation_failure_reports_source_and_overlapping_hobs(self):
+        source = (ROOT / "DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.c").read_text(encoding="utf-8")
+        self.assertIn('reservation source=%a node=%a range=', source)
+        self.assertIn('"reserved-memory/reg"', source)
+        self.assertIn('"fdt-memreserve"', source)
+        self.assertIn('overlap descriptor[%u]', source)
+        self.assertIn('Regions[Index].Reserved, Regions[Index].NoMap', source)
+
     def test_dynamic_reservation_request_is_validated_before_fail_closed(self):
         source = (ROOT / "DandelionPkg/Library/DandelionMemoryMapPeiLib/DandelionMemoryMapPeiLib.c").read_text(encoding="utf-8")
         self.assertIn("ValidateDynamicReservationRequest", source)
