@@ -233,6 +233,24 @@ def parse_fdt(blob: bytes) -> dict[str, Any]:
         "reserved_memory": reserved_nodes,
         "platform_nodes": platform_nodes,
         "overlay_fragments": fragments,
+        "cpu_nodes": [
+            {
+                "path": node["path"],
+                "reg": node["properties"].get("reg", []),
+                "compatible": node["properties"].get("compatible", []),
+                "enable_method": node["properties"].get("enable-method", []),
+                "status": node["properties"].get("status", ["okay"]),
+            }
+            for node in nodes
+            if node["path"].startswith("/cpus/cpu@") and node["path"].count("/") == 2
+        ],
+        "psci": (
+            {
+                "compatible": next((node["properties"].get("compatible", []) for node in nodes if node["path"] == "/psci"), []),
+                "method": next((node["properties"].get("method", []) for node in nodes if node["path"] == "/psci"), []),
+            }
+            if any(node["path"] == "/psci" for node in nodes) else None
+        ),
         "node_count": len(nodes),
     }
 
