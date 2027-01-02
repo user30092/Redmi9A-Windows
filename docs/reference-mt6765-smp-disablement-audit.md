@@ -138,13 +138,16 @@ present in that pinned snapshot. Additional details from the pinned source:
 - The active Redmi profile explicitly pins `PcdCoreCount|1` and
   `PcdClusterCount|1`.
 
-A source-contract regression test was added at
-`tests/test_dandelion_smp_safety_contract.py`. It asserts that the platform
-stays single-core and records the present shared-stack, VBAR, PEI topology,
-MADT, and GICR invariants. These tests are guardrails for the known current
-state, not proof of working SMP. The commit containing the test is
-`9cb6aa5ff6aa5b9bdf659cc59ae305e5ed857619`. No corresponding Actions run
-was returned when queried, so the test is not claimed as executed.
+A source-contract regression test is maintained at
+`tests/test_dandelion_smp_safety_contract.py`. It guards the active
+single-core profile, fork-specific SEC module selection, FDT-only C entry,
+shared-stack assembly, unused SGI feature declaration, VBAR setup, PEI core
+table, and MADT/GICR invariants. These tests are guardrails for the known
+current state, not proof of working SMP. The expanded test commit is
+`8e0d294576051a4dc190013b80a9bf005b91e4d3`; its EDK2 workflow run
+(`53307774597`) completed the host-side parser-test step successfully.
+The subsequent EDK2 baseline fetch/build was still in progress when this
+audit update was prepared.
 
 
 ## Exact EDK2 startup path used by the build
