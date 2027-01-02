@@ -68,14 +68,15 @@ addition. The initial push has no parent in the public Git history, so there
 is no earlier source revision to inspect for the change that disabled CPUs.
 The repository issue search returned no SMP/secondary-CPU explanation.
 
-Therefore the defensible conclusion is:
-
-- Single-core operation is an explicit limitation of the checked-in PEI and
-  ACPI configuration.
-- The checked-in PrePi entry has concrete multi-core safety defects.
-- The exact historical reason for disabling SMP is not documented in the
-  accessible repository history. It may have been a deliberate stability
-  workaround, but that remains unproven.
+Therefore the defensible conclusion from the public upstream history
+alone is that the original change which disabled SMP cannot be reconstructed.
+However, the exact pinned fork used by this project contains an explicit
+dandelion-profile comment explaining the engineering gate: SMP remains
+disabled until the proprietary interrupt controller and GIC/PSCI handoff
+are validated. The fork-specific startup implementation and its shared-stack
+design provide concrete technical reasons for that gate. This documents the
+intended safety rationale, even though it does not expose the original
+author's private debugging history.
 
 ## Required work before enabling SMP on Redmi 9A
 
