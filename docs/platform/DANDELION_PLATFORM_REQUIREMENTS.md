@@ -146,3 +146,30 @@ The project adds a passive DandelionPkg/Library/MtkUartSerialPortLib candidate. 
 The upstream MediaTek driver obtains the actual baud clock through the clock framework and contains a special high-speed/sample/fractional-divisor path at 115200 baud and above. A UEFI clock driver and any line-format changes remain out of scope until the exact clock and LK state are measured. Host tests prove the portable read/write algorithm only; the EDK2 adapter and physical UART are not hardware-verified.
 
 See the [MT6765 UART porting note](../research/MT6765_UART_PORT.md).
+
+
+## 11. Runtime CPU and PSCI evidence collection
+
+The project now includes `tools/android_cpu_runtime_snapshot.py` to collect
+Linux `online`, `present`, and `possible` CPU sets, sanitized CPU identity
+fields from `/proc/cpuinfo`, and the live FDT through read-only ADB access.
+It reports the runtime CPU nodes, their `enable-method` values, and the
+`/psci` compatible/method properties without calling PSCI or changing CPU
+state. The collector does not request root or retain the ADB serial.
+
+Use it alongside the memory snapshot:
+
+    python3 tools/android_cpu_runtime_snapshot.py capture --output dandelion-cpu-runtime-snapshot.json
+    python3 tools/android_cpu_runtime_snapshot.py analyze dandelion-cpu-runtime-snapshot.json --output dandelion-cpu-runtime-report.json
+
+Static boot-DTB evidence advertises eight Cortex-A53 CPUs across two clusters
+and PSCI v1.0 via SMC. The public downstream Linux 4.9.190 reference source
+contains a PSCI CPU_ON path, but the inspected installed boot image reports a
+4.19.127-perf kernel. That source-version mismatch prevents treating the
+4.9.190 implementation as the exact installed kernel. See
+[`ANDROID_RUNTIME_CPU_PSCI_AUDIT.md`](../research/ANDROID_RUNTIME_CPU_PSCI_AUDIT.md).
+
+Runtime online CPU counts still do not identify which firmware stage powered
+the CPUs and do not prove that EDK2 can safely call PSCI CPU_ON. Keep the
+single-core EDK2 profile until the exact target runtime and firmware contract
+are established.
