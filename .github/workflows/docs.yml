@@ -15,8 +15,10 @@ jobs:
     name: Validate repository documentation
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
+      - name: Check out source and pinned platform submodule
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Check required project documents
         shell: bash
         run: |
