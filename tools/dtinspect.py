@@ -23,7 +23,7 @@ FDT_END = 9
 
 STRING_PROPERTIES = {
     "compatible", "model", "device_type", "status", "bootargs",
-    "stdout-path", "target-path", "name",
+    "stdout-path", "target-path", "name", "enable-method", "method",
 }
 RELEVANT_PROPERTIES = {
     "compatible", "model", "device_type", "status", "reg", "size",
