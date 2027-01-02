@@ -146,8 +146,11 @@ table, and MADT/GICR invariants. These tests are guardrails for the known
 current state, not proof of working SMP. The expanded test commit is
 `8e0d294576051a4dc190013b80a9bf005b91e4d3`; its EDK2 workflow run
 (`53307774597`) completed the host-side parser-test step successfully.
-The subsequent EDK2 baseline fetch/build was still in progress when this
-audit update was prepared.
+The EDK2 image-build workflow later completed successfully, including
+its host-side parser/payload tests and full image-build step. The
+Documentation checks workflow also completed successfully after the
+submodule checkout was fixed. These CI results establish source/build
+validation only, not a physical-device boot or SMP validation.
 
 
 ## Exact EDK2 startup path used by the build
