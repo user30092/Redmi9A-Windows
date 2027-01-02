@@ -102,6 +102,10 @@ class AndroidCpuRuntimeSnapshotTests(unittest.TestCase):
         self.assertEqual(report["linux_cpu_sets"]["online_count"], 8)
         self.assertEqual(report["linux_cpu_sets"]["present_count"], 8)
         self.assertEqual(report["runtime_fdt"]["cpu_node_count"], 8)
+        self.assertEqual(
+            [int(node["reg"][0], 16) for node in report["runtime_fdt"]["cpu_nodes"]],
+            [0, 1, 2, 3, 0x100, 0x101, 0x102, 0x103],
+        )
         self.assertTrue(report["runtime_fdt"]["all_cpu_nodes_use_psci"])
         self.assertEqual(report["runtime_fdt"]["psci"]["method"], ["smc"])
         self.assertEqual(report["cpuinfo"]["processor_ids"], list(range(8)))
