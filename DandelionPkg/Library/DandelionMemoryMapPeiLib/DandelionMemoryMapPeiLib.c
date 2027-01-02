@@ -134,11 +134,15 @@ ValidateReservedRange (
   IN UINT64                        MemoryEnd,
   IN UINT64                        RangeBase,
   IN UINT64                        RangeSize,
-  IN BOOLEAN                       RequireNoMap
+  IN BOOLEAN                       RequireNoMap,
+  IN CONST CHAR8                   *Source,
+  IN CONST CHAR8                   *NodeName
   )
 {
   UINT64 RangeEnd;
+  UINT64 RegionEnd;
   DANDELION_MEMORY_MAP_STATUS MapStatus;
+  UINTN Index;
 
   if ((RangeSize == 0U) || (RangeBase > (MAX_UINT64 - RangeSize))) {
     return EFI_COMPROMISED_DATA;
@@ -155,8 +159,23 @@ ValidateReservedRange (
                 Regions, RegionCount, RangeBase, RangeSize);
   if (MapStatus != DandelionMemoryMapStatusOk) {
     DEBUG ((DEBUG_ERROR,
-      "DandelionMemoryMap: FDT reservation not covered by reserved HOB: 0x%lx + 0x%lx (status %u)\n",
+      "DandelionMemoryMap: reservation source=%a node=%a range=0x%lx+0x%lx status=%u\n",
+      Source, (NodeName != NULL) ? NodeName : "<none>",
       RangeBase, RangeSize, (UINT32)MapStatus));
+    for (Index = 0U; Index < RegionCount; ++Index) {
+      if ((Regions[Index].Length == 0U) ||
+          (Regions[Index].Base > (MAX_UINT64 - Regions[Index].Length))) {
+        continue;
+      }
+      RegionEnd = Regions[Index].Base + Regions[Index].Length;
+      if ((RegionEnd > RangeBase) &&
+          (Regions[Index].Base < RangeEnd)) {
+        DEBUG ((DEBUG_ERROR,
+          "DandelionMemoryMap: overlap descriptor[%u] 0x%lx+0x%lx reserved=%u no-map=%u\n",
+          (UINT32)Index, Regions[Index].Base, Regions[Index].Length,
+          Regions[Index].Reserved, Regions[Index].NoMap));
+      }
+    }
     return EFI_SECURITY_VIOLATION;
   }
   if (RequireNoMap) {
@@ -426,7 +445,9 @@ ValidateFdtReservedMemory (
           return Status;
         }
         Status = ValidateReservedRange (
-                   Regions, RegionCount, MemoryBase, MemoryEnd, Base, Size, RequireNoMap);
+                   Regions, RegionCount, MemoryBase, MemoryEnd, Base, Size,
+                   RequireNoMap, "reserved-memory/reg",
+                   fdt_get_name (Fdt, ChildNode, NULL));
         if (EFI_ERROR (Status)) {
           return Status;
         }
@@ -546,7 +567,8 @@ ValidateFdtReservations (
 
     Status = ValidateReservedRange (
                Regions, RegionCount, MemoryBase, MemoryEnd,
-               ClipBase, ClipEnd - ClipBase, FALSE);
+               ClipBase, ClipEnd - ClipBase, FALSE,
+               "fdt-memreserve", "memreserve");
     if (EFI_ERROR (Status)) {
       return Status;
     }
